@@ -6,9 +6,38 @@ dist/
 wheels/
 *.egg-info
 
-# Data files
-project definition/
-.DS_Store
-
 # Virtual environments
 .venv
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# OS and editors
+.DS_Store
+.vscode/
+
+# Personal AI-assistant settings (each member keeps their own; never shared)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Organisers' material (subject PDF, not redistributed)
+/project definition/
+
+# Data: raw Kaggle files, external sources and feature caches
+/data/
+
+# Runs: only lightweight artefacts are committed (config.yaml, meta.json, history.csv, eval/)
+runs/**/oof/
+runs/**/checkpoints/
+runs/**/*.log
+
+# Kaggle submission files are predictions; only the submission log is committed
+submissions/*.csv
+!submissions/log.csv
+
+# Model weights and checkpoints anywhere in the tree
+*.pt
+*.ckpt
