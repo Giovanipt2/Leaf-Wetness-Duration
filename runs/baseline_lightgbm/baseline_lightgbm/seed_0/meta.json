@@ -1,0 +1,40 @@
+{
+  "cost": {
+    "fit_time_s": 44.891096,
+    "flops_per_sample": 7643.0,
+    "model_size_bytes": 2085669.0,
+    "n_parameters": 42761.0,
+    "predict_ms_per_1k_rows": 1.915544,
+    "predict_time_s": 0.260208
+  },
+  "data_config_hash": "ca5cf616a775",
+  "experiment": "baseline_lightgbm",
+  "finished_at": "2026-12-14T20:47:55+00:00",
+  "fit_time_s": 44.891,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-1.10-cost-contract",
+    "commit": "2417c42f38f43e263ce26a18bc2c575b2eb11af5",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": null,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "median_best_iteration": 701.0,
+  "model": "baseline_lightgbm",
+  "model_config_hash": "a89296176867",
+  "resumed": 0,
+  "run_hash": "d2f48e106729",
+  "seed": 0,
+  "started_at": "2026-12-14T20:47:08+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

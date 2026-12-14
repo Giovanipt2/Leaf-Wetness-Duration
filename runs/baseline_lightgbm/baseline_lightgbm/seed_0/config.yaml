@@ -1,0 +1,11 @@
+flags: {}
+name: baseline_lightgbm
+params:
+  bagging_fraction: 0.8
+  bagging_freq: 1
+  early_stopping_rounds: 100
+  feature_fraction: 0.8
+  learning_rate: 0.05
+  min_data_in_leaf: 50
+  num_boost_round: 3000
+  num_leaves: 31
