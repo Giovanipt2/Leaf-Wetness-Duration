@@ -70,21 +70,27 @@ from leafwet.models.registry import register
 class RidgeModel(BaseModel):
     """Closed-form ridge regression; ``params["alpha"]`` is the L2 penalty."""
 
-    def fit(self, train: DataBundle, valid: DataBundle | None = None,
-            work_dir: str | os.PathLike[str] | None = None) -> Self:
+    def fit(
+        self,
+        train: DataBundle,
+        valid: DataBundle | None = None,
+        work_dir: str | os.PathLike[str] | None = None,
+    ) -> Self:
         x = daily_features(train)
-        self.columns_, self.medians_ = list(x.columns), x.median()     # learned in fit only
+        self.columns_, self.medians_ = list(x.columns), x.median()  # learned in fit only
         known = train.daily["dh"].notna().to_numpy()
         a = np.c_[x.fillna(self.medians_).to_numpy()[known], np.ones(known.sum())]
         alpha = self.params.get("alpha", 1.0)
-        self.w_ = np.linalg.solve(a.T @ a + alpha * np.eye(a.shape[1]), a.T @ train.daily["dh"].to_numpy()[known])
+        self.w_ = np.linalg.solve(
+            a.T @ a + alpha * np.eye(a.shape[1]), a.T @ train.daily["dh"].to_numpy()[known]
+        )
         return self
 
-    def predict(self, bundle: DataBundle) -> np.ndarray:            # one value per bundle.daily row
+    def predict(self, bundle: DataBundle) -> np.ndarray:  # one value per bundle.daily row
         x = daily_features(bundle, self.columns_).fillna(self.medians_).to_numpy()
-        return np.c_[x, np.ones(len(x))] @ self.w_                  # clipped to [0, 24] by the runner
+        return np.c_[x, np.ones(len(x))] @ self.w_  # clipped to [0, 24] by the runner
 
-    def fit_info(self) -> dict[str, Any]:                         # optional: stored in history.csv
+    def fit_info(self) -> dict[str, Any]:  # optional: stored in history.csv
         return {}
 ```
 
@@ -119,6 +125,10 @@ git add src/leafwet/models/abdel_ridge.py configs/models/abdel_ridge.yaml \
         configs/experiments/abdel_ridge_v1.yaml runs/abdel_ridge_v1   # oof/ and checkpoints are ignored
 ```
 
+Optional but useful for the report's cost analysis: add `cost_info()` returning
+`{"n_parameters": ..., "flops_per_sample": ...}` (see the baselines); times and model size are
+measured for you.
+
 Changed the code or the config? Use a **new experiment name** (`abdel_ridge_v2`): a run folder
 with another configuration is refused (`conflict`), never overwritten. An interrupted run
 resumes where it stopped when you run the same command again.
@@ -128,8 +138,10 @@ resumes where it stopped when you run the same command again.
 `runs/<experiment>/<model>/seed_<k>/`: `meta.json` (hashes, fit time, `median_best_*`),
 `history.csv` (one row per fold), `eval/metrics.json` + `per_station.csv`, `per_climate.csv`,
 `per_month.csv`. `lw aggregate` columns: `cb_mae` (primary, mean of the 7 test climate types),
-`mae`, `bias` (pred − true), `outside_mae` (overseas + Corsica, information only). Compare only
-rows with the same `folds_fingerprint` and `data_config_hash` (a warning tells you otherwise).
+`mae`, `bias` (pred − true), `outside_mae` (overseas + Corsica, information only), and cost:
+`fit_time_s`, `predict_ms_per_1k_rows`, `n_parameters`, `flops_per_sample`, `model_size_bytes`
+(DEC-029). Compare only rows with the same `folds_fingerprint` and `data_config_hash`; times only
+on the same `machine` (warnings tell you otherwise).
 The Montagne type has a single training station: its share of `cb_mae` is noisy.
 
 ## 6. Networks (PyTorch)
@@ -137,5 +149,6 @@ The Montagne type has a single training station: its share of `cb_mae` is noisy.
 Copy `src/leafwet/models/baseline_mlp.py`: it uses `train_with_checkpoints` (early stopping on
 the validation fold, `last.pt` / `best.pt` in `work_dir`, exact resume after a crash, **best
 weights restored at the end**) and reports `best_epoch` so the final model knows how many epochs
-to train. Import `torch` only in your model module. **macOS:** PyTorch and LightGBM cannot run in
+to train, and counts its parameters and FLOPs with `leafwet.training.torch_cost`. Import `torch`
+only in your model module. **macOS:** PyTorch and LightGBM cannot run in
 the same process (DEC-026): never import both in one model; ensembles combine saved predictions.

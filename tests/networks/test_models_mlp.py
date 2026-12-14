@@ -85,3 +85,12 @@ def test_final_model_without_validation(bundles: tuple[DataBundle, DataBundle]) 
     seed_everything(0)
     model = model_class(PARAMS, seed=0).fit(bundles[0])
     assert model.fit_info()["epochs_run"] == PARAMS["max_epochs"]
+
+
+def test_cost_matches_the_architecture(bundles: tuple[DataBundle, DataBundle]) -> None:
+    """Parameters and FLOPs of a one-hidden-layer MLP follow the closed-form counts."""
+    model = fit(bundles, None)
+    n_in, hidden = len(model.feature_names_), PARAMS["hidden_sizes"][0]
+    cost = model.cost_info()
+    assert cost["n_parameters"] == (n_in * hidden + hidden) + (hidden + 1)
+    assert cost["flops_per_sample"] == 2 * (n_in * hidden + hidden * 1)

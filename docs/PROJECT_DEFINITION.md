@@ -20,6 +20,7 @@ Predict `dh`, the daily leaf wetness duration (hours, 0–24), for 14 unseen INR
 - Submission file `id,dh`, id = `<station_id>_<date>`, 9,898 rows. **3 submissions/day for the whole team** (6 on Thu 17/12), reset 01:00 Paris.
 - Deadlines (Paris): report Thu 17/12 16:00; code + final Kaggle selection Thu 17/12 23:59 (must match handed-in code); defences Fri 18/12.
 - Report: LaTeX, ≤ 5 pages (preprocessing, models, results), sections **"Original contributions"** (≤ 3 items, < 150 words each, each with ablation) and **"Declaration of the use of generative AI"**.
+- **Cost analysis** (requested by the teaching staff): number of parameters, FLOPs, training and inference time of the models, plus cost-benefit plots combining the main metric with these costs (DEC-029).
 - Grading /40: 20 report + oral, 10 private ranking, 10 originality.
 
 ## 3. Team and workflow
@@ -95,6 +96,7 @@ CLAUDE.md, .claude/   personal AI-assistant settings (git-ignored, not shared)
   - A helper `iter_folds(frame)` yields (fold, train_idx, valid_idx) so every model, from GBDT to GRU, consumes the same split.
 - **Metric**: `evaluation/metrics.py` — MAE, climate-balanced MAE (primary), per station/climate/month, bias.
 - **OOF format**: `oof/predictions.parquet` with station_id, date, dh_true, dh_pred, fold. Leaderboard of the internal competition = `lw aggregate --experiment internal`.
+- **Cost contract** (DEC-029): every fold records `fit_time_s`, `predict_time_s`, `predict_ms_per_1k_rows`, `model_size_bytes` (measured by the runner) and `n_parameters`, `flops_per_sample` (reported by the model through `BaseModel.cost_info()`) in `history.csv`; `meta.json` holds the run summary under `"cost"` and the machine. `lw aggregate` shows them, so the cost analysis never needs a re-run.
 - **Example**: one baseline model (median + LightGBM on raw daily columns) running end-to-end through the CLI, as a template.
 
 ## 6. Modelling design (initial; EDA can change it)
@@ -198,5 +200,5 @@ Outputs: figures in report/figures/eda/, every decision with its numbers in docs
 **Phase 2 — EDA (Giovani)**: §7, outputs EDA_FINDINGS.md + data.yaml + folds confirmed.
 **Phase 3 — Models (parallel)**: Giovani: B, C, D, then E; teammates: own ideas. All on common folds.
 **Phase 4 — Internal selection**: compare on CV (manually/visually), narrow to promising strategies; whole team then works on them.
-**Phase 5 — Consolidation & Kaggle (Wed–Thu)**: `submission/model.py` (team_template, flags), `lw submit` + file validator + log, Model test on kit sample with flags on/off, `scripts/check_submission.sh`; tuning, ablations, ensemble, fit-time check; Kaggle submissions of finalists only.
-**Phase 6 — Report & defence (Thu ≤ 16:00; slides for Fri)**.
+**Phase 5 — Consolidation & Kaggle (Wed–Thu)**: `submission/model.py` (team_template, flags), `lw submit` + file validator + log, Model test on kit sample with flags on/off, `scripts/check_submission.sh`; tuning, ablations, ensemble, fit-time check; finalists re-run on the T4 container so their times are comparable (cost table); Kaggle submissions of finalists only.
+**Phase 6 — Report & defence (Thu ≤ 16:00; slides for Fri)**: includes the cost analysis and cost-benefit plots (error vs fit time, inference time, parameters; Pareto front) generated from the saved runs.

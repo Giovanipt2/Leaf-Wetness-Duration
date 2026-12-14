@@ -28,6 +28,7 @@ from leafwet.models.registry import register
 from leafwet.training.checkpoint import Checkpointer
 from leafwet.training.early_stopping import EarlyStopping
 from leafwet.training.loop import train_with_checkpoints
+from leafwet.training.torch_cost import count_parameters, flops_per_sample
 from leafwet.utils.device import resolve_device
 from leafwet.utils.log import get_logger
 
@@ -213,3 +214,15 @@ class MLPModel(BaseModel):
             ``{"best_epoch": n, "epochs_run": m}`` with ``n`` counted from 1.
         """
         return {"best_epoch": self.best_epoch_, "epochs_run": self.epochs_run_}
+
+    def cost_info(self) -> dict[str, float | int | None]:
+        """Trainable weights and forward-pass FLOPs per station-day.
+
+        Returns:
+            ``n_parameters`` and ``flops_per_sample``.
+        """
+        example = torch.zeros(1, len(self.feature_names_), device=self.device_)
+        return {
+            "n_parameters": count_parameters(self.net_),
+            "flops_per_sample": flops_per_sample(self.net_, example),
+        }

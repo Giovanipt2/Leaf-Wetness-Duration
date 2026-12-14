@@ -96,3 +96,32 @@ class LightGBMModel(BaseModel):
             ``{"best_iteration": n}``.
         """
         return {"best_iteration": self.best_iteration_}
+
+    def cost_info(self) -> dict[str, float | int | None]:
+        """Size and prediction cost of the trees used (up to the best iteration).
+
+        ``n_parameters`` counts tree nodes (splits and leaves). ``flops_per_sample`` is an upper
+        bound: one comparison per level of the deepest path of each tree, plus one addition per
+        tree.
+
+        Returns:
+            ``n_parameters`` and ``flops_per_sample``.
+        """
+        trees = self.booster_.dump_model(num_iteration=self.best_iteration_)["tree_info"]
+        nodes = sum(2 * tree["num_leaves"] - 1 for tree in trees)
+        operations = sum(_depth(tree["tree_structure"]) + 1 for tree in trees)
+        return {"n_parameters": int(nodes), "flops_per_sample": int(operations)}
+
+
+def _depth(node: dict[str, Any]) -> int:
+    """Depth of the deepest leaf under a node of a dumped LightGBM tree.
+
+    Args:
+        node: Node of ``dump_model()["tree_info"][i]["tree_structure"]``.
+
+    Returns:
+        Number of splits on the longest root-to-leaf path (0 for a single leaf).
+    """
+    if "left_child" not in node:
+        return 0
+    return 1 + max(_depth(node["left_child"]), _depth(node["right_child"]))

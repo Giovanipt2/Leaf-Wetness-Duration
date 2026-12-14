@@ -1,13 +1,21 @@
 {
+  "cost": {
+    "fit_time_s": 25.955665,
+    "flops_per_sample": 3829.0,
+    "model_size_bytes": 1124939.0,
+    "n_parameters": 22936.0,
+    "predict_ms_per_1k_rows": 1.655394,
+    "predict_time_s": 0.047113
+  },
   "data_config_hash": "ca5cf616a775",
   "experiment": "baseline_lightgbm_st",
-  "finished_at": "2026-12-14T20:16:35+00:00",
-  "fit_time_s": 25.78,
+  "finished_at": "2026-12-14T20:48:24+00:00",
+  "fit_time_s": 25.956,
   "flags": {},
   "folds_fingerprint": "d9b3bb0a57e4",
   "git": {
-    "branch": "step-1.7-models-cli",
-    "commit": "72b07225b7b66095a73337482de5ce4ef70887c5",
+    "branch": "step-1.10-cost-contract",
+    "commit": "2417c42f38f43e263ce26a18bc2c575b2eb11af5",
     "dirty": false
   },
   "machine": {
@@ -26,7 +34,7 @@
   "resumed": 0,
   "run_hash": "11d517684786",
   "seed": 0,
-  "started_at": "2026-12-14T20:16:07+00:00",
+  "started_at": "2026-12-14T20:47:56+00:00",
   "status": "completed",
   "view": "spatiotemporal"
 }

@@ -335,3 +335,24 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - `docs/TEAM_GUIDE.md`: setup, hard rules, file ownership, "add your model in 4 steps"
     (checked end-to-end with the guide's own example), results, networks.
 - **Reference result**: baseline_mlp 3.57 h climate-balanced MAE (spatial CV, seed 0).
+
+## DEC-029 — Cost contract recorded by every run
+- **Date**: 2026-12-14 (before the team starts modelling)
+- **Context**: the teaching staff ask for a cost analysis (parameters, FLOPs, training and
+  inference time) and cost-benefit plots. Fitted fold models are not kept, so inference cost can
+  only be measured during training: the contract must exist before any team run.
+- **Decision**:
+  - The runner measures, per fold: `fit_time_s`, `predict_time_s`, `predict_ms_per_1k_rows`,
+    `model_size_bytes` (pickle size). Models report `n_parameters` and `flops_per_sample` through
+    the optional `BaseModel.cost_info()` (unknown when not implemented). Everything goes to
+    `history.csv`; `meta.json` gets `"cost"` (times summed over folds, other fields median) next
+    to the machine info.
+  - Definitions: networks count trainable weights and forward-pass FLOPs with PyTorch's
+    `FlopCounterMode` (`leafwet.training.torch_cost`); LightGBM counts tree nodes and, as an upper
+    bound of operations, the deepest path of each tree plus one addition per tree; the median
+    model has 1 parameter and 0 FLOPs.
+  - `lw aggregate` shows the cost columns and a `machine` column, and warns when times come from
+    several machines; `leafwet.evaluation.cost.pareto_front` marks the configurations no other one
+    beats on error and cost. The plots themselves are produced in Phase 6 from the saved runs.
+  - Finalists are re-run on the T4 container so their times are comparable.
+- **Reference runs** were re-generated with the cost fields (same metrics).

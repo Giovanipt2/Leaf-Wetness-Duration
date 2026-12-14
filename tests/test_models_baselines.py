@@ -103,3 +103,18 @@ def test_training_is_reproducible(bundles: tuple[DataBundle, DataBundle]) -> Non
     first = lightgbm().fit(train, valid).predict(valid)
     second = lightgbm().fit(train, valid).predict(valid)
     assert np.array_equal(first, second)
+
+
+def test_lightgbm_cost_counts_only_the_trees_used(bundles: tuple[DataBundle, DataBundle]) -> None:
+    """Fewer boosting rounds give fewer nodes and fewer operations per sample."""
+    train, _ = bundles
+    small = lightgbm({"num_boost_round": 5}).fit(train).cost_info()
+    large = lightgbm({"num_boost_round": 20}).fit(train).cost_info()
+    assert 0 < small["n_parameters"] < large["n_parameters"]
+    assert 0 < small["flops_per_sample"] < large["flops_per_sample"]
+
+
+def test_median_cost(bundles: tuple[DataBundle, DataBundle]) -> None:
+    """The constant model has one parameter and no computation."""
+    model = get_model_class("baseline_median")().fit(bundles[0])
+    assert model.cost_info() == {"n_parameters": 1, "flops_per_sample": 0}
