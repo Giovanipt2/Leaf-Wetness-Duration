@@ -198,3 +198,19 @@ def test_nan_predictions_fail_the_run(
         run(bundle, folds, tmp_path)
     meta = read_meta(RunPaths(tmp_path / "exp" / "baseline_median" / "seed_0"))
     assert meta is not None and meta["status"] == "failed"
+
+
+def test_cost_is_recorded_per_fold_and_per_run(
+    bundle: DataBundle, folds: Folds, tmp_path: Path
+) -> None:
+    """history.csv has the cost columns and meta.json the run cost summary (DEC-029)."""
+    from leafwet.evaluation.cost import COST_FIELDS
+    from leafwet.registry.run import read_history
+
+    (outcome,) = run(bundle, folds, tmp_path)
+    history = read_history(outcome.paths)
+    assert len(history) == N_FOLDS and set(COST_FIELDS) <= set(history[0])
+    meta = read_meta(outcome.paths)
+    assert meta is not None
+    assert meta["cost"]["n_parameters"] == 1 and meta["cost"]["predict_time_s"] >= 0
+    assert meta["cost"]["fit_time_s"] == pytest.approx(meta["fit_time_s"], abs=1e-3)

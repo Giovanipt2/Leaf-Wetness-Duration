@@ -6,9 +6,11 @@ guarded bundle (:func:`~leafwet.data.splits.split_bundle`), fits the model with 
 the validation fold (DEC-025), predicts it, clips predictions to [0, 24] and writes
 ``oof/fold_<k>.parquet``. A fold whose file exists is not recomputed, so an interrupted run
 resumes at the first missing fold (networks also resume inside the fold from their
-checkpoints). When every fold is done, the predictions are merged and evaluated (``eval/``), and
-``meta.json`` receives the total fit time and the median of every ``best_*`` value across folds
-(used to train the final model, DEC-025).
+checkpoints). Each fold also records its cost (fit and predict times, model size, parameters,
+FLOPs: :mod:`leafwet.evaluation.cost`, DEC-029). When every fold is done, the predictions are
+merged and evaluated (``eval/``), and ``meta.json`` receives the total fit time, the run cost
+summary (``"cost"``) and the median of every ``best_*`` value across folds (used to train the
+final model, DEC-025).
 """
 
 import statistics
@@ -24,6 +26,7 @@ from leafwet.config import ExperimentConfig, ModelConfig
 from leafwet.data.bundle import DataBundle
 from leafwet.data.constants import DAILY_TARGET, DATE_COLUMN, STATION_COLUMN
 from leafwet.data.splits import Folds, split_bundle
+from leafwet.evaluation.cost import FIT_TIME, fold_cost, summarise_cost
 from leafwet.evaluation.evaluate import evaluate_run, oof_path
 from leafwet.evaluation.metrics import PRED_COLUMN, TRUE_COLUMN, mae
 from leafwet.models.registry import get_model_class
@@ -141,7 +144,10 @@ def _run_fold(
     started = time.perf_counter()
     model.fit(train, valid, work_dir=paths.checkpoints / FOLD_WORK_DIR.format(fold=fold))
     fit_time = time.perf_counter() - started
-    predictions = _check_predictions(model.predict(valid), len(valid.daily), spec.model.name)
+    started = time.perf_counter()
+    raw_predictions = model.predict(valid)
+    predict_time = time.perf_counter() - started
+    predictions = _check_predictions(raw_predictions, len(valid.daily), spec.model.name)
     oof = pd.DataFrame(
         {
             STATION_COLUMN: valid.daily[STATION_COLUMN].to_numpy(),
@@ -157,8 +163,8 @@ def _run_fold(
         FOLD_COLUMN: fold,
         "n_train_days": len(train.daily),
         "n_valid_days": len(valid.daily),
-        "fit_time_s": round(fit_time, 3),
         "valid_mae": mae(oof[TRUE_COLUMN].to_numpy(), oof[PRED_COLUMN].to_numpy()),
+        **fold_cost(model, fit_time, predict_time, len(valid.daily)),
         **model.fit_info(),
     }
     logger.info("fold %d: valid MAE %.4f in %.1f s", fold, row["valid_mae"], fit_time)
@@ -214,8 +220,8 @@ def _train_run(
     with atomic_path(oof_path(paths)) as tmp_path:
         merged.to_parquet(tmp_path, index=False)
     metrics = evaluate_run(paths, groups)
-    fit_time = sum(float(row["fit_time_s"]) for row in history)
-    complete_run(paths, fit_time, extra=_median_best_values(history))
+    cost = summarise_cost(history)
+    complete_run(paths, cost[FIT_TIME] or 0.0, extra={"cost": cost, **_median_best_values(history)})
     return metrics
 
 

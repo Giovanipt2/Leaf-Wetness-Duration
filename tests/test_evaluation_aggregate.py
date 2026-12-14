@@ -6,7 +6,14 @@ from leafwet.evaluation.aggregate import collect_runs, leaderboard, version_warn
 from leafwet.utils.io import atomic_write_json
 
 
-def fake_run(root: Path, experiment: str, seed: int, cb_mae: float, folds: str = "f1") -> None:
+def fake_run(
+    root: Path,
+    experiment: str,
+    seed: int,
+    cb_mae: float,
+    folds: str = "f1",
+    host: str = "laptop",
+) -> None:
     """Write the meta and metrics of a completed run.
 
     Args:
@@ -15,6 +22,7 @@ def fake_run(root: Path, experiment: str, seed: int, cb_mae: float, folds: str =
         seed: Seed.
         cb_mae: Climate-balanced MAE.
         folds: Folds fingerprint.
+        host: Machine name.
     """
     folder = root / experiment / "toy" / f"seed_{seed}"
     meta = {
@@ -27,6 +35,8 @@ def fake_run(root: Path, experiment: str, seed: int, cb_mae: float, folds: str =
         "folds_fingerprint": folds,
         "data_config_hash": "d1",
         "run_hash": f"{experiment}{seed}",
+        "machine": {"hostname": host, "cuda_device": None},
+        "cost": {"fit_time_s": 1.0, "predict_ms_per_1k_rows": 2.0, "n_parameters": 100},
     }
     atomic_write_json(folder / "meta.json", meta)
     metrics = {"climate_balanced_mae": cb_mae, "mae": cb_mae, "bias": 0.0, "outside_mae": None}
@@ -64,3 +74,19 @@ def test_empty_root_gives_empty_tables(tmp_path: Path) -> None:
     """No run, no rows, no warning."""
     runs = collect_runs(tmp_path)
     assert runs.empty and leaderboard(runs).empty and version_warnings(runs) == []
+
+
+def test_cost_columns_are_in_the_leaderboard(tmp_path: Path) -> None:
+    """Cost summaries of meta.json appear as leaderboard columns."""
+    fake_run(tmp_path, "a", 0, 3.0)
+    table = leaderboard(collect_runs(tmp_path))
+    assert table.loc[0, "predict_ms_per_1k_rows"] == 2.0 and table.loc[0, "n_parameters"] == 100
+    assert {"flops_per_sample", "model_size_bytes"} <= set(table.columns)
+
+
+def test_mixed_machines_are_flagged(tmp_path: Path) -> None:
+    """Times from two machines are not comparable: a warning says so."""
+    fake_run(tmp_path, "a", 0, 3.0, host="laptop")
+    fake_run(tmp_path, "b", 0, 3.0, host="t4-container")
+    warnings = version_warnings(collect_runs(tmp_path))
+    assert len(warnings) == 1 and "machines" in warnings[0]

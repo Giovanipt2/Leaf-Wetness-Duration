@@ -61,3 +61,11 @@ class MedianModel(BaseModel):
             ``{"median": value}``.
         """
         return {"median": self.median_}
+
+    def cost_info(self) -> dict[str, float | int | None]:
+        """One learned constant, no computation per prediction.
+
+        Returns:
+            ``n_parameters`` = 1, ``flops_per_sample`` = 0.
+        """
+        return {"n_parameters": 1, "flops_per_sample": 0}

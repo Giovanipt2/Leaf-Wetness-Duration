@@ -4,6 +4,8 @@ Reads every ``runs/<experiment>/<model>/seed_<k>/meta.json`` and its ``eval/metr
 averages completed runs over seeds per experiment, model and view, and ranks them by the
 climate-balanced MAE. The folds fingerprint and data-config hash are shown, and a warning is
 raised when the table mixes several versions, which would make the comparison unfair (DEC-016).
+Cost columns (DEC-029) come from the ``"cost"`` summary of ``meta.json``; times are only
+comparable on one machine, so mixed machines also raise a warning.
 """
 
 import os
@@ -11,6 +13,14 @@ from pathlib import Path
 
 import pandas as pd
 
+from leafwet.evaluation.cost import (
+    COST_FIELDS,
+    FIT_TIME,
+    FLOPS_PER_SAMPLE,
+    MODEL_SIZE,
+    N_PARAMETERS,
+    PREDICT_MS_PER_1K,
+)
 from leafwet.evaluation.evaluate import METRICS_FILE
 from leafwet.registry.run import EVAL_DIR, META_FILE, RUNS_ROOT, SEED_PREFIX, RunStatus
 from leafwet.utils.io import read_json
@@ -24,6 +34,12 @@ GROUP_COLUMNS = ["experiment", "model", "view", "folds_fingerprint", "data_confi
 
 VERSION_COLUMNS = ("folds_fingerprint", "data_config_hash")
 """Columns that must be unique for runs to be comparable."""
+
+MACHINE_COLUMN = "machine"
+"""Host and accelerator of a run (``hostname / cuda device or cpu``)."""
+
+CPU_LABEL = "cpu"
+"""Accelerator label of runs without CUDA."""
 
 PRIMARY_METRIC = "climate_balanced_mae"
 """Ranking metric."""
@@ -49,6 +65,9 @@ def collect_runs(
             continue
         metrics_path = meta_path.parent / EVAL_DIR / METRICS_FILE
         metrics = read_json(metrics_path) if metrics_path.is_file() else {}
+        cost = meta.get("cost") or {}
+        machine = meta.get("machine") or {}
+        machine_label = f"{machine.get('hostname')} / {machine.get('cuda_device') or CPU_LABEL}"
         rows.append(
             {
                 "experiment": meta.get("experiment"),
@@ -58,13 +77,18 @@ def collect_runs(
                 "status": meta.get("status"),
                 **{name: metrics.get(name) for name in METRIC_COLUMNS},
                 "fit_time_s": meta.get("fit_time_s"),
+                **{name: cost.get(name) for name in COST_FIELDS if name != FIT_TIME},
+                MACHINE_COLUMN: machine_label,
                 "folds_fingerprint": meta.get("folds_fingerprint"),
                 "data_config_hash": meta.get("data_config_hash"),
                 "run_hash": meta.get("run_hash"),
                 "path": str(meta_path.parent),
             }
         )
-    return pd.DataFrame(rows)
+    table = pd.DataFrame(rows)
+    numeric = [c for c in (*METRIC_COLUMNS, *COST_FIELDS) if c in table]
+    table[numeric] = table[numeric].apply(pd.to_numeric, errors="coerce")
+    return table
 
 
 def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
@@ -75,7 +99,9 @@ def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
 
     Returns:
         One row per configuration with ``n_seeds``, mean and standard deviation of the
-        climate-balanced MAE, mean plain MAE, bias, outside MAE and fit time; best first.
+        climate-balanced MAE, mean plain MAE, bias, outside MAE, and the mean cost columns
+        (fit time, inference time per 1,000 rows, parameters, FLOPs per sample, model size);
+        best first.
     """
     if runs.empty:
         return runs
@@ -91,7 +117,11 @@ def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
             mae=("mae", "mean"),
             bias=("bias", "mean"),
             outside_mae=("outside_mae", "mean"),
-            fit_time_s=("fit_time_s", "mean"),
+            fit_time_s=(FIT_TIME, "mean"),
+            predict_ms_per_1k_rows=(PREDICT_MS_PER_1K, "mean"),
+            n_parameters=(N_PARAMETERS, "mean"),
+            flops_per_sample=(FLOPS_PER_SAMPLE, "mean"),
+            model_size_bytes=(MODEL_SIZE, "mean"),
         )
         .reset_index()
     )
@@ -99,7 +129,7 @@ def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
 
 
 def version_warnings(runs: pd.DataFrame) -> list[str]:
-    """Warn when completed runs use different folds or data configurations.
+    """Warn when completed runs use different folds, data configurations or machines.
 
     Args:
         runs: Table from :func:`collect_runs`.
@@ -118,4 +148,10 @@ def version_warnings(runs: pd.DataFrame) -> list[str]:
                 f"runs use {len(values)} different {column} values {values}: compare only rows "
                 "with the same value, or re-run the older ones"
             )
+    machines = sorted(done[MACHINE_COLUMN].dropna().unique())
+    if len(machines) > 1:
+        warnings.append(
+            f"runs come from {len(machines)} machines {machines}: errors are comparable, times "
+            "are not (re-run the finalists on one machine for the cost analysis)"
+        )
     return warnings

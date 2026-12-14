@@ -103,6 +103,20 @@ class BaseModel(ABC):
         """
         return {}
 
+    def cost_info(self) -> dict[str, float | int | None]:
+        """Size and compute cost of the fitted model, for the cost analysis (DEC-029).
+
+        Times and serialised size are measured by the runner for every model; override this
+        method to also report:
+
+        * ``n_parameters``: learned scalars (network weights, tree nodes, coefficients);
+        * ``flops_per_sample``: floating-point operations to predict one station-day.
+
+        Returns:
+            Mapping with any of those keys; missing keys (default) are recorded as unknown.
+        """
+        return {}
+
     def save(self, path: str | os.PathLike[str]) -> Path:
         """Save the fitted model with pickle, atomically.
 
