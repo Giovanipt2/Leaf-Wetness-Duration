@@ -188,3 +188,19 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   separate, unguarded reader of `test_dir` (built in step 1.7), so the two never interfere.
 - **Reason**: avoid confusion and side effects between the smoke check of the hand-in and the
   actual modelling work.
+
+## DEC-020 — Configuration system (simplified)
+- **Date**: 2026-12-14 (step 1.4)
+- **Decision**: `leafwet.config` loads YAML into three frozen dataclasses: `DataConfig`
+  (`configs/data.yaml`), `ModelConfig` (`configs/models/<name>.yaml`: name, params, flags) and
+  `ExperimentConfig` (`configs/experiments/<name>.yaml`: name, model, seeds, overrides).
+  Unknown keys, missing required keys and wrong basic types raise `ConfigError`; overrides may
+  only change keys that already exist; a config's `name` must equal its file name;
+  `config_hash` is the first 12 hex characters of the SHA-256 of the canonical JSON (key order
+  does not matter). `save_config` writes a run's `config.yaml` atomically.
+- **Reason**: team decision to keep 1.4 minimal (YAML + frozen dataclass + hash) while catching
+  typos early and giving runs a stable identity.
+- **Dependency**: `pyyaml==6.0.4` declared explicitly (it was already installed through
+  kagglehub).
+- **Not done (on purpose)**: schema per model for `params`, config inheritance, backward
+  compatibility of hashes.
