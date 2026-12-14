@@ -1,0 +1,874 @@
+{
+  "competition": "hackathon-2-ia-2026",
+  "counts": {
+    ".": 1,
+    "code_kit": 2,
+    "code_kit/sample/test": 1,
+    "code_kit/sample/test/daily": 6,
+    "code_kit/sample/test/hourly": 6,
+    "code_kit/sample/train": 1,
+    "code_kit/sample/train/daily": 4,
+    "code_kit/sample/train/hourly": 4,
+    "code_kit/team_template": 2,
+    "test": 1,
+    "test/daily": 53,
+    "test/hourly": 53,
+    "train": 1,
+    "train/daily": 39,
+    "train/hourly": 39
+  },
+  "files": {
+    "code_kit/README.md": {
+      "sha256": "926349fbb94c128b954abd9a86e621c52b3e3e4d6fb8b6771bc888cd1491a669",
+      "size": 3124
+    },
+    "code_kit/run.py": {
+      "sha256": "7b0564d375f009923b4bcfe7c969d1666509a1ed4e913db7a9cea4b2bc0e3a14",
+      "size": 4291
+    },
+    "code_kit/sample/test/daily/12232002.csv": {
+      "sha256": "9d823f1475fe3e0f9067ffd3dd6441adff0ad3d88ae61c5c32e5409162edcc6d",
+      "size": 73435
+    },
+    "code_kit/sample/test/daily/33550003.csv": {
+      "sha256": "c2fd2fd5a1f9e7a08b11c33cd05340da557401f152449572560dd6d14b430f2a",
+      "size": 74424
+    },
+    "code_kit/sample/test/daily/34154004.csv": {
+      "sha256": "cc16314c0208c975e6a5f4fa09fac21f3c67c5ff1945af6d486896f695808ee3",
+      "size": 74652
+    },
+    "code_kit/sample/test/daily/44026001.csv": {
+      "sha256": "7220df4552f6cdf37d901eda4c100634b05f26e45d2af6a3e10fa0526acc0f19",
+      "size": 74425
+    },
+    "code_kit/sample/test/daily/45234009.csv": {
+      "sha256": "b26014e69f724102c2a00d519d092e97f6c743df6eadd2adb5c2edc0df0339d1",
+      "size": 66654
+    },
+    "code_kit/sample/test/daily/49249001.csv": {
+      "sha256": "beddbcfa00f28308326cd4b27206fcb1364d02cfd4499a6e3e240734337f0c45",
+      "size": 66952
+    },
+    "code_kit/sample/test/hourly/12232002.csv": {
+      "sha256": "0b00a11e8f63d390f6c5ac21f108bfbf26e413f0f6552d69bc8c5a5464f9de73",
+      "size": 589003
+    },
+    "code_kit/sample/test/hourly/33550003.csv": {
+      "sha256": "9b90f37dff90a02cc17460c9af756a531170c991647bb59e5ee9fbfe6c0f9fb5",
+      "size": 591837
+    },
+    "code_kit/sample/test/hourly/34154004.csv": {
+      "sha256": "9ead8d1496d16f0a3e2da3b0163d4e96450db4a5b6034832724dfc3463e47597",
+      "size": 594775
+    },
+    "code_kit/sample/test/hourly/44026001.csv": {
+      "sha256": "774f16a3d9549ef12824426d3d9d6b13956302c03ca4cfb8953bf95396abc8b9",
+      "size": 592663
+    },
+    "code_kit/sample/test/hourly/45234009.csv": {
+      "sha256": "0ce80dd23ac708db6cd808006b5e14f8d0319717137d6d0916bda44773d658bf",
+      "size": 589167
+    },
+    "code_kit/sample/test/hourly/49249001.csv": {
+      "sha256": "54c51c6bb183041dcc75f34ce24b8b58d0af5c3be4a05a9622a10d5090485e17",
+      "size": 592522
+    },
+    "code_kit/sample/test/stations.csv": {
+      "sha256": "b86c566135b216ba69c67237a5d20c615302c330caff883fdebd73590c569c77",
+      "size": 303
+    },
+    "code_kit/sample/train/daily/12232002.csv": {
+      "sha256": "46fcc37f4b66588c0c12d9049c7429bc28041f284fc34208f9510cc474bdf86d",
+      "size": 75590
+    },
+    "code_kit/sample/train/daily/33550003.csv": {
+      "sha256": "7e080e1951a1b92b153eefefc6f30e34441faa598bcf7a4bf29d16aef12f846a",
+      "size": 75575
+    },
+    "code_kit/sample/train/daily/34154004.csv": {
+      "sha256": "971bf6919f9aa4396e9b2ebd20837ff60a2050be0c59dc5803b9b1816f7ad025",
+      "size": 75734
+    },
+    "code_kit/sample/train/daily/45234009.csv": {
+      "sha256": "a58acb3bc509262589a188dd839b23cc3c796648cd4f4059ae3fa20b56537aea",
+      "size": 67888
+    },
+    "code_kit/sample/train/hourly/12232002.csv": {
+      "sha256": "85caac849e16cc24f5501768d4a78ca16153b6328b7791bb78c4cf408abf74bc",
+      "size": 617740
+    },
+    "code_kit/sample/train/hourly/33550003.csv": {
+      "sha256": "c360bed9e8d35c05d675513600374688843d86f09bbb0b26c93773d4918093dd",
+      "size": 617956
+    },
+    "code_kit/sample/train/hourly/34154004.csv": {
+      "sha256": "f35d224522d0cde96cf5cc39645dbe4ac68abe440fe8b6cb46dbaee8008faf8e",
+      "size": 620631
+    },
+    "code_kit/sample/train/hourly/45234009.csv": {
+      "sha256": "d15af89f619fe876dc414b27578db16d8a2a92d89b36755a1bfc4e1629a73a96",
+      "size": 616194
+    },
+    "code_kit/sample/train/stations.csv": {
+      "sha256": "f2509e30811f03962922412af1eb612dcbd51e0036b5c597c8da7e4fff870fe6",
+      "size": 222
+    },
+    "code_kit/team_template/model.py": {
+      "sha256": "d41991c818754d08b7c067e4b7f420db5d1b9688cf745d5f2182261ec6a43fb5",
+      "size": 2934
+    },
+    "code_kit/team_template/requirements.txt": {
+      "sha256": "90ee72ae2e2c8c14d8013103b13cf8293382daa067b5530c9b6d58023c9dafda",
+      "size": 47
+    },
+    "sample_submission.csv": {
+      "sha256": "6c4cbd1a1b4a96aa9e994c70c4ef6a068d1568372ac0533dd7def3817681686f",
+      "size": 237558
+    },
+    "test/daily/11170004.csv": {
+      "sha256": "1d27a69f9f6f5b7ee94d145b48e1919f8d8cc05c9fc116dd532071ffebd1a3ce",
+      "size": 144903
+    },
+    "test/daily/12232002.csv": {
+      "sha256": "a1db764a78dd2dba2f8f11faef8bcaa4345f0613b4943e3454cebcefbc970782",
+      "size": 143516
+    },
+    "test/daily/13103002.csv": {
+      "sha256": "40f0ed552e351984aaf413bd4b245c22fc3394ec4e2361831adbba3b2bc83783",
+      "size": 140347
+    },
+    "test/daily/17353002.csv": {
+      "sha256": "dfc7fe9e4bb53f222a5016a5e8ebacfc7c63ee3c02b3ffec16f72d28fd9e8da6",
+      "size": 144245
+    },
+    "test/daily/20303002.csv": {
+      "sha256": "bc81dc074a120b9c3b2d09b16f06bef421a2773d6511b4cf237682fbddfb7ba7",
+      "size": 143895
+    },
+    "test/daily/21106002.csv": {
+      "sha256": "88c47b5321d8ed7623fc2ea4dee25aaae76e32bc9a37db4e02a6d567abb7b8ce",
+      "size": 142045
+    },
+    "test/daily/24340001.csv": {
+      "sha256": "3b5dc45c5f36444477f437cb3d9ac2b303d393b0f7f288dded16d42d1355b742",
+      "size": 128034
+    },
+    "test/daily/26313003.csv": {
+      "sha256": "139946b70fa2904191f004b8fc8bd03698ac79ea29aa6f191ccd0d4c1905e777",
+      "size": 143681
+    },
+    "test/daily/29170002.csv": {
+      "sha256": "8ead0a4f1140d9856a97760fe78d3ff75d167fa79a45dab6ce2c0e1dc0fffa54",
+      "size": 143205
+    },
+    "test/daily/29179002.csv": {
+      "sha256": "b1312f5828ceb765efa36caafd5e28a6deeee7b053b6d6bf12a678f82391764e",
+      "size": 144219
+    },
+    "test/daily/30034004.csv": {
+      "sha256": "fdca44d05fc69e32e30231c690c73f9cb7dff59d7e05c5a02f128ef0f57dac5f",
+      "size": 143531
+    },
+    "test/daily/30117002.csv": {
+      "sha256": "7a6c31bc5bbde087dbe77bdcb4f04363a2f770bdb83b099553e260b60fe5ebf5",
+      "size": 144459
+    },
+    "test/daily/30258005.csv": {
+      "sha256": "8eafd123322573d005d6495beb01a2e9a9324bedeb7ff110ff6c4527fbb867fa",
+      "size": 144034
+    },
+    "test/daily/31035002.csv": {
+      "sha256": "00be4a44cf90dc230e1d476b5d8b3509b4d948611f9bee6521cfbafd165018bd",
+      "size": 143550
+    },
+    "test/daily/33080002.csv": {
+      "sha256": "54ebd5fe13b7ff8b597e1a357cc2461284ca8308e569eb7403fa37d7d91b2e42",
+      "size": 143347
+    },
+    "test/daily/33122004.csv": {
+      "sha256": "f12b8f0d629c1fde8d63888d21c7335930f879933d5dd81d1966ef899f8b74ed",
+      "size": 143355
+    },
+    "test/daily/33533002.csv": {
+      "sha256": "3c313673c6f46513732bd9672fd0a9f8399e389a594cd8178d5e296fa75a0ead",
+      "size": 138259
+    },
+    "test/daily/33550003.csv": {
+      "sha256": "fd99b64915f3614fd5dab4161c29f2ee3438a8532c0d93bcb2d0f49a8afe5c15",
+      "size": 143992
+    },
+    "test/daily/34150002.csv": {
+      "sha256": "5c438669ca83beaba21b58ea9bad7c57d003104fcab4e432abf30d296682bb0c",
+      "size": 144128
+    },
+    "test/daily/34154004.csv": {
+      "sha256": "2656cb2cf3806fd652068853956aed99136e95cbbd4f62271bc9675ab25f1ba6",
+      "size": 144420
+    },
+    "test/daily/34172005.csv": {
+      "sha256": "e9b2683384050923a0e69351dcb9e93d5fc7f3184f827f59e5e798d226d2030c",
+      "size": 143419
+    },
+    "test/daily/34237001.csv": {
+      "sha256": "ccce0b4844aa4b6fe1d8dcc65160dd0e513c1907e22c6ead49fb090fe5a0210f",
+      "size": 143284
+    },
+    "test/daily/34337004.csv": {
+      "sha256": "2bb755d6fd00e4caa937e95b594bae446ffc50d6bb2cd7e1059fff7463573b07",
+      "size": 128947
+    },
+    "test/daily/35240002.csv": {
+      "sha256": "0e562d60bb16248b0a681ed37bb8af13639dfa0107344c723f7108b014c194cf",
+      "size": 143223
+    },
+    "test/daily/39130003.csv": {
+      "sha256": "ea4fbc40a7a96bfbd4a5a826455e58b47d3f2fdce8c50e6094613a9e25d31dbe",
+      "size": 142516
+    },
+    "test/daily/40272002.csv": {
+      "sha256": "a5689a807e3efeff56023973eabdc87654219cd0b7593dbd3f26d7bfa524a6e3",
+      "size": 143810
+    },
+    "test/daily/44026001.csv": {
+      "sha256": "e228bd100a7a29e0af005e4c8c6a638be576fb825977595bf051477ffd4b2b6d",
+      "size": 143845
+    },
+    "test/daily/45234009.csv": {
+      "sha256": "a4e44035cd7d468108688d35f658d30019cc3be8a6dd5b55c1a044ec241efc6b",
+      "size": 128746
+    },
+    "test/daily/46084002.csv": {
+      "sha256": "036da45ab0ca798c44d48582b62d6c22104d181372df599be5aeb0fd8425df97",
+      "size": 142243
+    },
+    "test/daily/47038002.csv": {
+      "sha256": "9715f4139966c26bb7c3deb6f27ba753ada77cd17a1f62e44d7204ce08859acf",
+      "size": 143651
+    },
+    "test/daily/49215002.csv": {
+      "sha256": "c2602113c0a87a7ee8c28db93a22123c8225d7ba44024df3e4ebffd3c2a4abc3",
+      "size": 143679
+    },
+    "test/daily/49249001.csv": {
+      "sha256": "3784c9763f47f895734a8b4718ca8b4d13f41c11446f36d22d559c7844a84cef",
+      "size": 129457
+    },
+    "test/daily/51242002.csv": {
+      "sha256": "e29690e2e8204b6990d747a5f66fe01c38ae9107fda1663e73f147ccf77572dc",
+      "size": 143138
+    },
+    "test/daily/54113002.csv": {
+      "sha256": "6775ebc8fbc3719e810e95658327faba91e2b4c39932ec7715efb35b6c70fe20",
+      "size": 142452
+    },
+    "test/daily/56144001.csv": {
+      "sha256": "bcad75be40c3a63ec293ee684e5ce65eaa38b957c21e389582218d21370789f1",
+      "size": 143337
+    },
+    "test/daily/61328003.csv": {
+      "sha256": "ff7fc89c2364c9cc72222245706b494475f13b917276afd7ad5552d248570b90",
+      "size": 142750
+    },
+    "test/daily/63113002.csv": {
+      "sha256": "9b50a7762361f090a2e1704eb8588f2c7f621298dee21c557e2ea23094826667",
+      "size": 142533
+    },
+    "test/daily/63189002.csv": {
+      "sha256": "7aa48be3f7a817e2a76b0ba2b02017409a95b4edf147b2413736d7922ea3c40a",
+      "size": 142236
+    },
+    "test/daily/63345002.csv": {
+      "sha256": "19bdb1ae8e50f12412a1c146e2ed19932a128baf470af2dc7813de15673e9493",
+      "size": 141984
+    },
+    "test/daily/66002002.csv": {
+      "sha256": "4321355da2b3a4971d1cfa83c85fcc01cb5d657534cf3b0bfd8f3387a404f82f",
+      "size": 143945
+    },
+    "test/daily/68028003.csv": {
+      "sha256": "db3afd0f2447a980223a69ce4e1314f2a61b60164775819190be496a60f28983",
+      "size": 142355
+    },
+    "test/daily/68066002.csv": {
+      "sha256": "ea9114c8edafcf1f14f7ca1b76f6cda0aca99e903475ad2ec02c65a588be8c44",
+      "size": 142627
+    },
+    "test/daily/78615002.csv": {
+      "sha256": "6b9b77876d13c9d0608037b9449604886f92412175dbcc4ff8bbdd66e645e98b",
+      "size": 143059
+    },
+    "test/daily/78646005.csv": {
+      "sha256": "d70b5eeb685f4aba85eafd0d79da5c363aae72877ec4f5757b549ab7ae82ba82",
+      "size": 142619
+    },
+    "test/daily/80557001.csv": {
+      "sha256": "fc3726b4f05c9d451e04581a109836c44862dd742efec1121620c9c1029c2c1f",
+      "size": 143248
+    },
+    "test/daily/84007004.csv": {
+      "sha256": "ee392e7f48bc3bdfa82b333e9d531476c45e1856b51691476f3d1d538c58a746",
+      "size": 143961
+    },
+    "test/daily/86139002.csv": {
+      "sha256": "c2737237215915bbf50ff62973d5390588b28576d4ac90c33c04fb619876ef63",
+      "size": 143808
+    },
+    "test/daily/88304005.csv": {
+      "sha256": "336c8a888ae67d5a6ec631c3ec7f73dce71300f65d952e85cb0af357ab2af360",
+      "size": 142997
+    },
+    "test/daily/91272001.csv": {
+      "sha256": "1c1c4ceb7e404f95531515ee6010ec37eeccb2853de9c8a3a8c59e4b2402f5a5",
+      "size": 142058
+    },
+    "test/daily/97015001.csv": {
+      "sha256": "344c25d99587160def642afb89267bcd99159af147ce54c664701eea9645851f",
+      "size": 138727
+    },
+    "test/daily/97117001.csv": {
+      "sha256": "0eeb6c946a5243ca6c141a9f2734641c42b7a9b940a6768eba8ecd5400bdb170",
+      "size": 133062
+    },
+    "test/daily/97118002.csv": {
+      "sha256": "06a30182545e8b7edde5a9d911284187af55a60c2f2e9923e73a54d27dcdb74a",
+      "size": 143297
+    },
+    "test/daily/97119001.csv": {
+      "sha256": "18a1b3ffe64c774900646581b58cbad39670ea390a76be44a287803c2bf55a2d",
+      "size": 138536
+    },
+    "test/hourly/11170004.csv": {
+      "sha256": "ba717dfbc2ca4fd1076cee0ce0227dd8a7ae9cdc8a9486376d3550a0f69f3199",
+      "size": 1158171
+    },
+    "test/hourly/12232002.csv": {
+      "sha256": "2f9abeeab4d51be7f67582c335ef324ead16b14818f180040f7580fb40a08e1e",
+      "size": 1144032
+    },
+    "test/hourly/13103002.csv": {
+      "sha256": "756827f3cf6f83396c52bd85ba61d45868759ce7e9a1bb4ae98bb50d5ab21201",
+      "size": 1131001
+    },
+    "test/hourly/17353002.csv": {
+      "sha256": "14b5478087791f68896e3c37684632afcfb9bd0718b09adea4baf15151e3afd6",
+      "size": 1148643
+    },
+    "test/hourly/20303002.csv": {
+      "sha256": "7f86d0e6ff0b8ac3c46654a484da15758e4f422db7a4eb27c148df1f10a4388b",
+      "size": 1147980
+    },
+    "test/hourly/21106002.csv": {
+      "sha256": "8144777f3d6fede0e2d90ef9641edd19e65cbe8f26194b0007669968b2a5e80b",
+      "size": 1139199
+    },
+    "test/hourly/24340001.csv": {
+      "sha256": "78bbc9f7e3dc99bf2a261efc952113b5934a234bcbc6631f1d1a21942bdffd26",
+      "size": 1007633
+    },
+    "test/hourly/26313003.csv": {
+      "sha256": "652470b3c9e2d4720ad6938fd0f077d743820f4e5138626c88e339ef68aa4ecb",
+      "size": 1149639
+    },
+    "test/hourly/29170002.csv": {
+      "sha256": "4efd04ec9a510db7491447d49bf89dfc791f6de6708dc585a8ad310d1fce7960",
+      "size": 1139698
+    },
+    "test/hourly/29179002.csv": {
+      "sha256": "a0401c21aab4b0429323b97263b0aa4a517a8d5b992411a9c7546619e71ca5f5",
+      "size": 1147729
+    },
+    "test/hourly/30034004.csv": {
+      "sha256": "c33ee535bcfac67475df78d6ebcc8116e68b2a99106e833898e59c3740ae300c",
+      "size": 1146519
+    },
+    "test/hourly/30117002.csv": {
+      "sha256": "992d6c08ab983359aa65208b7c3beb339042b791c7973657cb290fa7bf42ad34",
+      "size": 1152531
+    },
+    "test/hourly/30258005.csv": {
+      "sha256": "c03abdd35b9ed1ed205e3540fb94b1251b14d92086dc66847b6db21e73eb18c5",
+      "size": 1148149
+    },
+    "test/hourly/31035002.csv": {
+      "sha256": "0643eec94b04bdce1a41c50cf495e9faddc4fa542526f67fc276b8728ddde7c0",
+      "size": 1149380
+    },
+    "test/hourly/33080002.csv": {
+      "sha256": "e727122aec96deebd5a47b3cdff81e566075dcc1a04c3effb286dc8eb8f6980a",
+      "size": 1141011
+    },
+    "test/hourly/33122004.csv": {
+      "sha256": "8b53a449d4e4fa1e40aad9998c0dedf85090fe438641817cb94ead8c5d9b0db5",
+      "size": 1142342
+    },
+    "test/hourly/33533002.csv": {
+      "sha256": "15e664511ebb68a011cd07c9cc07dc5ce0fe5bbe24ed206e962bf06ea8f16914",
+      "size": 1115925
+    },
+    "test/hourly/33550003.csv": {
+      "sha256": "eef93e52cf3aa2b93d5376e61f82d243f6a496650b5c0c761a3b255a04726236",
+      "size": 1145748
+    },
+    "test/hourly/34150002.csv": {
+      "sha256": "0adf4e46d6c8ff6c0aeb2eaea56fe59a7f56a49532f030f6ca14fc03ce1e3629",
+      "size": 1155851
+    },
+    "test/hourly/34154004.csv": {
+      "sha256": "5fa78f7f977450cfc71fc733cb84a3ed55174688ceb1ad405d56db9934238335",
+      "size": 1151720
+    },
+    "test/hourly/34172005.csv": {
+      "sha256": "abce5957a472aa79147c144355c5b6d8aed12874db5bc0e61d782b44b0f90a70",
+      "size": 1146883
+    },
+    "test/hourly/34237001.csv": {
+      "sha256": "27c9482cf2e1ee0bdaac871c92717e03fb738e6e827e1f78c2acb0bc340092f9",
+      "size": 1147873
+    },
+    "test/hourly/34337004.csv": {
+      "sha256": "37b15ad5363869c6ba96c382ee5e4997751d2ee37752e89eef4193cf1befa50b",
+      "size": 1015469
+    },
+    "test/hourly/35240002.csv": {
+      "sha256": "bb2b9aa28d5780b24ece4b0115869d4d613cee65c6be73c823092a5fc3a5bf02",
+      "size": 1142088
+    },
+    "test/hourly/39130003.csv": {
+      "sha256": "cda2bf7c4d3d43548722077f6ae30fa97df987eb025b90e478ee3809a13d1c3c",
+      "size": 1140343
+    },
+    "test/hourly/40272002.csv": {
+      "sha256": "a03386cfded964f7b6e260010b91c8e3fd02d9a345867ff37c280b44f41b31fb",
+      "size": 1144994
+    },
+    "test/hourly/44026001.csv": {
+      "sha256": "f071f144bbf1a64667aa8a5459088da3957acbf84260d1c405052d361fe54d84",
+      "size": 1146029
+    },
+    "test/hourly/45234009.csv": {
+      "sha256": "57c09bfece32601a226071c757adc2a4fc9f3c8dfc0b953e316022523ed4c2f5",
+      "size": 1140220
+    },
+    "test/hourly/46084002.csv": {
+      "sha256": "df0c9daea0219f9219becccc1e2e7e4683e7162cd28b3343d605bedad452f7c6",
+      "size": 1139997
+    },
+    "test/hourly/47038002.csv": {
+      "sha256": "eab53fb8645c7e227525e36ac7b14b54ebd2caf7ac127e6f16d90f12c54591d8",
+      "size": 1144289
+    },
+    "test/hourly/49215002.csv": {
+      "sha256": "d8109d5bf60e530ac7dac13030523000600edc30af44e225183bfbff81df667c",
+      "size": 1145129
+    },
+    "test/hourly/49249001.csv": {
+      "sha256": "f7054e1805d3d7d297700ef75ab35f56c247c62326d7d42d0b0d1ce4b271865e",
+      "size": 1145763
+    },
+    "test/hourly/51242002.csv": {
+      "sha256": "47c3cc12453b64c6994d320fcf95989233575a4b6fa7b9194fbe5d741f780dee",
+      "size": 1144945
+    },
+    "test/hourly/54113002.csv": {
+      "sha256": "4200d3e07f55de5d8d697a46d29e0eb54869a1908657492811d5a3d00d95e754",
+      "size": 1138974
+    },
+    "test/hourly/56144001.csv": {
+      "sha256": "024200b964c959cbd666730210508c56ebc64b46c2a920e0f2b6285830be67c0",
+      "size": 1143673
+    },
+    "test/hourly/61328003.csv": {
+      "sha256": "9073d0c9e01e978ea6a00c5d4d263623b85e82b72300cc407fe2f012a15897c6",
+      "size": 1139251
+    },
+    "test/hourly/63113002.csv": {
+      "sha256": "7717a319d2a48ce9778555af7d4ce09188f1e79c013ec1fc8be87c4345a1d968",
+      "size": 1144164
+    },
+    "test/hourly/63189002.csv": {
+      "sha256": "605a9c6c35820f818a1a41973d59855fc4f3e4fd6382ad4ad6c8b80745187a2d",
+      "size": 1146815
+    },
+    "test/hourly/63345002.csv": {
+      "sha256": "27504e2d9df3c467c7761cac6930283f4025d78fc12cb2e3c693f77a0da1d3b0",
+      "size": 1140081
+    },
+    "test/hourly/66002002.csv": {
+      "sha256": "9b066d53d0f4be088531248bb29a8e87746842d607a965ef7e9b803d1ea8289e",
+      "size": 1153522
+    },
+    "test/hourly/68028003.csv": {
+      "sha256": "7e029647b8b98297411c4361e0c26f22107eeeb3ef2cecc6bc8077297ada8d50",
+      "size": 1139255
+    },
+    "test/hourly/68066002.csv": {
+      "sha256": "ca964f186336e99b3124d597a9c0f68787de0ec2740ca3efa0842de55a75a55d",
+      "size": 1140861
+    },
+    "test/hourly/78615002.csv": {
+      "sha256": "20b686b537cd7d2b9511f3760400466f41d721a4546ba456660afd5ad7c9bc32",
+      "size": 1145649
+    },
+    "test/hourly/78646005.csv": {
+      "sha256": "8b5892b7e1aea7be673f924d2281349a536b8dac82a249f06e7d56f18c72481e",
+      "size": 1139321
+    },
+    "test/hourly/80557001.csv": {
+      "sha256": "90f466db52bf367242a0bd86c57319ea199481e4d63fa6a0b12f411a7cb8859a",
+      "size": 1145264
+    },
+    "test/hourly/84007004.csv": {
+      "sha256": "4ae022983ad88201f4f9ae0f80af8dd13a70ab7468c90e83e0564dbdc0bf6168",
+      "size": 1151427
+    },
+    "test/hourly/86139002.csv": {
+      "sha256": "d59eb4f047afe927f58c8657663f4ba1666df273f88feaf76edddad7dd67fd7f",
+      "size": 1147355
+    },
+    "test/hourly/88304005.csv": {
+      "sha256": "8c5938d2857e7836cd47f21df2a976dca35a950bf55bda29e7a1790e8c63a214",
+      "size": 1141819
+    },
+    "test/hourly/91272001.csv": {
+      "sha256": "fec9f9fd4e6c3e21c2da6aade1a4ec36db83ad2203efae72a7941076df6cb4f1",
+      "size": 1142931
+    },
+    "test/hourly/97015001.csv": {
+      "sha256": "51d3d200676f38c8fa7ef221f76c1536a2708293d99dfe721c54b6317de8ff30",
+      "size": 1110062
+    },
+    "test/hourly/97117001.csv": {
+      "sha256": "78d6ccd7e2bfdbeae9a5b46dc2c56f4e2bdea6a9e7de0d468f68faa23f83a0e7",
+      "size": 1083869
+    },
+    "test/hourly/97118002.csv": {
+      "sha256": "e55fe5b9203af47b5e69951b0a118c5071950cb0b8c795d73a2a1daf3ab6cb85",
+      "size": 1131106
+    },
+    "test/hourly/97119001.csv": {
+      "sha256": "c7e92ad0befbce994b54cd367d70fa531d1d966ab3932ed07c262c93c2d03d13",
+      "size": 1119176
+    },
+    "test/stations.csv": {
+      "sha256": "dd6a4ac92c757ddca6868dba023a82d4c319127e8fe9b8fb6ca6eb5f2a8bc053",
+      "size": 2286
+    },
+    "train/daily/12232002.csv": {
+      "sha256": "b823f862926f281272467676dadca4f45982b91306be56f738dc9a750f7d15ce",
+      "size": 751139
+    },
+    "train/daily/13103002.csv": {
+      "sha256": "4b48dca20833e964fa5882036d979498d652aeb407bb6440c64f71e9139156c5",
+      "size": 755340
+    },
+    "train/daily/20303002.csv": {
+      "sha256": "2376a8f96edd94b9afd8cd1ab948fa230f39a0f47ea590bb5c65d96b4233597d",
+      "size": 750936
+    },
+    "train/daily/21106002.csv": {
+      "sha256": "a3f8f929cf609a81e95b45ba1cbcfedd241fc051396e6f2353d7035d00c3f2f4",
+      "size": 748571
+    },
+    "train/daily/26313003.csv": {
+      "sha256": "7b46b6320af5d06bea8440b292a542519914dcd774806010d2a5efa1e8dc4b47",
+      "size": 750273
+    },
+    "train/daily/29170002.csv": {
+      "sha256": "61dc512012c1af39a1dab5646255db5f937d820c5b0b76036b8cd2d113b20f2d",
+      "size": 749657
+    },
+    "train/daily/30034004.csv": {
+      "sha256": "a250deac99530fa547377a1fe39a9bbcdc88402ad4c5ff8f7c4c626428d866c5",
+      "size": 751557
+    },
+    "train/daily/30117002.csv": {
+      "sha256": "95a0e45913f3d5a2306da4312db48081cedf1d314c5dd81d0cf9b49ebce51127",
+      "size": 752748
+    },
+    "train/daily/30258005.csv": {
+      "sha256": "5a31b0a8d1dcec04763931103ff0db4eeb35c97e83c735b2a493427d1f1583d8",
+      "size": 755075
+    },
+    "train/daily/33080002.csv": {
+      "sha256": "25e10fb4a7ccb727e3e61fce6bb609d5b6561c20b03b8bc2b3d3ee465ee4316c",
+      "size": 754416
+    },
+    "train/daily/33122004.csv": {
+      "sha256": "9f4930c95ba3b3d8db2c3027dd26eb19996b93068cc00764c42d7703ca17b3df",
+      "size": 755317
+    },
+    "train/daily/33533002.csv": {
+      "sha256": "517966341250a493310d0420f54fbb991940de8d6241db48f469910c12b9df53",
+      "size": 751826
+    },
+    "train/daily/33550003.csv": {
+      "sha256": "b7fdabd0dfc0b74db419813d1de7bfb7cb35aaaa8eb329b5fb3cc824a40d80cb",
+      "size": 754230
+    },
+    "train/daily/34150002.csv": {
+      "sha256": "5947fb180c3101057d1e21f98e4f65b7fc9145e14fd1229c7f7c358acfb48422",
+      "size": 755801
+    },
+    "train/daily/34154004.csv": {
+      "sha256": "090f10698409188383a6335793228506c503e2f344623cd140e9a1b4609b3905",
+      "size": 756171
+    },
+    "train/daily/34172005.csv": {
+      "sha256": "e2c1aa4ca505aa2520e3a2f2db93a495583801b0742d1df1474b711901072e2b",
+      "size": 752323
+    },
+    "train/daily/34237001.csv": {
+      "sha256": "0ed8a1acdbe41b66fe725983a0cf0aebf7e709820b6127adca05b8b311bd4bcf",
+      "size": 753817
+    },
+    "train/daily/34337004.csv": {
+      "sha256": "79a5556171493eab30e77313843b6b16ce52d26e93aeea4e054f2acecfcdbf91",
+      "size": 676167
+    },
+    "train/daily/40272002.csv": {
+      "sha256": "24ecfbc046557ae822d90afe4467e95a55b8cada1027325edee0498f8365f2fa",
+      "size": 755458
+    },
+    "train/daily/44026001.csv": {
+      "sha256": "5b3320790d9256b9739cfb40f6906232abae73b20f4c39829131daace5e105c7",
+      "size": 752578
+    },
+    "train/daily/45234009.csv": {
+      "sha256": "cb17ae56cb3116196a72d63e5758911185c89803150d0e645c6501e1f9307553",
+      "size": 677508
+    },
+    "train/daily/46084002.csv": {
+      "sha256": "b635597882f58a88fd8322df8ab7c6400f8bf9dae7698b33e50da2711d088bdc",
+      "size": 746421
+    },
+    "train/daily/47038002.csv": {
+      "sha256": "dd4cc29de42d175d2ec409e2b6011809f235b3c83f32b66f1135697caddd5c5e",
+      "size": 750546
+    },
+    "train/daily/49249001.csv": {
+      "sha256": "769de2d9c713f8ed18ac183020fbee927848c893b0a9accbdfa39a674ba82a13",
+      "size": 678250
+    },
+    "train/daily/51242002.csv": {
+      "sha256": "7fc18be8a1964420761e373dfa5045a85648a85c5439ff3881d1745ec40c6bc3",
+      "size": 750248
+    },
+    "train/daily/54113002.csv": {
+      "sha256": "cb226a0fdff3efc9ddd13fa7457925b2e575b5d42b8a64b5e956ad161f3a93b5",
+      "size": 743002
+    },
+    "train/daily/56144001.csv": {
+      "sha256": "cf6525320d75d84f41f5d5b4991243758e51b047b8d7e696e33c90a020db5f15",
+      "size": 752653
+    },
+    "train/daily/63113002.csv": {
+      "sha256": "1fd91a4d41d1760693444ba35bff4faf1f15987cbd19c48cfba6485b4a0db1a4",
+      "size": 574519
+    },
+    "train/daily/63345002.csv": {
+      "sha256": "e9c937a2c4690e9aa65daf407b489e1dbcb3fa4c298e0c896c4a0c8c68a46261",
+      "size": 750471
+    },
+    "train/daily/66002002.csv": {
+      "sha256": "82bae926db3288cf268d50babc5c5a76fffe8650cf0e858ff109eabe058875e2",
+      "size": 753037
+    },
+    "train/daily/68066002.csv": {
+      "sha256": "fe90f794eab9fdfc54e965b234c89f6b118d4bf6641c39a672416eb29757647a",
+      "size": 747809
+    },
+    "train/daily/78615002.csv": {
+      "sha256": "fb726c152515a493156fcbf61070f4ab275f62d7f5358ac9aacae2d4c4ed381d",
+      "size": 748543
+    },
+    "train/daily/78646005.csv": {
+      "sha256": "87db5805dea8242b581f2b14e572c63e6c774ec9171593db036d8d467483a2cc",
+      "size": 747026
+    },
+    "train/daily/86139002.csv": {
+      "sha256": "7a446852df51982307ff1db1b9a340afad8ad91875766b95a33f6c354f03bd63",
+      "size": 749480
+    },
+    "train/daily/91272001.csv": {
+      "sha256": "fcbefa52e2fed29d886cf8ac80dc5e028d8ab3f448cd2eb17c06d06a94114212",
+      "size": 380239
+    },
+    "train/daily/97015001.csv": {
+      "sha256": "94aa5b2c5d5e6be6c309c2e86c7d47ff27e8b25a30ae7b138a47ddc324c47991",
+      "size": 725161
+    },
+    "train/daily/97117001.csv": {
+      "sha256": "9bda0afdba933af95a0f7ce460e4659f68cd1197d17810cb48590e36158dbdbd",
+      "size": 742768
+    },
+    "train/daily/97118002.csv": {
+      "sha256": "7abd2616fcf57cb5cb63609ea293f3d6bdf99b5fc016f34dca54c0e6613b5645",
+      "size": 755414
+    },
+    "train/daily/97119001.csv": {
+      "sha256": "63437cc5cc2dd3a8ca4ae1e2b3f4b48a2843490327f79e6991f21877f476d346",
+      "size": 743309
+    },
+    "train/hourly/12232002.csv": {
+      "sha256": "dc13bdddf50b71b134380958c803e946a58c6d32366ac1e062b0d2dc6bbc3ce4",
+      "size": 6170507
+    },
+    "train/hourly/13103002.csv": {
+      "sha256": "c5817f9aecae6b39ff3d15791376dbd05cf16fd4f301a51fd3e5220b617410a9",
+      "size": 6206568
+    },
+    "train/hourly/20303002.csv": {
+      "sha256": "dde604c2e8d18a6198fda7163269749b6d27373f777eae8f72f2e02736723052",
+      "size": 6162341
+    },
+    "train/hourly/21106002.csv": {
+      "sha256": "165319cf9b0cf468e73de669c6b169120e8338ffb678cbbbd981f5cf6d1cf69c",
+      "size": 6165792
+    },
+    "train/hourly/26313003.csv": {
+      "sha256": "b2d32197966311e224e958b00643572e1bb55829782b441139f7d28fbcbf50cc",
+      "size": 6194068
+    },
+    "train/hourly/29170002.csv": {
+      "sha256": "cb0eed82ae6e8fdd64747828152aeafd4c6a798e8ffd52443b1e0a206f117cc1",
+      "size": 6156773
+    },
+    "train/hourly/30034004.csv": {
+      "sha256": "a5e410d69a527274eddfc17a3dd01d4b27647a4842a3b1c19eb16ea65222a2ae",
+      "size": 6179384
+    },
+    "train/hourly/30117002.csv": {
+      "sha256": "2b273810fbde9a881fc325e2e2df7791a0c8b2ec7115fc1aa9bf341bdfa299d1",
+      "size": 6209401
+    },
+    "train/hourly/30258005.csv": {
+      "sha256": "df0bd76a72daf2b51856cf71e93d906646d7a7bde02d16730965d1082de9d090",
+      "size": 6190740
+    },
+    "train/hourly/33080002.csv": {
+      "sha256": "a54a1f9adfe24981747825aad778592d5beafa4a3fb7d9c9244392041f59f897",
+      "size": 6175459
+    },
+    "train/hourly/33122004.csv": {
+      "sha256": "5bde414ceff4e4693836570e7f175a64bde441a8be9d515398240ac0372eb639",
+      "size": 6175485
+    },
+    "train/hourly/33533002.csv": {
+      "sha256": "1d8da585d5c02da0c4f5034c833b96daa3fa15208dc542f0152682006c32b29c",
+      "size": 6163661
+    },
+    "train/hourly/33550003.csv": {
+      "sha256": "a4694e6203d5fe6b5c6a91c8e1ce1a8b73db383d034e568c9e46aa569d83c4d5",
+      "size": 6178409
+    },
+    "train/hourly/34150002.csv": {
+      "sha256": "d92ffe7e1d0a3a3d94a4b3f6d7171a6a89423a471f074fc8a73e40640a994ae5",
+      "size": 6209371
+    },
+    "train/hourly/34154004.csv": {
+      "sha256": "742a5bba73c06290b73c0f9b9237efc8ef97dcd7059169f7ac250d95e293d0ce",
+      "size": 6210699
+    },
+    "train/hourly/34172005.csv": {
+      "sha256": "c55aea475922e3a1ea9be9a39fdb0ab1849dbaee01fcb8f692d5eca1025718ed",
+      "size": 6181985
+    },
+    "train/hourly/34237001.csv": {
+      "sha256": "ad6607b56734f312613321ea76753cd68ae254c41827461ab2c46138adeb3228",
+      "size": 6201247
+    },
+    "train/hourly/34337004.csv": {
+      "sha256": "614fa356d9a60f56233c2ebf4897e1e8adf9567c39411b0d3a5d37559e56100e",
+      "size": 5505089
+    },
+    "train/hourly/40272002.csv": {
+      "sha256": "ff7c6fba5fd881ee9ee86b0ee3dcae7c5f3781a4a71dd49c22412b96e21fcdc5",
+      "size": 6177973
+    },
+    "train/hourly/44026001.csv": {
+      "sha256": "a807373abba0b6e0331c02b955f51c62dcc75286ebbe6a7a233dc9e8be41f5ef",
+      "size": 6182018
+    },
+    "train/hourly/45234009.csv": {
+      "sha256": "d8fddc9e6d00470ca738b0d82d81aeece485b314189a47abebf39200e39d5dca",
+      "size": 6161970
+    },
+    "train/hourly/46084002.csv": {
+      "sha256": "cc2425f0565df16e3d5515fb0a88c1c76e0c7aa36d62f4247e3d732ac635a0b8",
+      "size": 6145717
+    },
+    "train/hourly/47038002.csv": {
+      "sha256": "a8b35b7a3a1606a9176bd2ac082e6f20d0c07db991ce5f69562f7ca02db81b03",
+      "size": 6162016
+    },
+    "train/hourly/49249001.csv": {
+      "sha256": "88417427cc2c770d578085298ee1b6dc7b4b236bb212f393a811ce89c1f7e73f",
+      "size": 6177404
+    },
+    "train/hourly/51242002.csv": {
+      "sha256": "485e21eb069df881f3f9cfedcba26d961e25bb11dc197509fd6bf1f4f9f3abd7",
+      "size": 6179293
+    },
+    "train/hourly/54113002.csv": {
+      "sha256": "3d369abf7b8a8bdf5695c88c1aeb70f774bbaf4fa30e1e9af6ff3ee05a8e8a47",
+      "size": 6134392
+    },
+    "train/hourly/56144001.csv": {
+      "sha256": "e421857a0ec49a009d5a4800b8782baf616b47bd02a885db85ebb02cd9ae0a0a",
+      "size": 6174007
+    },
+    "train/hourly/63113002.csv": {
+      "sha256": "3582f87e1ad3c5c213bdb162f6148c83138b0ff81cbcc71b364b4f636716d51f",
+      "size": 4772939
+    },
+    "train/hourly/63345002.csv": {
+      "sha256": "86813cb667517cccaf220644e62eff58e7f7194f332716e66d0c4086aac6ab32",
+      "size": 6171108
+    },
+    "train/hourly/66002002.csv": {
+      "sha256": "4c5056be44b613ee96820ec803ff32ee6f0c15fdb49e82d42ea0d94022d9a9b9",
+      "size": 6209992
+    },
+    "train/hourly/68066002.csv": {
+      "sha256": "a526f9115dc9405e80fd5e59e61fe02e5c2ed6ebe080c9e4c6ff4eeb764cd2a6",
+      "size": 6156649
+    },
+    "train/hourly/78615002.csv": {
+      "sha256": "cf6cfda8add5a56e47dd9886658b2ec5868b0c61de2cd9781b5393cba874a776",
+      "size": 6162075
+    },
+    "train/hourly/78646005.csv": {
+      "sha256": "328896dc10319d7152574f7998c683c69c165a8ea4a3ca34ed3b9b84a1b5bf00",
+      "size": 6144130
+    },
+    "train/hourly/86139002.csv": {
+      "sha256": "9da74cf2356218df01a050acd2bfc110532c6855d6f91cf7fcab83807e989336",
+      "size": 6188836
+    },
+    "train/hourly/91272001.csv": {
+      "sha256": "7d8fab9d6de24220584c8f089e6dc320547ad0abcfcbbbbae5612b70b8a59463",
+      "size": 3140298
+    },
+    "train/hourly/97015001.csv": {
+      "sha256": "c97f1d1df6f95010151216e699a0e1a3bd4efd67aa0ae088f9c7af0042cfcbae",
+      "size": 6003806
+    },
+    "train/hourly/97117001.csv": {
+      "sha256": "5b3fa67657b4caae09324889112cca1410576f95a4fa9e3e92cef0e9a4759fa0",
+      "size": 6104654
+    },
+    "train/hourly/97118002.csv": {
+      "sha256": "1861147d5d32548152da3262558a846aa869858a25aab8adedc5a7c1ee83751f",
+      "size": 6193547
+    },
+    "train/hourly/97119001.csv": {
+      "sha256": "e906e3bb0255647e2e0cf9b849424630c7e5054b04bdab2c6e84feea93eeadf9",
+      "size": 6175189
+    },
+    "train/stations.csv": {
+      "sha256": "43ea9fa88693163606a6f2f6db3b09f51aafbd27c1d96b6186420d58403c4064",
+      "size": 1689
+    }
+  }
+}

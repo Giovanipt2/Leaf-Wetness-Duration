@@ -157,3 +157,34 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   selection (CUDA/MPS/CPU) needs PyTorch; sequence models (PROJECT_DEFINITION §6.4 E) use it.
   The Linux wheels of this torch build target CUDA 13 (NVIDIA driver ≥ 580 required).
 - **Alternatives**: optional extra with lazy imports (more code paths to test).
+
+## DEC-018 — Data download, manifest and loaders
+- **Date**: 2026-12-14 (step 1.3)
+- **Decision**:
+  - `lw download-data` copies the kagglehub cache into `data/raw/`, mirroring the Kaggle layout
+    (`train/`, `test/`, `code_kit/`, `sample_submission.csv`). It returns without network access
+    when every file of the manifest is present with the right size; otherwise it copies only
+    missing or different files. Kaggle files that differ from the manifest stop the command
+    unless `--update-manifest` is given.
+  - `configs/data_manifest.json` (committed) lists the 213 files with size and SHA-256.
+  - The Kaggle token lives in the git-ignored `.env` (`KAGGLE_API_TOKEN`); `.env.example` is the
+    committed template.
+  - Loaders: `station_id` as string, `date_j` renamed `date` (datetime), `hour_start =
+    date + (heure − 1) h` (so `heure` 24 stays on its own day). `load_train_bundle` refuses test
+    stations and non-training years, both when requested and when found in the files.
+  - `lag_by_date` is the calendar-safe lag primitive (DEC-012).
+- **Dependencies added**: `pandas==3.1.1` (same version as the kit's template), `kagglehub==1.0.3`
+  (download), `python-dotenv==1.2.4` (reads `.env`).
+- **Checked on the real data**: the 14 test stations are exactly the stations of `test/` absent
+  from `train/` and those of `sample_submission.csv`; `train/` holds only training years; `test/`
+  holds 366 days of 2024 and 341 of 2026 for 53 stations; no duplicate station-day(-hour); all
+  files share the same header.
+
+## DEC-019 — Kit check kept separate from the research harness
+- **Date**: 2026-12-14
+- **Decision**: the kit's `sample/` data and `run.py` are used only to check that `submission/`
+  runs (interface, output format); they never feed training, validation, folds or design
+  decisions. The harness keeps the guarded `load_train_bundle`; `submission/predict` will use a
+  separate, unguarded reader of `test_dir` (built in step 1.7), so the two never interfere.
+- **Reason**: avoid confusion and side effects between the smoke check of the hand-in and the
+  actual modelling work.
