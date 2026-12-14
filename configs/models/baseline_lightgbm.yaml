@@ -1,0 +1,13 @@
+# Baseline B: LightGBM (L1) on raw daily columns + latitude/longitude/altitude
+# (leafwet/models/baseline_lightgbm.py). Early stopping on the validation fold (DEC-025).
+name: baseline_lightgbm
+params:
+  num_boost_round: 3000
+  early_stopping_rounds: 100
+  learning_rate: 0.05
+  num_leaves: 31
+  min_data_in_leaf: 50
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 1
+flags: {}

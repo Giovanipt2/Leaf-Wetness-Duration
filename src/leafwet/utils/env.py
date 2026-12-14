@@ -7,12 +7,13 @@ on, so any result can be traced back to the exact code and hardware that produce
 import os
 import platform
 import subprocess
+import sys
 from dataclasses import asdict, dataclass
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-import torch
 
 GIT_TIMEOUT_S = 10
 """Maximum time allowed for one git command."""
@@ -82,20 +83,30 @@ def git_info(cwd: str | os.PathLike[str] | None = None) -> GitInfo:
 def machine_info() -> dict[str, Any]:
     """Describe the machine and the main library versions.
 
+    PyTorch is never imported here (DEC-026): its version comes from the package metadata, and
+    CUDA is reported only when a network already loaded PyTorch (None otherwise).
+
     Returns:
         JSON-serialisable dictionary with host, OS, Python, CPU count, NumPy and PyTorch
-        versions, and the CUDA device name (None without CUDA).
+        versions, and the CUDA availability and device name.
     """
-    cuda_available = torch.cuda.is_available()
+    torch = sys.modules.get("torch")
+    try:
+        torch_version = version("torch")
+    except PackageNotFoundError:
+        torch_version = None
+    cuda_available = bool(torch.cuda.is_available()) if torch is not None else None
     return {
         "hostname": platform.node(),
         "platform": platform.platform(),
         "python": platform.python_version(),
         "cpu_count": os.cpu_count(),
         "numpy": np.__version__,
-        "torch": torch.__version__,
+        "torch": torch_version,
         "cuda_available": cuda_available,
-        "cuda_device": torch.cuda.get_device_name(0) if cuda_available else None,
+        "cuda_device": torch.cuda.get_device_name(0)
+        if torch is not None and cuda_available
+        else None,
     }
 
 

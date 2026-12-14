@@ -40,7 +40,156 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", title="commands", metavar="<command>")
     _add_data_commands(commands)
     _add_fold_commands(commands)
+    _add_model_commands(commands)
     return parser
+
+
+def _add_model_commands(commands: argparse._SubParsersAction) -> None:
+    """Register ``models``, ``train``, ``evaluate`` and ``aggregate``.
+
+    Args:
+        commands: Sub-parser collection of the top-level parser.
+    """
+    models = commands.add_parser("models", help="list the registered models")
+    models.set_defaults(handler=_run_models)
+
+    train = commands.add_parser(
+        "train", help="train an experiment on the common folds (configs/experiments/<name>.yaml)"
+    )
+    train.add_argument("--experiment", required=True, help="experiment name")
+    train.add_argument("--dry-run", action="store_true", help="only show what would be done")
+    train.set_defaults(handler=_run_train)
+
+    evaluate = commands.add_parser(
+        "evaluate", help="recompute eval/ of the completed runs of an experiment from oof/"
+    )
+    evaluate.add_argument("--experiment", required=True, help="experiment name")
+    evaluate.set_defaults(handler=_run_evaluate)
+
+    aggregate = commands.add_parser(
+        "aggregate", help="leaderboard of the completed runs (mean over seeds)"
+    )
+    aggregate.add_argument("--experiment", default=None, help="keep experiments with this prefix")
+    aggregate.add_argument("--out", type=Path, default=None, help="also write the table as CSV")
+    aggregate.set_defaults(handler=_run_aggregate)
+
+
+def _run_models(args: argparse.Namespace) -> int:
+    """Run ``lw models``.
+
+    Args:
+        args: Parsed arguments (none used).
+
+    Returns:
+        Exit code 0.
+    """
+    from leafwet.models.registry import available_models
+
+    for name in available_models():
+        print(name)
+    return 0
+
+
+def _run_train(args: argparse.Namespace) -> int:
+    """Run ``lw train``.
+
+    Args:
+        args: Parsed arguments (``experiment``, ``dry_run``).
+
+    Returns:
+        Exit code 0 on success, 1 on a run conflict.
+    """
+    from leafwet.config import (
+        config_hash,
+        load_data_config,
+        load_experiment_config,
+        load_model_config,
+    )
+    from leafwet.data.climate import load_station_groups
+    from leafwet.data.loaders import load_train_bundle
+    from leafwet.data.splits import load_folds
+    from leafwet.registry.run import RunConflictError
+    from leafwet.training.runner import train_experiment
+
+    experiment = load_experiment_config(args.experiment)
+    model = load_model_config(experiment.model, overrides=experiment.overrides)
+    data_config = load_data_config()
+    try:
+        outcomes = train_experiment(
+            experiment,
+            model,
+            data_config_hash=config_hash(data_config),
+            folds=load_folds(),
+            groups=load_station_groups(),
+            load_bundle=lambda: load_train_bundle(data_config.raw_dir),
+            dry_run=args.dry_run,
+        )
+    except RunConflictError as error:
+        print(f"error: {error}")
+        return 1
+    for outcome in outcomes:
+        if outcome.metrics is not None:
+            print(
+                f"{outcome.paths.root}: climate-balanced MAE "
+                f"{outcome.metrics['climate_balanced_mae']:.4f} h"
+            )
+    return 0
+
+
+def _run_evaluate(args: argparse.Namespace) -> int:
+    """Run ``lw evaluate``.
+
+    Args:
+        args: Parsed arguments (``experiment``).
+
+    Returns:
+        Exit code 0, or 1 if the experiment has no completed run.
+    """
+    from leafwet.data.climate import load_station_groups
+    from leafwet.evaluation.aggregate import collect_runs
+    from leafwet.evaluation.evaluate import evaluate_run
+    from leafwet.registry.run import RunPaths, RunStatus
+
+    runs = collect_runs(experiment_prefix=None)
+    runs = runs[(runs["experiment"] == args.experiment)] if not runs.empty else runs
+    done = runs[runs["status"] == RunStatus.COMPLETED] if not runs.empty else runs
+    if done.empty:
+        print(f"no completed run for experiment '{args.experiment}'")
+        return 1
+    groups = load_station_groups()
+    for path in done["path"]:
+        metrics = evaluate_run(RunPaths(Path(path)), groups)
+        print(f"{path}: climate-balanced MAE {metrics['climate_balanced_mae']:.4f} h")
+    return 0
+
+
+def _run_aggregate(args: argparse.Namespace) -> int:
+    """Run ``lw aggregate``.
+
+    Args:
+        args: Parsed arguments (``experiment`` prefix, ``out``).
+
+    Returns:
+        Exit code 0, or 1 if there is nothing to show.
+    """
+    import pandas as pd
+
+    from leafwet.evaluation.aggregate import collect_runs, leaderboard, version_warnings
+    from leafwet.utils.io import atomic_write_text
+    from leafwet.utils.paths import resolve_repo_path
+
+    runs = collect_runs(experiment_prefix=args.experiment)
+    table = leaderboard(runs)
+    if table.empty:
+        print("no completed run found")
+        return 1
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        print(table.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
+    for warning in version_warnings(runs):
+        print(f"warning: {warning}")
+    if args.out is not None:
+        atomic_write_text(resolve_repo_path(args.out), table.to_csv(index=False))
+    return 0
 
 
 def _add_fold_commands(commands: argparse._SubParsersAction) -> None:

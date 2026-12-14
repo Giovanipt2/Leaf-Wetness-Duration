@@ -1,0 +1,5 @@
+# Same baseline on the spatio-temporal view (train without 2023/2025, validate on them).
+name: baseline_lightgbm_st
+model: baseline_lightgbm
+seeds: [0]
+view: spatiotemporal

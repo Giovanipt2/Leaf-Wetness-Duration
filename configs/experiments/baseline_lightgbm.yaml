@@ -1,0 +1,5 @@
+# Template experiment: `uv run lw train --experiment baseline_lightgbm`.
+name: baseline_lightgbm
+model: baseline_lightgbm
+seeds: [0]
+view: spatial
