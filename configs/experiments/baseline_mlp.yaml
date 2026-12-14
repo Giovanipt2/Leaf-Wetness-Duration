@@ -1,0 +1,5 @@
+# Template network experiment: `uv run lw train --experiment baseline_mlp`.
+name: baseline_mlp
+model: baseline_mlp
+seeds: [0]
+view: spatial

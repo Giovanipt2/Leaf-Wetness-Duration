@@ -318,3 +318,20 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   climate-balanced MAE; spatio-temporal view 3.23 h.
 - **Dependencies added**: `lightgbm==4.7.0` (GBDT baseline; native API, so no scikit-learn),
   `pyarrow==26.0.1` (Parquet OOF files).
+
+## DEC-028 — Network template and command-level tests (step 1.8)
+- **Date**: 2026-12-14 (steps 1.8 and 1.9, done together to unblock the team)
+- **Decision**:
+  - `baseline_mlp` (`src/leafwet/models/baseline_mlp.py`): MLP on the daily features, the
+    template for PyTorch models. It learns imputation and scaling in `fit`, trains with
+    `train_with_checkpoints` (early stopping on the validation fold, checkpoints in
+    `work_dir`, best weights restored), and reports `best_epoch` counted from 1 so the CV
+    median is directly the final model's `max_epochs` (DEC-025). Default `device: cpu` for
+    reproducibility; `auto` on the T4 container.
+  - `tests/test_cli.py` covers `lw models`, `make-folds` (unchanged), `train --dry-run` (the
+    committed reference run is recognised: run identity is reproducible), `aggregate` and
+    `verify-data`. Together with the tests written at each step, the §9 list is covered:
+    leakage guards, folds, metrics, run state, atomic writes, early stopping and exact resume.
+  - `docs/TEAM_GUIDE.md`: setup, hard rules, file ownership, "add your model in 4 steps"
+    (checked end-to-end with the guide's own example), results, networks.
+- **Reference result**: baseline_mlp 3.57 h climate-balanced MAE (spatial CV, seed 0).
