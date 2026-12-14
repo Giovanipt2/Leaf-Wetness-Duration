@@ -1,0 +1,13 @@
+# Template network: MLP on the daily features (leafwet/models/baseline_mlp.py).
+# Early stopping on the validation fold; checkpoints in runs/.../checkpoints/fold_<k>/.
+name: baseline_mlp
+params:
+  hidden_sizes: [64, 32]
+  dropout: 0.1
+  learning_rate: 0.001
+  weight_decay: 0.0
+  batch_size: 1024
+  max_epochs: 50
+  patience: 5
+  device: cpu   # "auto" uses CUDA on the T4 container (MPS on a Mac); cpu is reproducible
+flags: {}
