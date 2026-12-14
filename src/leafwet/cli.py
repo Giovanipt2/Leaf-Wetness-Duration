@@ -76,11 +76,15 @@ def _run_download_data(args: argparse.Namespace) -> int:
         args: Parsed arguments (``raw_dir``, ``manifest``, ``force``, ``update_manifest``).
 
     Returns:
-        Exit code 0.
+        Exit code 0 on success, 1 if the data could not be obtained or verified.
     """
-    from leafwet.data.download import download_data
+    from leafwet.data.download import DataMismatchError, KaggleAccessError, download_data
 
-    report = download_data(args.raw_dir, args.manifest, args.force, args.update_manifest)
+    try:
+        report = download_data(args.raw_dir, args.manifest, args.force, args.update_manifest)
+    except (DataMismatchError, KaggleAccessError) as error:
+        print(f"error: {error}")
+        return 1
     action = "already present" if report.skipped else f"{len(report.copied)} copied"
     print(
         f"{report.total_files} files ({report.total_bytes / BYTES_PER_MB:.1f} MB) in "
@@ -99,17 +103,22 @@ def _run_verify_data(args: argparse.Namespace) -> int:
         Exit code 0 if the raw folder matches the manifest, 1 otherwise.
     """
     from leafwet.data.download import COUNTS_KEY, find_problems, load_manifest
+    from leafwet.utils.paths import resolve_repo_path
 
-    manifest = load_manifest(args.manifest)
+    manifest_file = resolve_repo_path(args.manifest)
+    raw_dir = resolve_repo_path(args.raw_dir)
+    manifest = load_manifest(manifest_file)
     if manifest is None:
-        print(f"no manifest at {args.manifest}: run `lw download-data` first")
+        print(f"no manifest at {manifest_file}: run `lw download-data` first")
         return 1
-    problems = find_problems(args.raw_dir, manifest, check_hash=args.full)
+    problems = find_problems(raw_dir, manifest, check_hash=args.full)
     for problem in problems:
         print(problem)
     counts = ", ".join(f"{folder}: {n}" for folder, n in manifest[COUNTS_KEY].items())
     status = "OK" if not problems else f"{len(problems)} problem(s)"
-    print(f"{args.raw_dir}: {status} ({counts})")
+    print(f"{raw_dir}: {status} ({counts})")
+    if problems:
+        print("fix: `lw download-data` (use `--force` if some files have a hash mismatch)")
     return 0 if not problems else 1
 
 

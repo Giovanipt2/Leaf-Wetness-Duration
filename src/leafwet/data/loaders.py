@@ -34,6 +34,7 @@ from leafwet.data.constants import (
     TRAIN_YEARS,
 )
 from leafwet.utils.log import get_logger
+from leafwet.utils.paths import resolve_repo_path
 
 logger = get_logger(__name__)
 
@@ -112,9 +113,16 @@ def read_daily_file(path: str | os.PathLike[str]) -> pd.DataFrame:
 
     Returns:
         The rows with ``station_id`` as string and ``date_j`` parsed into ``date``.
+
+    Raises:
+        ValueError: If a ``date_j`` value is empty.
     """
     frame = pd.read_csv(path, dtype={STATION_COLUMN: str})
     frame[RAW_DATE_COLUMN] = pd.to_datetime(frame[RAW_DATE_COLUMN], format="%Y-%m-%d")
+    empty_dates = frame[RAW_DATE_COLUMN].isna()
+    if empty_dates.any():
+        rows = list(frame.index[empty_dates][:3])
+        raise ValueError(f"{path}: empty '{RAW_DATE_COLUMN}' in rows {rows}")
     return frame.rename(columns={RAW_DATE_COLUMN: DATE_COLUMN})
 
 
@@ -166,7 +174,8 @@ def load_train_bundle(
     """Load training data through the leakage guards.
 
     Args:
-        raw_dir: Folder with the competition files (containing ``train/``).
+        raw_dir: Folder with the competition files (containing ``train/``); a relative path is
+            anchored at the repository root.
         stations: Stations to load; None loads every station of ``train/stations.csv``.
         years: Years to keep; None keeps every training year.
 
@@ -177,10 +186,13 @@ def load_train_bundle(
         LeakageError: If a test station or a non-training year is requested or found in the
             files.
         FileNotFoundError: If a station file is missing.
+        ValueError: If ``stations`` or ``years`` is empty, or a station is unknown.
     """
-    folder = Path(raw_dir) / TRAIN_SUBDIR
+    folder = resolve_repo_path(raw_dir) / TRAIN_SUBDIR
     if years is not None:
         years = sorted({int(year) for year in years})
+        if not years:
+            raise ValueError("years is empty: pass None to load every training year")
         _check_years_allowed(years, "requested years")
     station_table = read_stations(folder)
     _check_stations_allowed(station_table[STATION_COLUMN], f"{folder / STATIONS_FILE}")
@@ -188,6 +200,8 @@ def load_train_bundle(
         station_ids = sorted(station_table[STATION_COLUMN])
     else:
         station_ids = sorted({str(station) for station in stations})
+        if not station_ids:
+            raise ValueError("stations is empty: pass None to load every training station")
         _check_stations_allowed(station_ids, "requested stations")
         unknown = sorted(set(station_ids) - set(station_table[STATION_COLUMN]))
         if unknown:

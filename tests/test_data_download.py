@@ -7,9 +7,11 @@ import pytest
 from leafwet.data import download
 from leafwet.data.download import (
     DataMismatchError,
+    KaggleAccessError,
     build_manifest,
     download_data,
     find_problems,
+    load_manifest,
 )
 from leafwet.utils.io import atomic_write_json
 
@@ -122,3 +124,73 @@ def test_find_problems_reports_missing_size_and_hash(tmp_path: Path, kaggle_cach
     (raw / "train" / "daily" / "1.csv").write_text("x", encoding="utf-8")
     assert find_problems(raw, manifest) == ["size mismatch: train/daily/1.csv"]
     assert "hash mismatch: train/stations.csv" in find_problems(raw, manifest, check_hash=True)
+
+
+def test_same_size_corruption_is_repaired_when_files_are_copied(
+    tmp_path: Path, fake_kaggle: list[bool]
+) -> None:
+    """A file whose content changed but not its size is recopied during a download."""
+    raw, manifest_path = tmp_path / "raw", tmp_path / "manifest.json"
+    download_data(raw, manifest_path)
+    (raw / "train" / "daily" / "1.csv").write_text("a,b\n9,9\n", encoding="utf-8")  # same size
+    (raw / "train" / "stations.csv").unlink()  # forces a non-skipped run
+    report = download_data(raw, manifest_path)
+    assert set(report.copied) == {"train/daily/1.csv", "train/stations.csv"}
+    assert find_problems(raw, build_manifest(tmp_path / "cache"), check_hash=True) == []
+
+
+def test_force_repairs_same_size_corruption(tmp_path: Path, fake_kaggle: list[bool]) -> None:
+    """``force`` recopies everything, which also repairs a same-size corruption."""
+    raw, manifest_path = tmp_path / "raw", tmp_path / "manifest.json"
+    download_data(raw, manifest_path)
+    (raw / "train" / "daily" / "1.csv").write_text("a,b\n9,9\n", encoding="utf-8")
+    download_data(raw, manifest_path, force=True)
+    assert (raw / "train" / "daily" / "1.csv").read_text(encoding="utf-8") == "a,b\n1,2\n"
+
+
+def test_update_manifest_fetches_even_when_folder_is_complete(
+    tmp_path: Path, kaggle_cache: Path, fake_kaggle: list[bool]
+) -> None:
+    """``update_manifest`` contacts Kaggle with force, adopts new files and drops removed ones."""
+    raw, manifest_path = tmp_path / "raw", tmp_path / "manifest.json"
+    download_data(raw, manifest_path)
+    (kaggle_cache / "train" / "daily" / "1.csv").unlink()
+    (kaggle_cache / "train" / "daily" / "2.csv").write_text("a,b\n3,4\n", encoding="utf-8")
+    report = download_data(raw, manifest_path, update_manifest=True)
+    assert fake_kaggle == [False, True]
+    assert report.copied == ("train/daily/2.csv",)
+    assert not (raw / "train" / "daily" / "1.csv").exists()
+    assert set(load_manifest(manifest_path)["files"]) == {
+        "train/stations.csv",
+        "train/daily/2.csv",
+    }
+
+
+def test_manifest_is_not_written_when_the_copy_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_kaggle: list[bool]
+) -> None:
+    """If the final check fails, no manifest describing missing data is written."""
+    raw, manifest_path = tmp_path / "raw", tmp_path / "manifest.json"
+    monkeypatch.setattr(download, "find_problems", lambda *args, **kwargs: ["missing: x"])
+    with pytest.raises(DataMismatchError):
+        download_data(raw, manifest_path)
+    assert not manifest_path.exists()
+
+
+def test_unexpected_files_are_reported(tmp_path: Path, kaggle_cache: Path) -> None:
+    """A data file absent from the manifest is reported by find_problems."""
+    manifest = build_manifest(kaggle_cache)
+    (kaggle_cache / "train" / "extra.csv").write_text("x", encoding="utf-8")
+    assert find_problems(kaggle_cache, manifest) == ["unexpected: train/extra.csv"]
+
+
+def test_missing_credentials_raise_a_clear_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without token, .env or credential file, the download stops with setup instructions."""
+    monkeypatch.chdir(tmp_path)  # No .env above this folder.
+    monkeypatch.setenv("HOME", str(tmp_path))
+    for name in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(KaggleAccessError, match="KAGGLE_API_TOKEN"):
+        download._fetch_from_kaggle(force=False)

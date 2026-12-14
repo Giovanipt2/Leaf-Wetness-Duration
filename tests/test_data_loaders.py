@@ -100,3 +100,20 @@ def test_bundle_filter_keeps_frames_consistent(raw_dir: Path) -> None:
     for frame in (bundle.daily, bundle.hourly, bundle.stations):
         assert set(frame["station_id"]) == set(TRAIN_STATIONS[1:])
     assert bundle.years == [2023]
+
+
+@pytest.mark.parametrize("selection", [{"stations": []}, {"years": []}])
+def test_empty_selection_raises(raw_dir: Path, selection: dict[str, list[str]]) -> None:
+    """Empty station or year lists are refused instead of returning an empty bundle."""
+    with pytest.raises(ValueError, match="empty"):
+        load_train_bundle(raw_dir, **selection)
+
+
+def test_empty_date_raises_with_file_name(raw_dir: Path) -> None:
+    """A blank ``date_j`` cell is reported with the file it comes from."""
+    path = raw_dir / TRAIN_SUBDIR / "daily" / f"{TRAIN_STATIONS[0]}.csv"
+    frame = pd.read_csv(path, dtype={"station_id": str})
+    frame.loc[0, "date_j"] = None
+    frame.to_csv(path, index=False)
+    with pytest.raises(ValueError, match=f"{TRAIN_STATIONS[0]}.csv"):
+        load_train_bundle(raw_dir)

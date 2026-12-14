@@ -32,3 +32,25 @@ def test_cli_without_command_prints_help(capsys: pytest.CaptureFixture[str]) -> 
     """``lw`` without a sub-command prints the help and returns 0."""
     assert cli.main([]) == 0
     assert "usage:" in capsys.readouterr().out
+
+
+def test_download_errors_become_exit_code_1(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An expected data error prints a one-line message and returns 1, without a traceback."""
+    from leafwet.data import download
+
+    def fail(*args: object) -> None:
+        """Simulate a manifest mismatch.
+
+        Args:
+            *args: Ignored.
+
+        Raises:
+            DataMismatchError: Always.
+        """
+        raise download.DataMismatchError("files differ")
+
+    monkeypatch.setattr(download, "download_data", fail)
+    assert cli.main(["download-data"]) == 1
+    assert "error: files differ" in capsys.readouterr().out
