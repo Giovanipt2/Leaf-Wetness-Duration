@@ -119,7 +119,7 @@ CLAUDE.md, .claude/   personal AI-assistant settings (git-ignored, not shared)
 | Previous-day / exp-smoothed rain & RH | lags with decay α | Persistence of wetness across midnight / days |
 | Day of year (sin/cos), day length | calendar + latitude | Seasonal night length = dew opportunity |
 
-Engineered physics features are **one candidate original contribution**, ablated as (A) raw only, (B) raw + engineered (default), (C) engineered only if time. Station descriptors: lat, lon, altitude, climate type, overseas flag; **no station_id category**. Missing data: GBDT NaN-native; daily-only fallback when hourly missing; last fallback per-climate/season median learned in fit.
+Engineered physics features are **one candidate original contribution**, ablated as (A) raw only, (B) raw + engineered (default), (C) engineered only if time. Station descriptors: lat, lon, altitude, overseas flag (climate type only for folds and metrics, DEC-011); **no station_id category**. Missing data: GBDT NaN-native; daily-only fallback when hourly missing; last fallback per-climate/season median learned in fit.
 
 ### 6.3 Feature selection and normalisation
 - Hand-engineered features: yes (dew point, T−Td, VPD, humid-hour counts/runs, hours since rain, radiative cooling tn−i1n, calm night hours, lags, day length). Reason: encode known physics of dew and drying so the model generalises to unseen stations with less data.
