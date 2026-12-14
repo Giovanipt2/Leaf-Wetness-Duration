@@ -3,3 +3,9 @@
 
 # Folder of the competition files, relative to the repository root (filled by `lw download-data`).
 raw_dir: data/raw
+
+# Common folds (`lw make-folds` -> configs/folds.yaml). Changing them makes old runs incomparable.
+n_folds: 5
+fold_seed: 0
+# Spatio-temporal view: validate on unseen stations in these years only (closest to 2024 / 2026).
+holdout_years: [2023, 2025]

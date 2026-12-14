@@ -62,9 +62,15 @@ class DataConfig:
 
     Attributes:
         raw_dir: Folder of the competition files, relative to the repository root.
+        n_folds: Number of common cross-validation folds (``lw make-folds``).
+        fold_seed: Seed of the station shuffle inside each climate group.
+        holdout_years: Years held out by the spatio-temporal validation view.
     """
 
     raw_dir: str = "data/raw"
+    n_folds: int = 5
+    fold_seed: int = 0
+    holdout_years: tuple[int, ...] = (2023, 2025)
 
 
 @dataclass(frozen=True)
