@@ -87,3 +87,73 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   `requirements.txt` that follow DEC-003 and DEC-006.
 - **Reason**: a single source of truth must not contain copies that can diverge.
 - **Alternatives**: leave the document as is.
+
+## DEC-010 — Climate type of the training stations and primary metric
+- **Date**: 2026-12-14 (team decision before step 1.2; implemented in step 1.5)
+- **Decision**: each training station gets its type from the official Joly et al. (2010)
+  typology (defined per commune), stored with its source in `configs/stations_climate.yaml`; the
+  nearest test station is used only to break ties. The primary metric is the climate-balanced
+  MAE: mean of the per-type MAEs over the 7 test types (1, 2, 3, 4, 5, 7, 8). Stations of type 6
+  and the 4 overseas stations stay in training and in the folds (never alone in a fold); their
+  score is reported separately, for information. Whether to keep them in training is an EDA
+  decision. The existence of a type-6 training station is checked in step 1.5.
+- **Reason**: mirrors the test (2 stations for each of 7 types, types weighted equally).
+- **Alternatives**: nearest test station as the main rule (cannot produce type 6).
+
+## DEC-011 — Climate type is not a model feature (for now)
+- **Date**: 2026-12-14
+- **Decision**: the climate type is used only for folds and metrics. Station descriptors given
+  to the models are lat, lon, altitude and the overseas flag. If the EDA shows a clear gain, the
+  type becomes a feature as a declared external source (URL + version in `external_data.md`,
+  boolean flag in `Model`).
+- **Reason**: the type of the training stations comes from an external map; as a model input it
+  would fall under the external-data rules of the code kit.
+- **Alternatives**: use it as a feature now (extra compliance work before knowing its value).
+
+## DEC-012 — Lags and windows never cross into forbidden years
+- **Date**: 2026-12-14 (implemented in steps 1.3 and features)
+- **Decision**: features are computed on a continuous calendar per station (indexed by date, never
+  by row position), only from data read through the leakage guard. When the previous day is not
+  available the value is NaN (e.g. training 2025-01-01, test 2024-01-01 and 2026-01-01). A
+  dedicated test covers it.
+- **Reason**: a row shift would make 2025-01-01 look back at 2023-12-31 (or at 2024 data), and
+  2026-01-01 at 2024-12-31.
+- **Alternatives**: none acceptable under the rules.
+
+## DEC-013 — Data access through Kaggle
+- **Date**: 2026-12-14 (implemented in step 1.3)
+- **Decision**: competition slug `hackathon-2-ia-2026`. Each member accepts the competition rules
+  and creates an API token (`~/.kaggle/kaggle.json`). `lw download-data` copies the files from the
+  kagglehub cache to `data/raw/`; the manifest of expected files is generated from the first
+  download. The setup is documented in `TEAM_GUIDE.md`.
+- **Reason**: one reproducible way to get the same data on every machine.
+
+## DEC-014 — DataBundle as the internal model interface
+- **Date**: 2026-12-14 (implemented in steps 1.3 and 1.7)
+- **Decision**: `DataBundle(daily, hourly, stations)` is created only by the guarded loader;
+  folds filter a bundle by station and year. Harness models implement
+  `fit(train_bundle, valid_bundle=None)` and `predict(bundle)`. The kit interface is unchanged:
+  `Model.fit(train_dir, external_dir)` builds the bundle internally. Step 1.7 runs a minimal
+  version through the kit's `run.py` on `sample/` to validate the contract early.
+- **Reason**: daily, hourly and sequence models consume the same object and the same folds.
+
+## DEC-015 — Team members and file prefixes
+- **Date**: 2026-12-14
+- **Decision**: Giovani (common base and shared code), Abdel, Dhruv, Yanis. Personal files use the
+  prefixes `giovani_`, `abdel_`, `dhruv_`, `yanis_`. The hard rules are repeated briefly in
+  `TEAM_GUIDE.md`.
+
+## DEC-016 — Run comparability across fold and data versions
+- **Date**: 2026-12-14 (implemented in steps 1.6 and 1.7)
+- **Decision**: every run's `meta.json` records the hash of `configs/folds.yaml` and of
+  `configs/data.yaml`; `lw aggregate` shows both and warns when a table mixes versions.
+- **Reason**: folds are regenerated once after the EDA and sensor cleaning changes the evaluated
+  days; without these hashes, old and new runs would be compared unfairly.
+
+## DEC-017 — NumPy and PyTorch as runtime dependencies
+- **Date**: 2026-12-14 (step 1.2)
+- **Decision**: added `numpy==2.5.5` and `torch==2.15.0` (main dependencies).
+- **Reason**: seeding and RNG-state snapshots cover NumPy and PyTorch; automatic device
+  selection (CUDA/MPS/CPU) needs PyTorch; sequence models (PROJECT_DEFINITION §6.4 E) use it.
+  The Linux wheels of this torch build target CUDA 13 (NVIDIA driver ≥ 580 required).
+- **Alternatives**: optional extra with lazy imports (more code paths to test).
