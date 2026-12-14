@@ -19,6 +19,19 @@ uv sync                # creates .venv with the pinned dependencies (incl. dev t
 uv run lw --help       # command-line interface of the research harness
 ```
 
+### Data
+
+1. Join the Kaggle competition (invitation link in the subject) and accept its rules.
+2. Create an API token: kaggle.com → Settings → API → *Create New Token*.
+3. Put it in a local `.env` file (git-ignored): `cp .env.example .env`, then fill in
+   `KAGGLE_API_TOKEN`.
+4. Download:
+
+```bash
+uv run lw download-data   # copies the files into data/raw/; does nothing if already complete
+uv run lw verify-data     # checks data/raw/ against configs/data_manifest.json (--full: hashes)
+```
+
 ## Development commands
 
 ```bash

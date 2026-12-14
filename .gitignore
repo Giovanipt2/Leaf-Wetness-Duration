@@ -18,6 +18,9 @@ wheels/
 .DS_Store
 .vscode/
 
+# Local secrets (Kaggle API token); see .env.example
+.env
+
 # Personal AI-assistant settings (each member keeps their own; never shared)
 CLAUDE.md
 CLAUDE.local.md
