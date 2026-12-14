@@ -1,0 +1,31 @@
+{
+  "data_config_hash": "ca5cf616a775",
+  "experiment": "baseline_median",
+  "finished_at": "2026-12-14T20:15:20+00:00",
+  "fit_time_s": 0.005,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-1.7-models-cli",
+    "commit": "72b07225b7b66095a73337482de5ce4ef70887c5",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": null,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "model": "baseline_median",
+  "model_config_hash": "cfee859a1477",
+  "resumed": 0,
+  "run_hash": "b084ea719253",
+  "seed": 0,
+  "started_at": "2026-12-14T20:15:19+00:00",
+  "status": "completed",
+  "view": "spatial"
+}
