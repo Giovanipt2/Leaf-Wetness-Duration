@@ -1,0 +1,5 @@
+# Reference floor of the internal competition: `uv run lw train --experiment baseline_median`.
+name: baseline_median
+model: baseline_median
+seeds: [0]
+view: spatial

@@ -96,12 +96,14 @@ class ExperimentConfig:
         name: Experiment name; must equal the file name without extension.
         model: Name of the model config to run (``configs/models/<model>.yaml``).
         seeds: Seeds to run, one run folder per seed.
+        view: Validation view, ``"spatial"`` (primary) or ``"spatiotemporal"``.
         overrides: Values merged into the model config (only existing keys may change).
     """
 
     name: str
     model: str
     seeds: tuple[int, ...] = (0,)
+    view: str = "spatial"
     overrides: dict[str, Any] = field(default_factory=dict)
 
 

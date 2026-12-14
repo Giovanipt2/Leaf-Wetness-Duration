@@ -66,11 +66,11 @@ CLAUDE.md, .claude/   personal AI-assistant settings (git-ignored, not shared)
 - **Run state** start / skip / resume / conflict, hash-checked, with `--dry-run`. Re-running a command is always safe.
 - **Atomic writes** (tmp + fsync + os.replace) for every artefact.
 - **Feature cache** `data/cache/<fingerprint>/` (harness only; submission never uses it).
-- **Kaggle submission tooling** (`submit` + file validator + log) — built later, in Phase 5, only for the refined finalist strategies. Public LB never drives model selection.
+- **Kaggle submission tooling** (`submit` + file validator + log) — built later, in Phase 5, only for the refined finalist strategies. Public LB never ranks models on its own: CV ranks, the public LB confirms or breaks ties (DEC-025).
 - **Ablation experiment**: full model + one run per flag off; paired comparison by station; Thursday's 6 submissions planned from this table.
 - **EDA notebook with decision IDs (D-xxx)** + `docs/EDA_FINDINGS.md` + decision log `docs/DECISIONS.md`.
 - Generated tables/figures only; never edited by hand.
-- **Never**: use test data; select on public LB; commit data/, caches, large binaries; edit completed runs; add a dependency without a reason.
+- **Never**: use test data; select on public LB alone (CV ranks, public LB confirms, DEC-025); commit data/, caches, large binaries; edit completed runs; add a dependency without a reason.
 
 ### 5.2 Adapted to this project
 - **Data download**: `download-data` command using `kagglehub.competition_download('hackathon-2-ia-2026')`; skips if every expected file exists in `data/raw/`, otherwise fetches only what is missing; records file counts/sizes.
@@ -180,7 +180,9 @@ Outputs: figures in report/figures/eda/, every decision with its numbers in docs
 ## 8. Validation, selection and submissions
 - All comparisons use the common folds (§5.4): spatial CV (primary, climate-balanced MAE) + spatio-temporal view. Paired bootstrap by station for comparisons.
 - Internal competition: CV only. Narrowing to promising strategies is a team decision from the CV results.
-- Kaggle (Phase 5 onwards): only refined finalist strategies are submitted, via `lw submit`. Thursday's 6 submissions planned from the ablation table; final selection = best CV configuration, reproduced by `submission/model.py`.
+- Early stopping (networks and GBDT) uses the validation fold itself: simple, slightly optimistic, and equally so for every model. The final model, trained on all 39 stations, uses the median best epoch / iteration across the 5 folds (DEC-025).
+- Kaggle (Phase 5 onwards): only refined finalist strategies are submitted, via `lw submit`. Thursday's 6 submissions planned from the ablation table.
+- Final selection (DEC-025): the CV ranks the candidates; the public LB (7 stations, one per climate type, hence noisy: differences of ~0.1 h may be noise) confirms or breaks ties. If a model is clearly better on the public LB but worse on CV, trust the CV. The selected submission is reproduced by `submission/model.py`.
 
 ## 9. Phase plan
 **Phase 1 — Common base (Giovani, Monday morning/early afternoon; blocks teammates)**

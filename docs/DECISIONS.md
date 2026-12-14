@@ -261,3 +261,60 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   process gives bit-identical weights and history to an uninterrupted one; the model returned
   holds the weights of the best epoch.
 - **Reason**: robustness from the start (long GRU trainings on the shared T4 can be interrupted).
+
+## DEC-025 — Early stopping on the validation fold; final selection by CV + public LB
+- **Date**: 2026-12-14 (team decision before step 1.7)
+- **Decision**:
+  1. Early stopping (networks and GBDT) uses the scored validation fold itself; no inner
+     validation split.
+  2. The final model, trained on all 39 training stations (no validation fold), uses the median
+     of the best epochs / iterations found across the 5 folds.
+  3. Final selection: the CV ranks the candidates; the public leaderboard confirms or breaks ties.
+     The public LB has 7 stations (one per climate type), so differences of about 0.1 h may be
+     noise; if a model is clearly better on the public LB but worse on CV, the CV wins.
+- **Reason**: simplicity and time (4 days, 5-page report). The optimism caused by choosing the
+  epoch on the scored fold is small and affects every model the same way, so comparisons stay
+  fair; the public LB adds a check on fully unseen data.
+- **Declared limitation**: the CV score of models with early stopping is slightly optimistic.
+- **Alternatives**: inner validation stations inside each fold (honest score, harder to explain);
+  nested CV (too costly).
+- **Supersedes**: the rule "never select on the public leaderboard" (PROJECT_DEFINITION §2/§8 and
+  CLAUDE.md updated accordingly).
+
+## DEC-026 — PyTorch and LightGBM never share a process on macOS
+- **Date**: 2026-12-14 (step 1.7)
+- **Problem**: on macOS, PyTorch bundles its own OpenMP runtime (`libomp`) while LightGBM links
+  Homebrew's. Loaded in the same process they abort (OMP error #15) or segfault, even with
+  `KMP_DUPLICATE_LIB_OK=TRUE` (tested). Linux (T4 container) is not affected.
+- **Decision**:
+  - `leafwet.utils.seeding` and `leafwet.utils.env` never import PyTorch; they handle it only if a
+    network already loaded it. A GBDT run never loads PyTorch (covered by a test).
+  - Models are imported on demand: one model per module, module name = model name
+    (`src/leafwet/models/<name>.py`, checked by `@register`). Only the requested model's module is
+    imported, so a broken module of one member does not affect the others either.
+  - Ensembles combine saved OOF / test predictions, never two loaded model families.
+  - Tests that load PyTorch live in `tests/networks/`; on macOS `uv run pytest` runs them in a
+    child process (`tests/conftest.py`, `tests/test_networks_isolated.py`).
+- **Reason**: the only reliable fix is a single OpenMP runtime per process.
+
+## DEC-027 — Model interface, baselines, CV runner and minimal kit check
+- **Date**: 2026-12-14 (step 1.7)
+- **Decision**:
+  - `BaseModel` (`fit(train, valid=None, work_dir=None)`, `predict(bundle) -> array` aligned with
+    `bundle.daily`, `fit_info()`, `save/load`), registered with `@register("<name>")`.
+  - Baselines `baseline_median` and `baseline_lightgbm` (raw daily inputs + lat/lon/altitude via
+    `leafwet.data.features.daily_features`, native early stopping on the validation fold).
+  - `lw train --experiment <name> [--dry-run]`: one experiment = one model + overrides + seeds +
+    view. Per fold: seed, split, fit, predict, clip to [0, 24], `oof/fold_<k>.parquet` (a done
+    fold is never recomputed, so runs resume fold by fold); then merged OOF, `eval/`, and
+    `meta.json` with total fit time and `median_best_*` values (final model, DEC-025).
+  - `lw evaluate` recomputes `eval/` from `oof/`; `lw aggregate [--experiment <prefix>]` ranks
+    completed runs (mean over seeds) by reading `eval/metrics.json`, shows the folds and data
+    hashes and warns when they are mixed (DEC-016). `lw models` lists the models.
+  - `submission/model.py`: self-contained minimal hand-in (LightGBM, raw daily inputs,
+    701 trees = median best iteration of the CV) with exact pins in `submission/requirements.txt`;
+    `scripts/check_submission.sh` runs the kit's `run.py` on `sample/` in a fresh pip venv.
+- **First results (spatial CV, seed 0)**: baseline_median 5.88 h, baseline_lightgbm 3.48 h
+  climate-balanced MAE; spatio-temporal view 3.23 h.
+- **Dependencies added**: `lightgbm==4.7.0` (GBDT baseline; native API, so no scikit-learn),
+  `pyarrow==26.0.1` (Parquet OOF files).

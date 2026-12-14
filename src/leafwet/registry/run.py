@@ -367,14 +367,16 @@ def write_history(paths: RunPaths, rows: list[dict[str, Any]]) -> Path:
 
     Args:
         paths: Run folder.
-        rows: One dictionary per epoch or fold, all with the same keys.
+        rows: One dictionary per epoch or fold; columns are the union of their keys, in order
+            of first appearance (missing values are left empty).
 
     Returns:
         Path of ``history.csv``.
     """
     buffer = io.StringIO()
     if rows:
-        writer = csv.DictWriter(buffer, fieldnames=list(rows[0]))
+        fieldnames = list(dict.fromkeys(key for row in rows for key in row))
+        writer = csv.DictWriter(buffer, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
     return atomic_write_text(paths.history, buffer.getvalue())

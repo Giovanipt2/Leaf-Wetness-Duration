@@ -27,16 +27,22 @@ kagglehub==1.0.3
     # via leaf-wetness-duration
 kagglesdk==0.1.39
     # via kagglehub
+lightgbm==4.7.0
+    # via leaf-wetness-duration
 markupsafe==3.0.4
     # via jinja2
 mpmath==1.3.0
     # via sympy
+narwhals==2.31.0
+    # via lightgbm
 networkx==3.7
     # via torch
 numpy==2.5.5
     # via
     #   leaf-wetness-duration
+    #   lightgbm
     #   pandas
+    #   scipy
 nvidia-cublas==13.4.1.3 ; sys_platform == 'linux'
     # via
     #   cuda-toolkit
@@ -84,6 +90,8 @@ pandas==3.1.1
     # via leaf-wetness-duration
 protobuf==7.37.0
     # via kagglesdk
+pyarrow==26.0.1
+    # via leaf-wetness-duration
 python-dateutil==4.0.0
     # via pandas
 python-dotenv==1.2.4
@@ -96,6 +104,8 @@ requests==2.34.2
     # via
     #   kagglehub
     #   kagglesdk
+scipy==1.18.1
+    # via lightgbm
 setuptools==84.2.1
     # via torch
 sympy==1.14.0

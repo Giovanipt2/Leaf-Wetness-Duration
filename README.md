@@ -50,6 +50,24 @@ scripts/export_requirements.sh                     # refresh requirements.txt af
 `uv.lock` is the source of truth for dependencies; `requirements.txt` is a generated mirror for
 plain-pip reproducibility and must be committed together with `pyproject.toml` and `uv.lock`.
 
+### Train, evaluate, compare
+
+```bash
+uv run lw models                                     # registered models
+uv run lw train --experiment baseline_lightgbm       # CV on the common folds -> runs/
+uv run lw train --experiment baseline_lightgbm --dry-run   # show start / skip / resume / conflict
+uv run lw evaluate --experiment baseline_lightgbm    # recompute eval/ from oof/
+uv run lw aggregate                                  # leaderboard of every completed run
+scripts/check_submission.sh                          # organisers' kit check on sample/ (fresh venv)
+```
+
+An experiment is `configs/experiments/<name>.yaml` (model, seeds, view, overrides); a model is
+`src/leafwet/models/<name>.py` + `configs/models/<name>.yaml` (same name). See
+`docs/TEAM_GUIDE.md`.
+
+On macOS, never load PyTorch and LightGBM in the same process (DEC-026); `uv run pytest` already
+runs the PyTorch tests in a separate process.
+
 ## Repository layout
 
 ```
