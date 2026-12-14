@@ -89,7 +89,9 @@ python-dateutil==4.0.0
 python-dotenv==1.2.4
     # via leaf-wetness-duration
 pyyaml==6.0.4
-    # via kagglehub
+    # via
+    #   kagglehub
+    #   leaf-wetness-duration
 requests==2.34.2
     # via
     #   kagglehub

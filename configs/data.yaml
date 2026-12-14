@@ -1,0 +1,5 @@
+# Shared data settings, loaded into leafwet.config.DataConfig (unknown keys are rejected).
+# Values decided by the EDA (cleaning rules, feature options) are added here with their D-xxx id.
+
+# Folder of the competition files, relative to the repository root (filled by `lw download-data`).
+raw_dir: data/raw
