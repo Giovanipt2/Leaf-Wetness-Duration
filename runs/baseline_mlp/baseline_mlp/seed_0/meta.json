@@ -1,0 +1,32 @@
+{
+  "data_config_hash": "ca5cf616a775",
+  "experiment": "baseline_mlp",
+  "finished_at": "2026-12-14T20:25:02+00:00",
+  "fit_time_s": 8.218,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-1.8-tests",
+    "commit": "a3f4dd4fc77f2955ec8dfa73755e389a2afc3074",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 14.0,
+  "model": "baseline_mlp",
+  "model_config_hash": "97400f94efd7",
+  "resumed": 0,
+  "run_hash": "ece8c3ed54cb",
+  "seed": 0,
+  "started_at": "2026-12-14T20:24:52+00:00",
+  "status": "completed",
+  "view": "spatial"
+}
