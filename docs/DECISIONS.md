@@ -241,3 +241,23 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   error. The OOF frame of a whole CV (all folds) is scored at once.
 - **Reason**: the private leaderboard has one station per type with equal weights; averaging
   stations inside a type keeps stations with more years from weighing more.
+
+## DEC-024 — Run registry, early stopping and exact resume (full step 1.6)
+- **Date**: 2026-12-14 (step 1.6)
+- **Decision**: the full version of step 1.6 is implemented now (not the simplified one first
+  considered):
+  - `registry.run`: run folder `runs/<experiment>/<model>/seed_<k>/` with `config.yaml`,
+    `meta.json` (run hash, model-config hash, data-config hash, folds fingerprint, flags, status,
+    timings, resume count, git and machine info) and `history.csv`. `begin_run` decides
+    start / skip (completed, same hash) / resume (unfinished, same hash) / conflict (other hash:
+    nothing overwritten), with `dry_run`.
+  - `training.early_stopping.EarlyStopping` (patience, min_delta, min/max) with a saved state.
+  - `training.checkpoint.Checkpointer`: atomic `last.pt` (weights, optimizer, scheduler,
+    early-stopping state, history, RNG states) and `best.pt` (best validation weights).
+  - `training.loop.train_with_checkpoints`: resumes from `last.pt`, saves `best.pt` then
+    `last.pt` each epoch, and **loads the best weights into the model at the end**, so
+    prediction always uses the best epoch.
+- **Verified by tests**: a training interrupted midway through epoch 4 and resumed in a fresh
+  process gives bit-identical weights and history to an uninterrupted one; the model returned
+  holds the weights of the best epoch.
+- **Reason**: robustness from the start (long GRU trainings on the shared T4 can be interrupted).
