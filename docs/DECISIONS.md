@@ -204,3 +204,40 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   kagglehub).
 - **Not done (on purpose)**: schema per model for `params`, config inheritance, backward
   compatibility of hashes.
+
+## DEC-021 — Climate type of the training stations: raster cell at the station (updates DEC-010)
+- **Date**: 2026-12-14 (step 1.5)
+- **Decision**: the type of each training station is the Joly et al. (2010) raster cell
+  (250 m, EPSG:27572) at its coordinates; a cell on the sea (Marseillan Plage) takes the
+  majority type of the 5×5 window. `scripts/derive_station_climate.py` downloads the raster
+  (URL and SHA-256 in the script) and generates `configs/stations_climate.yaml`.
+  San-Giuliano (Corsica) is outside the typology, like the 4 overseas stations: group `outside`,
+  kept in training and folds, scored separately.
+- **Reason**: applied to the 14 test stations, the raster reproduces the subject's types for
+  13/14 (Montreuil-Bellay sits on the 3/4 border), the commune table only 12/14. The two sources
+  differ for 3 training stations, all on borders (Carquefou, Bretenière, Creysse).
+- **Facts found**: no training station of type 6; type counts 1:1, 2:2, 3:8, 4:8, 5:3, 7:2, 8:10,
+  outside:5. Type 1 (Montagne) has a single training station, so its CV score is noisy.
+- **Alternatives**: commune table (DEC-010 wording), nearest test station (cannot give type 6).
+
+## DEC-022 — Common folds
+- **Date**: 2026-12-14 (step 1.5)
+- **Decision**: 5 folds of whole stations, seed 0 (`configs/data.yaml`). Climate groups are taken
+  from largest to smallest, shuffled inside each group with the seed, and dealt to the folds in
+  turn, so each group is spread over as many folds as it has stations and fold sizes differ by
+  at most one (7–8 stations; one `outside` station per fold). Views: `spatial` (primary, all
+  years) and `spatiotemporal` (train without 2023/2025, validate on the fold's stations in
+  2023/2025). `lw make-folds` writes `configs/folds.yaml` (with a fingerprint that detects hand
+  edits) and refuses to overwrite different folds without `--force`. Models consume the split
+  through `iter_folds(frame, folds, view)` or `split_bundle(bundle, folds, fold, view)`.
+- **Reason**: everybody uses the same split; whole stations prevent spatial and temporal leakage.
+
+## DEC-023 — Metrics
+- **Date**: 2026-12-14 (step 1.5)
+- **Decision**: primary metric = climate-balanced MAE: per-station MAE, averaged over the
+  stations of each type, then over the 7 test types (1, 2, 3, 4, 5, 7, 8). Also reported: plain
+  MAE and bias over all scored rows, `outside_mae` (informational), per station, per climate,
+  per month. Rows with missing truth are ignored (as on Kaggle); a missing prediction is an
+  error. The OOF frame of a whole CV (all folds) is scored at once.
+- **Reason**: the private leaderboard has one station per type with equal weights; averaging
+  stations inside a type keeps stations with more years from weighing more.

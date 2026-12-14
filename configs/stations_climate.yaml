@@ -1,0 +1,166 @@
+source:
+  reference: Joly D. et al. (2010), Les types de climats en France, une construction spatiale, Cybergeo
+    501, https://doi.org/10.4000/cybergeo.23155
+  file: https://journals.openedition.org/cybergeo/26885?file=1 (typologie_des_climats_francais.zip, sha256
+    10ca74e0e246fbedc3ceeee613ce095ade77a2578f9384a4aa961eaee24f7d3b)
+  method: raster cell (250 m, EPSG:27572) at the station coordinates; empty cell -> majority of the 5x5
+    window; outside the raster (overseas, Corsica) -> null
+  check: '13/14 test stations match the subject; MONTREUIL-BELLAY: raster 3, subject 4'
+  generated_by: scripts/derive_station_climate.py (do not edit by hand)
+stations:
+  '12232002':
+    name: SAINT-JEAN-ET-SAINT-PAUL
+    climate_type: 2
+    method: cell
+  '13103002':
+    name: SALON-DE-PROVENCE
+    climate_type: 8
+    method: cell
+  '20303002':
+    name: SAN-GIULIANO
+    climate_type: null
+    method: outside
+  '21106002':
+    name: BRETENIÈRE
+    climate_type: 2
+    method: cell
+  '26313003':
+    name: SAINT-MARCEL-LÈS-VALENCE
+    climate_type: 7
+    method: cell
+  '29170002':
+    name: PLOMELIN
+    climate_type: 5
+    method: cell
+  '30034004':
+    name: BELLEGARDE
+    climate_type: 8
+    method: cell
+  '30117002':
+    name: FOURQUES
+    climate_type: 8
+    method: cell
+  '30258005':
+    name: SAINT-GILLES
+    climate_type: 8
+    method: cell
+  '33080002':
+    name: CADAUJAC
+    climate_type: 4
+    method: cell
+  '33122004':
+    name: CESTAS
+    climate_type: 4
+    method: cell
+  '33533002':
+    name: TOULENNE
+    climate_type: 4
+    method: cell
+  '33550003':
+    name: VILLENAVE-D'ORNON
+    climate_type: 4
+    method: cell
+  '34150002':
+    name: MARSEILLAN PLAGE
+    climate_type: 8
+    method: neighbourhood
+  '34154004':
+    name: MAUGUIO
+    climate_type: 8
+    method: cell
+  '34172005':
+    name: MONTPELLIER
+    climate_type: 8
+    method: cell
+  '34237001':
+    name: ROUJAN
+    climate_type: 8
+    method: cell
+  '34337004':
+    name: VILLENEUVE-LÈS-MAGUELONE
+    climate_type: 8
+    method: cell
+  '40272002':
+    name: SAINT-MARTIN-DE-HINX
+    climate_type: 5
+    method: cell
+  '44026001':
+    name: CARQUEFOU
+    climate_type: 4
+    method: cell
+  '45234009':
+    name: ORLÉANS
+    climate_type: 3
+    method: cell
+  '46084002':
+    name: CREYSSE
+    climate_type: 4
+    method: cell
+  '47038002':
+    name: BOURRAN
+    climate_type: 7
+    method: cell
+  '49249001':
+    name: LA POUËZE
+    climate_type: 4
+    method: cell
+  '51242002':
+    name: FAGNIÈRES
+    climate_type: 3
+    method: cell
+  '54113002':
+    name: CHAMPENOUX
+    climate_type: 3
+    method: cell
+  '56144001':
+    name: NAIZIN
+    climate_type: 5
+    method: cell
+  '63113002':
+    name: CLERMONT-FERRAND
+    climate_type: 3
+    method: cell
+  '63345002':
+    name: SAINT-GÈNES-CHAMPANELLE
+    climate_type: 1
+    method: cell
+  '66002002':
+    name: ALÉNYA
+    climate_type: 8
+    method: cell
+  '68066002':
+    name: COLMAR
+    climate_type: 3
+    method: cell
+  '78615002':
+    name: THIVERVAL-GRIGNON
+    climate_type: 3
+    method: cell
+  '78646005':
+    name: VERSAILLES
+    climate_type: 3
+    method: cell
+  '86139002':
+    name: LUSIGNAN
+    climate_type: 4
+    method: cell
+  '91272001':
+    name: GIF-SUR-YVETTE
+    climate_type: 3
+    method: cell
+  '97015001':
+    name: SINNAMARY
+    climate_type: null
+    method: outside
+  '97117001':
+    name: LE MOULE
+    climate_type: null
+    method: outside
+  '97118002':
+    name: PETIT-BOURG
+    climate_type: null
+    method: outside
+  '97119001':
+    name: PETIT-CANAL
+    climate_type: null
+    method: outside
