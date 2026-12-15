@@ -356,3 +356,35 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     beats on error and cost. The plots themselves are produced in Phase 6 from the saved runs.
   - Finalists are re-run on the T4 container so their times are comparable.
 - **Reference runs** were re-generated with the cost fields (same metrics).
+
+## DEC-030 — EDA scope, and a planning session before any model
+- **Date**: 2026-12-14
+- **Decision**:
+  - EDA uses training data only, through the guarded loader. From the test folder only the
+    station list and the row counts per year are read; no variable is looked at.
+  - Before Phase 3 (models), the team holds a **model-planning session** based on the EDA
+    decisions: architectures, inputs and outputs, feature handling per model family, and a simple
+    hyperparameter search for every model. LightGBM and the L1 objective are baselines only until
+    then; nothing about the final models is fixed yet.
+- **Reason**: design decisions must rest on the EDA evidence, not on the initial guesses of §6.
+
+## DEC-031 — EDA implementation
+- **Date**: 2026-12-14 (Phase 2)
+- **Decision**:
+  - `notebooks/01_eda.ipynb` follows the 16 steps of §7 in five parts (A structure, B target,
+    C space, D time, E features); each step ends with an empty findings → decision block. It is
+    committed without outputs and is the source from now on.
+  - Computations live in tested modules: `leafwet.eda` (one section per part) and
+    `leafwet.data.engineered` (candidate physics features of §6.2: dew point (Magnus), dew-point
+    depression, VPD (Tetens), humid hours night/day, longest humid run, rain hours, hours since
+    rain, calm night hours, dew-favourable hours, radiative cooling `tn − i1n`, day of year,
+    astronomical day length, previous-day lags and smoothed previous days). Conventions: night =
+    hour with `rg` = 0 (clock fallback 21:00–06:00); hourly wind `vt` taken in km/h; look-backs
+    restart after gaps (DEC-012).
+  - Figures follow `leafwet.viz.style` (validated categorical palette in fixed order per climate
+    type, one-hue sequential and blue↔red diverging maps, recessive chrome) and are saved as PDF
+    in `report/figures/eda/` (generated, never edited).
+- **Dependencies added**: `matplotlib==3.11.2` (figures), `scikit-learn==1.10.0` (Lasso screen,
+  mutual information), `statsmodels==0.15.0` (STL, ACF/PACF); dev: `ipykernel==7.4.0`,
+  `nbclient==0.11.0`, `nbformat==5.11.1` (run the notebook: `uv run jupyter execute --inplace
+  notebooks/01_eda.ipynb`). scikit-learn and LightGBM were checked to coexist in one process.

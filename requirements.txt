@@ -7,42 +7,69 @@ certifi==2026.11.20
     #   requests
 charset-normalizer==3.5.3
     # via requests
+cloudpickle==3.1.3
+    # via joblib
 colorama==0.4.6 ; sys_platform == 'win32'
     # via tqdm
+contourpy==1.4.0
+    # via matplotlib
 cuda-bindings==13.5.1 ; sys_platform == 'linux'
     # via torch
 cuda-pathfinder==1.9.1 ; sys_platform == 'linux'
     # via cuda-bindings
 cuda-toolkit==13.2.2 ; sys_platform == 'linux'
     # via torch
+cycler==0.12.1
+    # via matplotlib
 filelock==4.5.3
     # via torch
+fonttools==4.69.1
+    # via matplotlib
+formulaic==1.2.2
+    # via statsmodels
 fsspec==2026.9.0
     # via torch
 idna==3.22
     # via requests
+interface-meta==2.0.1
+    # via formulaic
 jinja2==3.1.6
     # via torch
+joblib==1.6.0
+    # via scikit-learn
 kagglehub==1.0.3
     # via leaf-wetness-duration
 kagglesdk==0.1.39
     # via kagglehub
+kiwisolver==1.5.1
+    # via matplotlib
 lightgbm==4.7.0
     # via leaf-wetness-duration
 markupsafe==3.0.4
     # via jinja2
+matplotlib==3.11.2
+    # via leaf-wetness-duration
 mpmath==1.3.0
     # via sympy
 narwhals==2.31.0
-    # via lightgbm
+    # via
+    #   formulaic
+    #   lightgbm
+    #   scikit-learn
 networkx==3.7
     # via torch
 numpy==2.5.5
     # via
+    #   contourpy
+    #   formulaic
     #   leaf-wetness-duration
     #   lightgbm
+    #   matplotlib
     #   pandas
+    #   patsy
+    #   scikit-learn
     #   scipy
+    #   statsmodels
 nvidia-cublas==13.4.1.3 ; sys_platform == 'linux'
     # via
     #   cuda-toolkit
@@ -85,15 +112,30 @@ nvidia-nvshmem-cu13==3.7.2 ; sys_platform == 'linux'
 nvidia-nvtx==13.2.86 ; (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')
     # via cuda-toolkit
 packaging==26.4
-    # via kagglehub
+    # via
+    #   kagglehub
+    #   matplotlib
+    #   patsy
+    #   statsmodels
 pandas==3.1.1
-    # via leaf-wetness-duration
+    # via
+    #   formulaic
+    #   leaf-wetness-duration
+    #   statsmodels
+patsy==1.0.3
+    # via statsmodels
+pillow==13.0.0
+    # via matplotlib
 protobuf==7.37.0
     # via kagglesdk
 pyarrow==26.0.1
     # via leaf-wetness-duration
+pyparsing==3.3.3
+    # via matplotlib
 python-dateutil==4.0.0
-    # via pandas
+    # via
+    #   matplotlib
+    #   pandas
 python-dotenv==1.2.4
     # via leaf-wetness-duration
 pyyaml==6.0.4
@@ -104,12 +146,22 @@ requests==2.34.2
     # via
     #   kagglehub
     #   kagglesdk
+scikit-learn==1.10.0
+    # via leaf-wetness-duration
 scipy==1.18.1
-    # via lightgbm
+    # via
+    #   formulaic
+    #   lightgbm
+    #   scikit-learn
+    #   statsmodels
 setuptools==84.2.1
     # via torch
+statsmodels==0.15.0
+    # via leaf-wetness-duration
 sympy==1.14.0
     # via torch
+threadpoolctl==3.8.0
+    # via scikit-learn
 torch==2.15.0
     # via leaf-wetness-duration
 tqdm==4.70.1
@@ -117,10 +169,14 @@ tqdm==4.70.1
 triton==3.9.0 ; sys_platform == 'linux'
     # via torch
 typing-extensions==4.16.0
-    # via torch
+    # via
+    #   formulaic
+    #   torch
 tzdata==2026.6
     # via
     #   pandas
     #   python-dateutil
 urllib3==2.8.0
     # via requests
+wrapt==2.5.2
+    # via formulaic

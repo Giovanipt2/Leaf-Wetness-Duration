@@ -72,6 +72,11 @@ def write_station_folder(
                 RAW_DATE_COLUMN: day_strings,
                 "dh": rng.uniform(0, 24, len(dates)).round(1),
                 "tm": rng.normal(12, 6, len(dates)).round(1),
+                "tn": rng.normal(7, 5, len(dates)).round(1),
+                "i1n": rng.normal(5, 5, len(dates)).round(1),
+                "um": rng.uniform(40, 100, len(dates)).round(0),
+                "un": rng.uniform(20, 90, len(dates)).round(0),
+                "u9": rng.uniform(0, 24, len(dates)).round(1),
                 "rr": rng.exponential(2, len(dates)).round(1),
             }
         ).to_csv(folder / DAILY_SUBDIR / f"{station}.csv", index=False)
@@ -83,6 +88,10 @@ def write_station_folder(
                 "heure": np.tile(np.arange(1, HOURS_PER_DAY + 1), len(dates)),
                 "h": rng.uniform(0, 1, n_hours).round(2),
                 "t": rng.normal(12, 6, n_hours).round(1),
+                "u": rng.uniform(30, 100, n_hours).round(0),
+                "rr": np.where(rng.uniform(size=n_hours) < 0.1, 0.4, 0.0),
+                "rg": np.tile(np.r_[np.zeros(6), np.full(14, 50.0), np.zeros(4)], len(dates)),
+                "vt": rng.uniform(0, 15, n_hours).round(0),
             }
         ).to_csv(folder / HOURLY_SUBDIR / f"{station}.csv", index=False)
     return folder
