@@ -1,0 +1,30 @@
+# Family E — bidirectional GRU with a sparse mixture-of-experts hourly head
+# (src/leafwet/models/yanis_bigru_MoE.py).
+# 8 experts, expert 0 is always active (shared); top_k routed experts among the other 7.
+# Each expert mirrors the initial GRU output head and predicts 24 hourly logits.
+# Hyperparameters start from the best yanis_gru_tuning configuration (hidden_size 96).
+name: yanis_bigru_MoE
+params:
+  context_days: 2        # days read before the predicted day: 2 -> 72 hourly steps (D-window)
+  hidden_size: 96        # optimal hidden size from yanis_gru_tuning
+  num_layers: 2
+  static_size: 32        # width of the daily-input branch
+  head_size: 32          # hidden width of each expert head (same size as the base head)
+  dropout: 0.34881559796363243
+  num_experts: 8         # total experts, including the always-active shared expert
+  top_k: 1               # routed experts selected among the other 7
+  balance_weight: 0.01   # router load-balancing auxiliary loss
+  hourly_weight: 1.0     # weight of the hourly cross-entropy next to the daily L1 (DEC-035)
+  learning_rate: 0.00033965402163917304
+  weight_decay: 0.0000559922365406335
+  clip_norm: 1.0         # gradient-norm clipping
+  batch_size: 512
+  max_epochs: 60
+  patience: 8
+  device: auto           # CUDA, then MPS, then CPU; compare runs of the same device only (DEC-051)
+flags:
+  simulator: false       # same input setup as yanis_gru_tuning (no simulator features)
+  daily_context: true    # daily inputs, site and season next to the sequence
+data:
+  regime: drop_pre
+  drop_flagged: true

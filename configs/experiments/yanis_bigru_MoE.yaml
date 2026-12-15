@@ -1,0 +1,6 @@
+# Bidirectional GRU with 8-expert sparse MoE head (1 shared expert always active):
+# `uv run lw train --experiment yanis_bigru_MoE`.
+name: yanis_bigru_MoE
+model: yanis_bigru_MoE
+seeds: [0]
+view: spatial

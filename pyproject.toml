@@ -42,6 +42,11 @@ src = ["src", "tests"]
 select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "D", "ANN"]
 ignore = ["ANN401"]
 
+[tool.ruff.lint.per-file-ignores]
+# Model and test names keep the requested mixed-case MoE spelling.
+"src/leafwet/models/yanis_bigru_MoE.py" = ["N999"]
+"tests/networks/test_yanis_bigru_MoE.py" = ["N999"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
