@@ -1,0 +1,5 @@
+# Default configuration of giovani_seq_transformer (family E).
+name: giovani_seq_transformer_default
+model: giovani_seq_transformer
+seeds: [0]
+view: spatial

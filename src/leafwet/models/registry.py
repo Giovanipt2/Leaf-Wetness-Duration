@@ -19,7 +19,7 @@ from leafwet.models.base import BaseModel
 _REGISTRY: dict[str, type[BaseModel]] = {}
 """Registered name → model class."""
 
-INFRASTRUCTURE_MODULES = frozenset({"base", "registry", "fallback"})
+INFRASTRUCTURE_MODULES = frozenset({"base", "registry", "fallback", "sequence_base"})
 """Modules of the package that define no model."""
 
 MODELS_PACKAGE = "leafwet.models"

@@ -1,0 +1,16 @@
+experiment: giovani_gbdt_catboost_s0_tune
+metric: cb_mae_main
+best_value: 2.7430088300911204
+best_trial: 12
+n_trials: 20
+best_params:
+  params.learning_rate: 0.025412129224615294
+  params.depth: 6
+  params.l2_leaf_reg: 1.2755026012700343
+overrides:
+  params:
+    early_stopping_rounds: 300
+    iterations: 6000
+    learning_rate: 0.025412129224615294
+    depth: 6
+    l2_leaf_reg: 1.2755026012700343

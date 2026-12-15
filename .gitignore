@@ -48,3 +48,6 @@ submissions/*.csv
 
 # CatBoost training logs (models set allow_writing_files=False; this guards ad-hoc scripts)
 catboost_info/
+
+# Logs of scripts/run_queue.sh
+logs/

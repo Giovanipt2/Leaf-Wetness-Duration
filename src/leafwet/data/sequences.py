@@ -1,0 +1,277 @@
+"""Hourly sequences of the sequence models (family E, DEC-057); NumPy only (no PyTorch, DEC-026).
+
+One sample = one station-day D. Its input is the window of hourly values from ``window_hours``
+before D to the end of D (``window_hours + 24`` steps), its targets are ``dh`` of D and the 24
+hourly ``h`` of D (masked like the contract, DEC-052), and it carries a context vector of the day.
+
+To keep memory low, the windows are never copied: each station's hours are laid on a complete
+hourly grid (gaps → NaN), padded in front with ``MAX_WINDOW_HOURS`` empty hours so that a window
+never reads the previous station, and every day only stores the grid index of its last hour.
+Batches are gathered by index arithmetic (:func:`window_indices`).
+
+Hourly channels (EDA decisions): raw ``t``, ``u``, ``log1p(rr)`` (D-normalisation), ``rg``,
+wind (m/s), ``i5``, ``u8``, ``u9``, and the physics dew-point depression and vapour-pressure
+deficit (D-features); time channels: hour of day (sine, cosine) and night (``rg`` = 0, clock
+fallback). Context (``"basic"``): the day's raw daily inputs, site and calendar; ``"full"``: the
+daily feature table of family B (:func:`~leafwet.data.build.build_features`).
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from leafwet.data.build import FeatureOptions, build_features
+from leafwet.data.bundle import DataBundle
+from leafwet.data.constants import (
+    DAILY_TARGET,
+    DATE_COLUMN,
+    HOUR_START_COLUMN,
+    HOURLY_TARGET,
+    STATION_COLUMN,
+)
+from leafwet.data.engineered import (
+    KMH_PER_MS,
+    NIGHT_END_HOUR,
+    NIGHT_START_HOUR,
+    dew_point,
+    vapour_pressure_deficit,
+)
+
+VALUE_CHANNELS = ("t", "u", "rr", "rg", "wind", "i5", "u8", "u9", "dpd", "vpd")
+"""Hourly value channels (standardised, NaN → 0 plus a mask channel)."""
+
+TIME_CHANNELS = ("hour_sin", "hour_cos", "night")
+"""Hourly time channels (never missing)."""
+
+HOURS_PER_DAY = 24
+"""Hours of the predicted day."""
+
+MAX_WINDOW_HOURS = 96
+"""Longest look-back before the day (D-window: 48–96 h)."""
+
+CONTEXT_MODES = ("basic", "full")
+"""Accepted context modes."""
+
+MIN_STD = 1e-6
+"""Lower bound of a standard deviation."""
+
+
+@dataclass(frozen=True)
+class SequenceData:
+    """Hourly grid and day index of one bundle.
+
+    Attributes:
+        values: Raw value channels on the padded grid, ``[n_hours, len(VALUE_CHANNELS)]``.
+        time: Time channels on the grid, ``[n_hours, len(TIME_CHANNELS)]``.
+        hourly_target: ``h`` on the grid (NaN when unknown or masked), ``[n_hours]``.
+        day_end: Grid index of the last hour (``heure`` 24) of each day, aligned with
+            ``bundle.daily``.
+        daily_target: ``dh`` of each day (NaN when unknown or masked).
+        context: Raw context features of each day, ``[n_days, n_context]``.
+        context_names: Names of the context columns.
+    """
+
+    values: np.ndarray
+    time: np.ndarray
+    hourly_target: np.ndarray
+    day_end: np.ndarray
+    daily_target: np.ndarray
+    context: np.ndarray
+    context_names: tuple[str, ...]
+
+
+def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
+    """Value channels of each hourly row.
+
+    Args:
+        hourly: Hourly frame (cleaned inputs).
+
+    Returns:
+        Frame aligned with ``hourly`` with :data:`VALUE_CHANNELS` (NaN where an input is absent).
+    """
+
+    def column(name: str) -> np.ndarray:
+        return (
+            hourly[name].to_numpy(dtype=float) if name in hourly else np.full(len(hourly), np.nan)
+        )
+
+    t, u = column("t"), column("u")
+    return pd.DataFrame(
+        {
+            "t": t,
+            "u": u,
+            "rr": np.log1p(np.clip(column("rr"), 0, None)),
+            "rg": column("rg"),
+            "wind": column("vt") / KMH_PER_MS,
+            "i5": column("i5"),
+            "u8": column("u8"),
+            "u9": column("u9"),
+            "dpd": t - dew_point(t, u),
+            "vpd": vapour_pressure_deficit(t, u),
+        }
+    )
+
+
+def _context(bundle: DataBundle, mode: str) -> pd.DataFrame:
+    """Context features of each day.
+
+    Args:
+        bundle: Bundle.
+        mode: ``"basic"`` or ``"full"``.
+
+    Returns:
+        Frame aligned with ``bundle.daily``.
+
+    Raises:
+        ValueError: If the mode is unknown.
+    """
+    if mode not in CONTEXT_MODES:
+        raise ValueError(f"context must be one of {CONTEXT_MODES}, got {mode!r}")
+    if mode == "full":
+        return build_features(bundle, FeatureOptions())
+    basic = FeatureOptions(physics=False, lag_days=0, smoothing=False)
+    return build_features(bundle, basic)
+
+
+def build_sequence_data(
+    bundle: DataBundle, context: str = "full", context_names: tuple[str, ...] | None = None
+) -> SequenceData:
+    """Lay a bundle on padded hourly grids and index its days.
+
+    Args:
+        bundle: Prepared bundle (cleaned inputs; masked targets are NaN).
+        context: Context mode.
+        context_names: Context columns learned in ``fit`` (validation and test data are aligned
+            on them; missing ones are NaN); None keeps the columns of this bundle.
+
+    Returns:
+        The sequence data.
+    """
+    hourly = bundle.hourly.sort_values([STATION_COLUMN, HOUR_START_COLUMN])
+    channels = _hourly_channels(hourly).set_index(
+        pd.MultiIndex.from_arrays(
+            [hourly[STATION_COLUMN].to_numpy(), hourly[HOUR_START_COLUMN].to_numpy()]
+        )
+    )
+    channels[HOURLY_TARGET] = hourly[HOURLY_TARGET].to_numpy(dtype=float)
+    daily = bundle.daily.reset_index(drop=True)
+    value_parts, target_parts, time_parts = [], [], []
+    day_end = np.full(len(daily), -1, dtype=np.int64)
+    offset = 0
+    for station in sorted(daily[STATION_COLUMN].unique()):
+        days = daily.loc[daily[STATION_COLUMN] == station, DATE_COLUMN]
+        start = days.min() - pd.Timedelta(hours=MAX_WINDOW_HOURS)
+        grid_index = pd.date_range(start, days.max() + pd.Timedelta(hours=23), freq="h")
+        station_rows = (
+            channels.loc[station] if station in channels.index.get_level_values(0) else None
+        )
+        frame = (
+            station_rows.reindex(grid_index)
+            if station_rows is not None
+            else pd.DataFrame(index=grid_index, columns=[*VALUE_CHANNELS, HOURLY_TARGET])
+        )
+        value_parts.append(frame[list(VALUE_CHANNELS)].to_numpy(dtype=np.float32))
+        target_parts.append(frame[HOURLY_TARGET].to_numpy(dtype=np.float32))
+        heure = grid_index.hour.to_numpy() + 1
+        angle = 2 * np.pi * heure / HOURS_PER_DAY
+        rg = frame["rg"].to_numpy(dtype=float)
+        clock_night = (heure >= NIGHT_START_HOUR) | (heure <= NIGHT_END_HOUR)
+        night = np.where(np.isnan(rg), clock_night, rg <= 0)
+        time_parts.append(np.c_[np.sin(angle), np.cos(angle), night].astype(np.float32))
+        position = ((days - start) / pd.Timedelta(hours=1)).to_numpy().astype(np.int64)
+        day_end[days.index.to_numpy()] = offset + position + HOURS_PER_DAY - 1
+        offset += len(grid_index)
+    context_frame = _context(bundle, context)
+    if context_names is not None:
+        context_frame = context_frame.reindex(columns=list(context_names))
+    return SequenceData(
+        values=np.concatenate(value_parts),
+        time=np.concatenate(time_parts),
+        hourly_target=np.concatenate(target_parts),
+        day_end=day_end,
+        daily_target=daily[DAILY_TARGET].to_numpy(dtype=np.float32),
+        context=context_frame.to_numpy(dtype=np.float32),
+        context_names=tuple(context_frame.columns),
+    )
+
+
+def window_indices(day_end: np.ndarray, window_hours: int) -> np.ndarray:
+    """Grid indices of the windows of some days.
+
+    Args:
+        day_end: Grid index of the last hour of each day.
+        window_hours: Look-back before the day (≤ :data:`MAX_WINDOW_HOURS`).
+
+    Returns:
+        ``[n_days, window_hours + 24]`` indices, oldest hour first; the last 24 are the day.
+
+    Raises:
+        ValueError: If the look-back exceeds the grid padding.
+    """
+    if not 0 <= window_hours <= MAX_WINDOW_HOURS:
+        raise ValueError(f"window_hours must be in [0, {MAX_WINDOW_HOURS}], got {window_hours}")
+    length = window_hours + HOURS_PER_DAY
+    return day_end[:, None] + np.arange(1 - length, 1)[None, :]
+
+
+@dataclass(frozen=True)
+class Normaliser:
+    """Standardisation learned on training data only (D-normalisation).
+
+    Attributes:
+        value_mean: Mean of each value channel.
+        value_std: Standard deviation of each value channel.
+        context_median: Median of each context column (imputation).
+        context_mean: Mean of each context column after imputation.
+        context_std: Standard deviation of each context column after imputation.
+    """
+
+    value_mean: np.ndarray
+    value_std: np.ndarray
+    context_median: np.ndarray
+    context_mean: np.ndarray
+    context_std: np.ndarray
+
+
+def fit_normaliser(data: SequenceData) -> Normaliser:
+    """Learn the standardisation of the training sequences.
+
+    Args:
+        data: Training sequence data.
+
+    Returns:
+        The normaliser (all-NaN columns get mean 0, std 1).
+    """
+    value_mean = np.nan_to_num(np.nanmean(data.values, axis=0))
+    value_std = np.nan_to_num(np.nanstd(data.values, axis=0), nan=1.0)
+    median = np.nan_to_num(np.nanmedian(data.context, axis=0))
+    filled = np.where(np.isnan(data.context), median, data.context)
+    return Normaliser(
+        value_mean=value_mean.astype(np.float32),
+        value_std=np.maximum(value_std, MIN_STD).astype(np.float32),
+        context_median=median.astype(np.float32),
+        context_mean=filled.mean(axis=0).astype(np.float32),
+        context_std=np.maximum(filled.std(axis=0), MIN_STD).astype(np.float32),
+    )
+
+
+def normalised_inputs(data: SequenceData, normaliser: Normaliser) -> tuple[np.ndarray, np.ndarray]:
+    """Model-ready grid and context: standardised values, NaN → 0 plus masks, time channels.
+
+    Args:
+        data: Sequence data.
+        normaliser: Learned standardisation.
+
+    Returns:
+        ``(grid, context)``: ``[n_hours, 2 × values + time]`` and ``[n_days, n_context]``,
+        float32.
+    """
+    missing = np.isnan(data.values)
+    values = (data.values - normaliser.value_mean) / normaliser.value_std
+    grid = np.concatenate(
+        [np.where(missing, 0.0, values), missing.astype(np.float32), data.time], axis=1
+    ).astype(np.float32)
+    context = np.where(np.isnan(data.context), normaliser.context_median, data.context)
+    context = (context - normaliser.context_mean) / normaliser.context_std
+    return grid, context.astype(np.float32)

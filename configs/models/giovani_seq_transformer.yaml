@@ -1,0 +1,23 @@
+# Family E — hourly sequence model (src/leafwet/models/giovani_seq_transformer.py, DEC-057).
+# Every option is listed so that experiments and lw tune can override it.
+name: giovani_seq_transformer
+params:
+  window_hours: 72          # look-back before day D (48–96 h, D-window)
+  context: full             # basic | full (family-B daily feature table as context)
+  hidden_size: 64
+  num_layers: 2
+  num_heads: 4
+  feedforward_factor: 4
+  dropout: 0.2
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  batch_size: 256
+  max_epochs: 60            # cap; the final model uses the CV median best epoch
+  patience: 8
+  aux_weight: 0.1           # weight of the hourly cross-entropy (D-loss)
+  grad_clip: 1.0
+  device: auto              # cuda > mps > cpu
+flags: {}
+data:
+  regime: drop_pre
+  drop_flagged: true
