@@ -4,7 +4,8 @@ Features: :func:`~leafwet.data.build.build_features` with ``params.features``
 (:class:`~leafwet.data.build.FeatureOptions`). Loss and sample weights are hyperparameters
 (``params.loss``, ``params.huber_delta``, ``params.weights``, ``params.outside_weight``,
 :mod:`leafwet.training.objectives`). Early stopping on the validation bundle, whose targets the
-runner keeps on the main subset only (DEC-052); the final model trains ``num_boost_round`` trees
+runner keeps on the main subset only (DEC-052), always on the climate-balanced MAE whatever the
+loss (DEC-055); the final model trains ``num_boost_round`` trees
 (the runner records the median best iteration, DEC-025). Missing predictions (none expected:
 LightGBM handles NaN inputs) are filled by the month × climate median fallback.
 
@@ -25,13 +26,22 @@ from leafwet.data.constants import DAILY_TARGET, STATION_COLUMN
 from leafwet.models.base import BaseModel
 from leafwet.models.fallback import MonthClimateMedian
 from leafwet.models.registry import register
-from leafwet.training.objectives import LOSS_KEYS, lightgbm_objective, sample_weights
+from leafwet.training.objectives import (
+    LOSS_KEYS,
+    lightgbm_objective,
+    sample_weights,
+    validation_weights,
+)
+from leafwet.utils.threads import default_num_threads
 
 LOOP_KEYS = frozenset({"num_boost_round", "early_stopping_rounds", "features"}) | LOSS_KEYS
 """Parameters consumed by this module, not passed to LightGBM."""
 
 DEFAULT_ROUNDS = 3000
 """Maximum number of trees when ``num_boost_round`` is absent."""
+
+EARLY_STOPPING_METRIC = "l1"
+"""Validation metric of early stopping (the MAE, whatever the training loss; DEC-055)."""
 
 
 def _depth(node: dict[str, Any]) -> int:
@@ -60,7 +70,9 @@ class GBDTLightGBM(BaseModel):
         """
         params = {key: value for key, value in self.params.items() if key not in LOOP_KEYS}
         params.update(lightgbm_objective(self.params))
+        params["metric"] = EARLY_STOPPING_METRIC
         params.update(seed=self.seed, deterministic=True, force_col_wise=True, verbosity=-1)
+        params.setdefault("num_threads", default_num_threads())
         return params
 
     def _features(self, bundle: DataBundle) -> pd.DataFrame:
@@ -105,7 +117,12 @@ class GBDTLightGBM(BaseModel):
             valid_known = valid.daily[DAILY_TARGET].notna().to_numpy()
             valid_features = self._features(valid)[valid_known]
             valid_target = valid.daily[DAILY_TARGET].to_numpy()[valid_known]
-            valid_sets = [lgb.Dataset(valid_features, valid_target, reference=train_set)]
+            valid_weights = validation_weights(
+                valid.daily[STATION_COLUMN].to_numpy()[valid_known], load_station_groups()
+            )
+            valid_sets = [
+                lgb.Dataset(valid_features, valid_target, weight=valid_weights, reference=train_set)
+            ]
             stopping = int(self.params["early_stopping_rounds"])
             callbacks = [lgb.early_stopping(stopping, verbose=False)]
         rounds = int(self.params.get("num_boost_round", DEFAULT_ROUNDS))

@@ -685,3 +685,32 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     checked to coexist with PyTorch and LightGBM in one process on macOS (both import orders).
 - **Reason**: everything the greedy stages vary is a config value, so each stage is a set of
   experiment files run by the same commands, on the same contract as the teammates' models.
+
+## DEC-055 — Review fixes before the greedy stages (step 3.1.1)
+- **Date**: 2026-12-15 (step 3.1.1)
+- **Decision**:
+  - **Early stopping always on the climate-balanced MAE**: LightGBM `metric: l1`, CatBoost
+    `eval_metric: MAE`, whatever the training loss (both libraries otherwise stop on the loss
+    itself — Huber or RMSE — which would bias the loss comparison of greedy stage 2); validation
+    rows weighted by `objectives.validation_weights` (1 / (stations of the type × days of the
+    station), outside stations 0), so the weighted validation MAE equals the ranking metric on the
+    validation days. Real data: LightGBM 2.758 → 2.751 h, CatBoost 2.783 → 2.758 h.
+  - **LightGBM threads**: default `num_threads` = performance cores on macOS, CPUs of the process
+    elsewhere (`leafwet.utils.threads`); overridable in the YAML. Using all 18 logical cores
+    (6 performance) was 2.3× slower with identical predictions; CatBoost is not affected.
+  - **`lw compare --a EXP[:seed] --b EXP[:seed]`** (`leafwet.evaluation.compare`, PROJECT_DEFINITION
+    §8): difference of the ranking metric on the common main-subset days, 90 % interval from a
+    station bootstrap stratified by climate type, share of replicates where B is better. Needs
+    the local OOF files. First use: reference LightGBM vs MLP, +0.126 h, interval
+    [+0.056, +0.192] — station sampling alone gives ~±0.07 h, more than the 0.03 h assumed in
+    DEC-046; the noise floor is measured at the start of step 3.2 (3 seeds of the default).
+  - **Greedy decision rule (replaces the 0.03 h threshold of DEC-046)**: a change is adopted only
+    if the whole 90 % interval of `lw compare` (default A vs candidate B) is below 0; otherwise
+    the default (or the simpler option) is kept.
+  - **Phase 5 checklist** (PROJECT_DEFINITION §9): the final model trains the CV median best
+    iteration (`median_best_iteration` of the chosen run's `meta.json`), not `num_boost_round`;
+    `submission/` calls `prepare_inputs` in `fit` and `predict` and ships the station-climate
+    file read by the weights and the fallback.
+  - Spatio-temporal view: `cb_mae_main` = `cb_mae_clean` by construction (validation years 2023
+    and 2025 are all ≥ 2019); documented in the team guide.
+- **Reason**: an impartial review of steps 3.0–3.1 before spending compute on the greedy stages.

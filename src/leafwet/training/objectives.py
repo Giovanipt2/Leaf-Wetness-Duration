@@ -14,6 +14,11 @@ known target only, and normalised to mean 1:
 
 ``params.outside_weight`` multiplies the weight of the stations outside the typology (overseas,
 Corsica; 1 keeps them as the scheme says, 0 removes them from the loss).
+
+Early stopping always uses the **MAE**, whatever the training loss (otherwise a Huber or L2 model
+would stop at the best Huber or RMSE, not at the best MAE), with :func:`validation_weights`: the
+weighted validation MAE then equals the climate-balanced MAE of the validation days (each test
+climate type weighs the same, outside stations 0), the ranking metric (DEC-055).
 """
 
 from collections.abc import Mapping
@@ -85,6 +90,26 @@ def catboost_loss(params: Mapping[str, Any]) -> str:
     """
     loss, delta = _loss(params)
     return {"l1": "MAE", "huber": f"Huber:delta={delta}", "l2": "RMSE"}[loss]
+
+
+def validation_weights(stations: pd.Series, groups: Mapping[str, str]) -> np.ndarray:
+    """Weights of the validation rows used by early stopping (climate-balanced MAE).
+
+    With these weights the weighted MAE is the mean over climate types of the mean over their
+    stations of the station MAE, i.e. the ranking metric on the validation days; stations outside
+    the typology weigh 0, as in the metric.
+
+    Args:
+        stations: Station of each validation row with a known target.
+        groups: Station → climate group.
+
+    Returns:
+        One weight per row, mean 1; uniform if every station is outside the typology.
+    """
+    try:
+        return sample_weights(stations, groups, {"weights": "metric", "outside_weight": 0.0})
+    except ValueError:
+        return np.ones(len(stations))
 
 
 def sample_weights(

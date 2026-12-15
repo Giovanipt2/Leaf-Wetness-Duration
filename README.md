@@ -61,6 +61,7 @@ uv run lw train --experiment baseline_lightgbm --dry-run   # show start / skip /
 uv run lw evaluate --experiment baseline_lightgbm    # recompute eval/ from oof/
 uv run lw tune --experiment <name>                   # Optuna search, then train the best
 uv run lw aggregate                                  # leaderboard of every completed run
+uv run lw compare --a <exp> --b <exp>                # is B better than A? (station bootstrap)
 scripts/check_submission.sh                          # organisers' kit check on sample/ (fresh venv)
 uv run jupyter execute --inplace notebooks/01_eda.ipynb   # exploratory analysis (~10 min)
 ```

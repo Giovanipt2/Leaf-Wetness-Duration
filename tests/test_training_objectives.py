@@ -4,7 +4,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from leafwet.training.objectives import catboost_loss, lightgbm_objective, sample_weights
+from leafwet.evaluation.metrics import headline
+from leafwet.training.objectives import (
+    catboost_loss,
+    lightgbm_objective,
+    sample_weights,
+    validation_weights,
+)
 
 GROUPS = {"a": "8", "b": "8", "c": "1", "z": "outside"}
 """Two stations of type 8, one of type 1, one outside."""
@@ -63,3 +69,21 @@ def test_unknown_scheme_is_refused() -> None:
     """A typo in the scheme fails loudly."""
     with pytest.raises(ValueError, match="weights"):
         sample_weights(STATIONS, GROUPS, {"weights": "climate"})
+
+
+def test_weighted_validation_mae_is_the_climate_balanced_mae() -> None:
+    """With the validation weights, the weighted MAE equals the ranking metric."""
+    errors = np.array([1.0, 1.0, 1.0, 1.0, 3.0, 3.0, 6.0, 2.0, 2.0, 2.0])
+    frame = pd.DataFrame(
+        {
+            "station_id": STATIONS,
+            "date": pd.date_range("2020-01-01", periods=len(STATIONS)),
+            "dh_true": 0.0,
+            "dh_pred": errors,
+            "flagged": False,
+        }
+    )
+    weights = validation_weights(STATIONS, GROUPS)
+    weighted = float((weights * errors).sum() / weights.sum())
+    assert weighted == pytest.approx(headline(frame, GROUPS)["cb_mae_main"])
+    assert np.allclose(weights[-3:], 0.0)

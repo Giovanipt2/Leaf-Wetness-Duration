@@ -87,6 +87,14 @@ def _add_model_commands(commands: argparse._SubParsersAction) -> None:
     aggregate.add_argument("--out", type=Path, default=None, help="also write the table as CSV")
     aggregate.set_defaults(handler=_run_aggregate)
 
+    compare = commands.add_parser(
+        "compare",
+        help="paired station-bootstrap comparison of two runs on the main subset (B − A)",
+    )
+    compare.add_argument("--a", required=True, help="run A: experiment name, optionally :seed")
+    compare.add_argument("--b", required=True, help="run B: experiment name, optionally :seed")
+    compare.set_defaults(handler=_run_compare)
+
 
 def _run_models(args: argparse.Namespace) -> int:
     """Run ``lw models``.
@@ -213,6 +221,69 @@ def _run_tune(args: argparse.Namespace) -> int:
     for outcome in outcomes:
         if outcome.metrics is not None:
             print(f"{outcome.paths.root}: {_headline_text(outcome.metrics)}")
+    return 0
+
+
+def _run_folder(spec: str) -> Path:
+    """Run folder of ``experiment[:seed]`` (seed 0 by default).
+
+    Args:
+        spec: E.g. ``"giovani_gbdt_lgbm_default"`` or ``"giovani_gbdt_lgbm_default:1"``.
+
+    Returns:
+        ``runs/<experiment>/<model>/seed_<k>``.
+
+    Raises:
+        ValueError: If no single run folder with OOF predictions matches.
+    """
+    from leafwet.registry.run import RUNS_ROOT, SEED_PREFIX
+    from leafwet.utils.paths import resolve_repo_path
+
+    experiment, _, seed = spec.partition(":")
+    pattern = f"*/{SEED_PREFIX}{seed or 0}"
+    folders = sorted(resolve_repo_path(RUNS_ROOT / experiment).glob(pattern))
+    folders = [folder for folder in folders if (folder / "oof" / "predictions.parquet").is_file()]
+    if len(folders) != 1:
+        raise ValueError(
+            f"{spec}: expected one run with OOF predictions, found {len(folders)} "
+            "(OOF files are not committed: compare runs trained on this machine)"
+        )
+    return folders[0]
+
+
+def _run_compare(args: argparse.Namespace) -> int:
+    """Run ``lw compare``.
+
+    Args:
+        args: Parsed arguments (``a``, ``b``).
+
+    Returns:
+        Exit code 0, or 1 if the runs cannot be compared.
+    """
+    import pandas as pd
+
+    from leafwet.data.climate import load_station_groups
+    from leafwet.evaluation.compare import INTERVAL, paired_comparison
+
+    try:
+        folder_a, folder_b = _run_folder(args.a), _run_folder(args.b)
+        result = paired_comparison(
+            pd.read_parquet(folder_a / "oof" / "predictions.parquet"),
+            pd.read_parquet(folder_b / "oof" / "predictions.parquet"),
+            load_station_groups(),
+        )
+    except ValueError as error:
+        print(f"error: {error}")
+        return 1
+    low, high = result.interval
+    print(f"A {args.a}: cb_mae_main {result.metric_a:.4f} h")
+    print(f"B {args.b}: cb_mae_main {result.metric_b:.4f} h")
+    print(
+        f"B − A = {result.difference:+.4f} h, {INTERVAL[1] - INTERVAL[0]:.0f} % interval "
+        f"[{low:+.4f}, {high:+.4f}], B better in {result.share_b_better:.0%} of the replicates "
+        f"({result.n_stations} stations, {result.n_days} common days)"
+    )
+    print(result.per_type.round(4).to_string())
     return 0
 
 
