@@ -1,0 +1,28 @@
+# Optuna hyperparameter tuning of the bidirectional GRU without simulator inputs:
+#   uv run lw tune --experiment yanis_gru_tuning
+# Reuses the registered yanis_bigru model with the simulator flag disabled (DEC-048).
+# The objective is cb_mae_main over the 5 spatial folds, pruned after each fold (DEC-025).
+# To limit overfitting, capacity choices stay moderate and the search includes dropout and
+# weight-decay regularisation; early stopping still selects the best validation epoch per fold.
+name: yanis_gru_tuning
+model: yanis_bigru
+seeds: [0]
+view: spatial
+overrides:
+  flags:
+    simulator: false
+search:
+  params.learning_rate: {type: float, low: 0.0001, high: 0.003, log: true}
+  params.weight_decay: {type: float, low: 0.000001, high: 0.01, log: true}
+  params.dropout: {type: float, low: 0.0, high: 0.5}
+  params.hidden_size: {type: categorical, choices: [32, 64, 96, 128]}
+  params.num_layers: {type: categorical, choices: [1, 2]}
+  params.static_size: {type: categorical, choices: [16, 32, 64]}
+  params.head_size: {type: categorical, choices: [32, 64, 128]}
+  params.batch_size: {type: categorical, choices: [256, 512, 1024]}
+  params.context_days: {type: categorical, choices: [2, 3]}
+tune:
+  trials: 30
+  timeout_minutes: 60
+  prune: true
+  seed: 0
