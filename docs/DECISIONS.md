@@ -685,3 +685,29 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     checked to coexist with PyTorch and LightGBM in one process on macOS (both import orders).
 - **Reason**: everything the greedy stages vary is a config value, so each stage is a set of
   experiment files run by the same commands, on the same contract as the teammates' models.
+
+## DEC-055 — First deterministic leaf wetness simulator (family D)
+- **Date**: 2026-12-15
+- **Decision**: first version of the simulator of DEC-049, in `leafwet.data.simulation`, explained in
+  `docs/sim.md`. An hourly water film on one leaf: rain fills it, a single vapour-flux formula either
+  dries it or deposits dew, and the leaf is wet while the film exceeds 0.005 mm. Differences from
+  DEC-049:
+  - **leaf energy effect included**: the unsheltered temperature `i5` stands for the leaf
+    temperature, so the missing night longwave radiation is no longer an obstacle;
+  - **dew from a flux, not thresholds**: condensation occurs when the leaf is cold enough for the
+    vapour gradient to reverse, instead of cut-offs on dew-point depression and wind;
+  - **fixed constants**: nothing is fitted in `fit`. The only value compared on data is
+    `surface_activity` (0.90 / 0.95 / 1.00 → 0.95).
+
+  It outputs five daily features (`sim_wet_hours`, its morning and afternoon parts, `sim_dew_mm`,
+  `sim_start_water`), NaN below 20 simulated hours. Not yet used by any model; the aligned-night
+  output and the residual target of DEC-049 are not implemented.
+- **Reason**: one physical formula with few constants is easy to explain and needs no training, so
+  it applies unchanged to unseen stations. Used alone as a prediction of `dh` (clean days ≥ 2019,
+  climate-balanced MAE): 3.135 h, against 3.685 h for the hours with humidity ≥ 90 %. This is
+  slightly optimistic (`surface_activity` chosen on the same days) and is not a model gain: the
+  with / without ablation on the common folds remains to be done.
+- **Alternatives**: bucket with empirical dew and drying rates (earlier uncommitted prototype,
+  replaced: more constants without physical meaning); constants fitted per fold (kept as a next
+  step if the ablation shows a gain); full Penman–Monteith balance (needs longwave radiation);
+  leaf at shelter temperature (3.148 h: almost the same MAE, but ρ 0.749 instead of 0.769).

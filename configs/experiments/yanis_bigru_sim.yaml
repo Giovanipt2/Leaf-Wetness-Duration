@@ -1,0 +1,5 @@
+# Bidirectional GRU with the simulator inputs: `uv run lw train --experiment yanis_bigru_sim`.
+name: yanis_bigru_sim
+model: yanis_bigru
+seeds: [0]
+view: spatial
