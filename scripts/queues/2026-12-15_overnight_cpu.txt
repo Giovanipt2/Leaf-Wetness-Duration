@@ -1,0 +1,44 @@
+# Overnight CPU queue of 2026-12-15 (DEC-058): one-axis variants of the family-B anchors,
+# 3 seeds each, 4 threads (LEAFWET_NUM_THREADS) so that the GPU queue keeps its pace.
+# Run with scripts/run_queue.sh <this file>
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s1_regime_a
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s1_regime_c
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s2_huber1
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s2_huber3
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s2_l2
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s3_w_station
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s3_w_sqrt
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s3_w_metric
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s4_nights
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_lgbm_s4_extra
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s1_regime_a
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s1_regime_c
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s2_huber1
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s2_huber3
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s2_l2
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s3_w_station
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s3_w_sqrt
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s3_w_metric
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s4_nights
+LEAFWET_NUM_THREADS=4 uv run lw train --experiment giovani_gbdt_catboost_s4_extra
+# Comparisons for the morning
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s1_regime_a
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s1_regime_c
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s2_huber1
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s2_huber3
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s2_l2
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s3_w_station
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s3_w_sqrt
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s3_w_metric
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s4_nights
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_gbdt_lgbm_s4_extra
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s1_regime_a
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s1_regime_c
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s2_huber1
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s2_huber3
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s2_l2
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s3_w_station
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s3_w_sqrt
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s3_w_metric
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s4_nights
+uv run lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s4_extra

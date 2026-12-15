@@ -783,3 +783,46 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     (experiment from a study's `best.yaml` with another regime or seeds); `lw compare` accepts
     `expA+expB` (mean of all their runs). The whole queue was rehearsed in miniature on the real
     data before the night.
+
+## DEC-058 — Two parallel overnight queues (GPU and CPU) until the morning
+- **Date**: 2026-12-15 (step 3.3)
+- **Decision**:
+  - The night is ~13 h (until ~9 h); two queues run in parallel, in separate processes and run
+    folders: the **GPU queue** (networks on MPS) and the **CPU queue** (GBDTs). PyTorch and
+    LightGBM never share a process (DEC-026); each study has its own SQLite file.
+  - **GPU queue** (`scripts/queues/2026-12-15_overnight.txt`): GRU study 4 h 30 (weight decay
+    added to the search, layers kept to {1, 2}: a 256 × 3 trial would cost ~4× and could eat
+    half the study before pruning acts), check in regime (b), seeds 1–2; Transformer study 3 h
+    (weight decay added), check in (b), seeds 1–2; seeds 3–4 of the best GRU (5-seed average for
+    the submissions); comparisons.
+  - **CPU queue** (`scripts/queues/2026-12-15_overnight_cpu.txt`): greedy stages 1–4 of family B
+    as **one-axis variants of each anchor** (LightGBM `s0_best`, CatBoost `s0_anchor`): regime
+    (a), (c); Huber δ 1 and 3, L2; weights station, sqrt_station, metric; aligned-night windows;
+    extra physics — 3 seeds each, compared with the anchor in the morning. This replaces the
+    chained greedy stages for the night (nobody to decide between stages); winners are combined
+    and confirmed the next day (interactions between these axes are expected to be small).
+  - **Threads**: `LEAFWET_NUM_THREADS` (environment) limits LightGBM and CatBoost threads (4 in
+    the CPU queue) so the GPU queue keeps its pace; thread counts never change predictions, so
+    they stay out of the configuration and of the run identity. Times measured tonight are
+    contaminated by the parallel runs (cost analysis re-runs the finalists, DEC-029).
+  - `lw predict` accepts `expA+expB` (mean of all their runs), for seeds spread over several
+    experiments or ensembles.
+
+## DEC-059 — Out-of-the-box candidates and the tasks of Wednesday 16/12
+- **Date**: 2026-12-15
+- **Decision**:
+  - **A — post-processing for the MAE** (median calibration of the predictions, optional
+    "dry day" classifier snapping to 0 h; fitted on the other folds' OOF predictions, global,
+    on clean days ≥ 2019) and **B — ensemble / light stacking for the MAE** (non-negative weights
+    summing to 1 minimising the climate-balanced MAE, fitted on the other folds; stacking only
+    if it passes `lw compare`): Giovani + Claude, Wednesday morning.
+  - **C — analog model** (k nearest neighbours on standardised, group-weighted family-B
+    features; weighted median of the neighbours' `dh`; Optuna over k, weighting, metric and
+    group weights): delegated to a teammate through the harness (TEAM_GUIDE §8), re-run locally
+    and added to the ensemble.
+  - **D — terrain and land-cover station descriptors** and **E — ERA5-Land hourly reanalysis**:
+    optional teammate tasks with a 14:00 cut-off; E only if the organisers can reproduce the
+    download (account requirement).
+  - Not pursued: classical time-series models and time-series foundation models (they need
+    the past target or forecast the future; this is covariate nowcasting), TabPFN (data size),
+    pseudo-labels or per-station normalisation on test-year inputs (forbidden).

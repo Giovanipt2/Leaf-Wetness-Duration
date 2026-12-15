@@ -64,6 +64,8 @@ def test_final_model_uses_the_cv_median_and_predicts_the_test_stations(
     predictions = predict_experiment("exp", config, runs_root=tmp_path, stations=TEST_STATIONS)
     test = load_prediction_bundle(raw, TEST_STATIONS)
     assert len(predictions) == len(test.daily) and predictions["dh"].between(0, 24).all()
+    joined = predict_experiment("exp+exp", config, runs_root=tmp_path, stations=TEST_STATIONS)
+    assert np.allclose(joined["dh"], predictions["dh"])  # same runs twice: same mean
 
 
 def test_prediction_bundle_refuses_unknown_stations(raw: Path) -> None:
@@ -118,3 +120,16 @@ def test_seed_average_keeps_common_days() -> None:
     two = one.assign(dh_pred=[3.0, 5.0]).iloc[:1]
     mean = average_seed_predictions([one, two])
     assert mean["dh_pred"].tolist() == [2.0] and mean["dh_true"].tolist() == [1.0]
+
+
+def test_thread_limit_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """LEAFWET_NUM_THREADS sets the CPU threads without touching the configuration."""
+    from leafwet.utils import threads
+
+    monkeypatch.setenv(threads.THREADS_ENV_VARIABLE, "3")
+    threads.default_num_threads.cache_clear()
+    assert threads.default_num_threads() == 3 and threads.env_num_threads() == 3
+    monkeypatch.setenv(threads.THREADS_ENV_VARIABLE, "zero")
+    threads.default_num_threads.cache_clear()
+    assert threads.env_num_threads() is None and threads.default_num_threads() >= 1
+    threads.default_num_threads.cache_clear()

@@ -104,7 +104,9 @@ def _add_model_commands(commands: argparse._SubParsersAction) -> None:
         "predict",
         help="train the final models of an experiment's seeds and write a validated submission",
     )
-    predict.add_argument("--experiment", required=True, help="experiment with completed runs")
+    predict.add_argument(
+        "--experiment", required=True, help="experiment with completed runs, or expA+expB (mean)"
+    )
     predict.set_defaults(handler=_run_predict)
 
     submit = commands.add_parser(
@@ -343,7 +345,7 @@ def _run_predict(args: argparse.Namespace) -> int:
     data_config = load_data_config()
     predictions = predict_experiment(args.experiment, data_config)
     sample = read_sample(data_config.raw_dir)
-    path = resolve_repo_path(SUBMISSIONS_DIR / f"{args.experiment}.csv")
+    path = resolve_repo_path(SUBMISSIONS_DIR / f"{args.experiment.replace('+', '__')}.csv")
     write_submission(build_submission(predictions), sample, path)
     check = validate_submission(pd.read_csv(path, dtype={"id": str}), sample)
     by_station = predictions.groupby("station_id")["dh"].mean().round(2).to_dict()

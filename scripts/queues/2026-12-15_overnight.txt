@@ -1,20 +1,27 @@
-# Overnight queue of 2026-12-15 (DEC-057): run with scripts/run_queue.sh <this file>
-# 1. GRU study in regime (a), 3 h, then the best configuration (seed 0)
+# Overnight GPU queue of 2026-12-15 (DEC-057, DEC-058): run with scripts/run_queue.sh <this file>
+# 1. GRU study in regime (a), 4 h 30, then the best configuration (seed 0)
 uv run lw tune --experiment giovani_seq_gru_tune
 # 2. Same GRU configuration in regime (b)
 uv run python scripts/experiment_from_best.py giovani_seq_gru_tune giovani_seq_gru_check_b --regime drop_pre
 uv run lw train --experiment giovani_seq_gru_check_b
-# 3. Transformer study in regime (a), 2 h, then the best configuration (seed 0)
-uv run lw tune --experiment giovani_seq_transformer_tune
-# 4. Same Transformer configuration in regime (b)
-uv run python scripts/experiment_from_best.py giovani_seq_transformer_tune giovani_seq_transformer_check_b --regime drop_pre
-uv run lw train --experiment giovani_seq_transformer_check_b
-# 5. Seeds 1 and 2 of the best GRU (3-seed rule with the seed 0 of step 1)
+# 3. Seeds 1 and 2 of the best GRU (3-seed rule with the seed 0 of step 1)
 uv run python scripts/experiment_from_best.py giovani_seq_gru_tune giovani_seq_gru_seeds12 --seeds 1 2
 uv run lw train --experiment giovani_seq_gru_seeds12
-# 6. Comparisons for the morning
+# 4. Transformer study in regime (a), 3 h, then the best configuration (seed 0)
+uv run lw tune --experiment giovani_seq_transformer_tune
+# 5. Same Transformer configuration in regime (b), and its seeds 1 and 2
+uv run python scripts/experiment_from_best.py giovani_seq_transformer_tune giovani_seq_transformer_check_b --regime drop_pre
+uv run lw train --experiment giovani_seq_transformer_check_b
+uv run python scripts/experiment_from_best.py giovani_seq_transformer_tune giovani_seq_transformer_seeds12 --seeds 1 2
+uv run lw train --experiment giovani_seq_transformer_seeds12
+# 6. Seeds 3 and 4 of the best GRU (5-seed average for the submissions)
+uv run python scripts/experiment_from_best.py giovani_seq_gru_tune giovani_seq_gru_seeds34 --seeds 3 4
+uv run lw train --experiment giovani_seq_gru_seeds34
+# 7. Comparisons for the morning
 uv run lw compare --a giovani_seq_gru_check_b --b giovani_seq_gru_tune
 uv run lw compare --a giovani_seq_transformer_check_b --b giovani_seq_transformer_tune
 uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_seq_gru_tune+giovani_seq_gru_seeds12
-uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_seq_transformer_tune
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b giovani_seq_transformer_tune+giovani_seq_transformer_seeds12
+uv run lw compare --a giovani_seq_transformer_tune+giovani_seq_transformer_seeds12 --b giovani_seq_gru_tune+giovani_seq_gru_seeds12
+uv run lw compare --a giovani_seq_gru_tune+giovani_seq_gru_seeds12 --b giovani_seq_gru_tune+giovani_seq_gru_seeds12+giovani_seq_gru_seeds34
 uv run lw aggregate --experiment giovani_

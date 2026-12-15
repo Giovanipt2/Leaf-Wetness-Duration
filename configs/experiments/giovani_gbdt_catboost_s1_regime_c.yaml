@@ -1,0 +1,15 @@
+# Greedy stages 1-4 run overnight on the CPU (DEC-058): the anchor giovani_gbdt_catboost_s0_anchor with one
+# change (s1_regime_c); compare with `lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s1_regime_c`.
+name: giovani_gbdt_catboost_s1_regime_c
+model: giovani_gbdt_catboost
+seeds:
+- 0
+- 1
+- 2
+view: spatial
+overrides:
+  params:
+    early_stopping_rounds: 300
+    iterations: 6000
+  data:
+    regime: drop_2018
