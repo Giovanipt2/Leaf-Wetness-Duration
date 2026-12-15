@@ -4,10 +4,15 @@ Input frames follow the OOF format (PROJECT_DEFINITION §5.4): ``station_id``, `
 ``dh_true``, ``dh_pred`` (and ``fold``). Rows whose truth is missing are ignored, as on Kaggle;
 a missing prediction where the truth exists is an error.
 
-Primary metric, :func:`climate_balanced_mae`, mirrors the private leaderboard (one station per
-climate type, types weighted equally): MAE of each station, averaged over the stations of each
-climate type, then averaged over the 7 test types. Stations outside the typology are reported
-separately (``outside_mae``) and never enter the primary metric.
+:func:`climate_balanced_mae` mirrors the private leaderboard (one station per climate type, types
+weighted equally): MAE of each station, averaged over the stations of each climate type, then
+averaged over the 7 test types. Stations outside the typology are reported separately
+(``outside_mae``) and never enter it.
+
+The **ranking metric** (DEC-040, DEC-052) is that climate-balanced MAE on the **main subset**:
+clean days (``flagged`` False: no sensor failure, as on Kaggle) of years ≥ 2019 (the test regime).
+:func:`headline` reports it as ``cb_mae_main`` next to the same metric on clean days and on all
+days. OOF files written before the ``flagged`` column existed have no main metric.
 """
 
 from collections.abc import Mapping
@@ -17,7 +22,12 @@ import numpy as np
 import pandas as pd
 
 from leafwet.data.climate import OUTSIDE_GROUP, TEST_CLIMATE_GROUPS
-from leafwet.data.constants import DATE_COLUMN, STATION_COLUMN
+from leafwet.data.constants import (
+    DATE_COLUMN,
+    FLAGGED_COLUMN,
+    MAIN_METRIC_MIN_YEAR,
+    STATION_COLUMN,
+)
 
 TRUE_COLUMN = "dh_true"
 """Observed daily leaf wetness duration."""
@@ -27,6 +37,9 @@ PRED_COLUMN = "dh_pred"
 
 GROUP_COLUMN = "climate"
 """Climate group column added to per-station tables."""
+
+MAIN_METRIC = "cb_mae_main"
+"""Ranking metric: climate-balanced MAE on clean days of years ≥ 2019."""
 
 
 def _scored_rows(frame: pd.DataFrame) -> pd.DataFrame:
@@ -185,4 +198,81 @@ def summarise(frame: pd.DataFrame, groups: Mapping[str, str]) -> dict[str, Any]:
         "n_days": int(len(rows)),
         "n_stations": int(rows[STATION_COLUMN].nunique()),
         "missing_test_climates": [g for g in TEST_CLIMATE_GROUPS if g not in present],
+    }
+
+
+def clean_rows(frame: pd.DataFrame) -> pd.DataFrame | None:
+    """Rows of the days without a sensor-failure flag.
+
+    Args:
+        frame: OOF-like frame.
+
+    Returns:
+        The clean rows, or None if the frame has no ``flagged`` column (older runs).
+    """
+    if FLAGGED_COLUMN not in frame:
+        return None
+    return frame.loc[~frame[FLAGGED_COLUMN].astype(bool)]
+
+
+def main_rows(frame: pd.DataFrame, min_year: int = MAIN_METRIC_MIN_YEAR) -> pd.DataFrame | None:
+    """Rows of the main ranking subset: clean days of years ≥ ``min_year``.
+
+    Args:
+        frame: OOF-like frame.
+        min_year: First year of the subset.
+
+    Returns:
+        The main-subset rows, or None if the frame has no ``flagged`` column (older runs).
+    """
+    clean = clean_rows(frame)
+    if clean is None:
+        return None
+    return clean.loc[pd.to_datetime(clean[DATE_COLUMN]).dt.year >= min_year]
+
+
+def _subset_numbers(frame: pd.DataFrame | None, groups: Mapping[str, str]) -> dict[str, Any]:
+    """Climate-balanced MAE, MAE, bias, outside MAE and day count of a subset.
+
+    Args:
+        frame: Rows of the subset (None when unavailable).
+        groups: Station → climate group.
+
+    Returns:
+        The numbers, all None when the subset is unavailable or has no scored day.
+    """
+    if frame is None or not frame[TRUE_COLUMN].notna().any():
+        return dict.fromkeys(("cb_mae", "mae", "bias", "outside_mae", "n_days"))
+    summary = summarise(frame, groups)
+    return {
+        "cb_mae": summary["climate_balanced_mae"],
+        "mae": summary["mae"],
+        "bias": summary["bias"],
+        "outside_mae": summary["outside_mae"],
+        "n_days": summary["n_days"],
+    }
+
+
+def headline(frame: pd.DataFrame, groups: Mapping[str, str]) -> dict[str, Any]:
+    """Every headline number of a run (``eval/metrics.json``).
+
+    Args:
+        frame: OOF frame (with ``flagged`` for runs of the common contract).
+        groups: Station → climate group.
+
+    Returns:
+        :func:`summarise` on all days (``climate_balanced_mae``, ``mae``, ``bias``, …), plus
+        ``cb_mae_clean`` (clean days) and the main subset: ``cb_mae_main`` (ranking metric),
+        ``mae_main``, ``bias_main``, ``outside_mae_main``, ``n_days_main``.
+    """
+    clean = _subset_numbers(clean_rows(frame), groups)
+    main = _subset_numbers(main_rows(frame), groups)
+    return {
+        **summarise(frame, groups),
+        "cb_mae_clean": clean["cb_mae"],
+        MAIN_METRIC: main["cb_mae"],
+        "mae_main": main["mae"],
+        "bias_main": main["bias"],
+        "outside_mae_main": main["outside_mae"],
+        "n_days_main": main["n_days"],
     }

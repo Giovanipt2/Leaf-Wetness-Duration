@@ -2,8 +2,11 @@
 
 Reads every ``runs/<experiment>/<model>/seed_<k>/meta.json`` and its ``eval/metrics.json``,
 averages completed runs over seeds per experiment, model and view, and ranks them by the
-climate-balanced MAE. The folds fingerprint and data-config hash are shown, and a warning is
-raised when the table mixes several versions, which would make the comparison unfair (DEC-016).
+ranking metric ``cb_mae_main`` (climate-balanced MAE on clean days ≥ 2019, DEC-040), with the
+same metric on clean days and on all days next to it. Runs without the main metric (written
+before the common data contract) are listed last and raise a warning. The folds fingerprint
+and data-config hash are shown, and a warning is raised when the table mixes several versions,
+which would make the comparison unfair (DEC-016).
 Cost columns (DEC-029) come from the ``"cost"`` summary of ``meta.json``; times are only
 comparable on one machine, so mixed machines also raise a warning.
 """
@@ -22,11 +25,22 @@ from leafwet.evaluation.cost import (
     PREDICT_MS_PER_1K,
 )
 from leafwet.evaluation.evaluate import METRICS_FILE
+from leafwet.evaluation.metrics import MAIN_METRIC
 from leafwet.registry.run import EVAL_DIR, META_FILE, RUNS_ROOT, SEED_PREFIX, RunStatus
 from leafwet.utils.io import read_json
 from leafwet.utils.paths import resolve_repo_path
 
-METRIC_COLUMNS = ("climate_balanced_mae", "mae", "bias", "outside_mae")
+METRIC_COLUMNS = (
+    MAIN_METRIC,
+    "mae_main",
+    "bias_main",
+    "outside_mae_main",
+    "cb_mae_clean",
+    "climate_balanced_mae",
+    "mae",
+    "bias",
+    "outside_mae",
+)
 """Metrics copied from ``eval/metrics.json`` into the run table."""
 
 GROUP_COLUMNS = ["experiment", "model", "view", "folds_fingerprint", "data_config_hash"]
@@ -41,8 +55,8 @@ MACHINE_COLUMN = "machine"
 CPU_LABEL = "cpu"
 """Accelerator label of runs without CUDA."""
 
-PRIMARY_METRIC = "climate_balanced_mae"
-"""Ranking metric."""
+ALL_DAYS_METRIC = "climate_balanced_mae"
+"""Climate-balanced MAE on all days (tie-breaker, and the only metric of older runs)."""
 
 
 def collect_runs(
@@ -98,10 +112,11 @@ def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
         runs: Table from :func:`collect_runs`.
 
     Returns:
-        One row per configuration with ``n_seeds``, mean and standard deviation of the
-        climate-balanced MAE, mean plain MAE, bias, outside MAE, and the mean cost columns
-        (fit time, inference time per 1,000 rows, parameters, FLOPs per sample, model size);
-        best first.
+        One row per configuration with ``n_seeds``; mean and standard deviation of the ranking
+        metric ``cb_mae_main``; mean MAE, bias and outside MAE on the main subset; mean
+        climate-balanced MAE on clean days and on all days; and the mean cost columns (fit time,
+        inference time per 1,000 rows, parameters, FLOPs per sample, model size). Best first;
+        runs without the main metric last.
     """
     if runs.empty:
         return runs
@@ -112,11 +127,13 @@ def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
         done.groupby(GROUP_COLUMNS, dropna=False)
         .agg(
             n_seeds=("seed", "nunique"),
-            cb_mae=(PRIMARY_METRIC, "mean"),
-            cb_mae_std=(PRIMARY_METRIC, "std"),
-            mae=("mae", "mean"),
-            bias=("bias", "mean"),
-            outside_mae=("outside_mae", "mean"),
+            cb_mae_main=(MAIN_METRIC, "mean"),
+            cb_mae_main_std=(MAIN_METRIC, "std"),
+            mae_main=("mae_main", "mean"),
+            bias_main=("bias_main", "mean"),
+            outside_mae_main=("outside_mae_main", "mean"),
+            cb_mae_clean=("cb_mae_clean", "mean"),
+            cb_mae_all=(ALL_DAYS_METRIC, "mean"),
             fit_time_s=(FIT_TIME, "mean"),
             predict_ms_per_1k_rows=(PREDICT_MS_PER_1K, "mean"),
             n_parameters=(N_PARAMETERS, "mean"),
@@ -125,7 +142,7 @@ def leaderboard(runs: pd.DataFrame) -> pd.DataFrame:
         )
         .reset_index()
     )
-    return table.sort_values("cb_mae", ignore_index=True)
+    return table.sort_values(["cb_mae_main", "cb_mae_all"], na_position="last", ignore_index=True)
 
 
 def version_warnings(runs: pd.DataFrame) -> list[str]:
@@ -148,6 +165,13 @@ def version_warnings(runs: pd.DataFrame) -> list[str]:
                 f"runs use {len(values)} different {column} values {values}: compare only rows "
                 "with the same value, or re-run the older ones"
             )
+    without_main = done[done[MAIN_METRIC].isna()]
+    if not without_main.empty:
+        names = sorted(without_main["experiment"].dropna().unique())
+        warnings.append(
+            f"{len(without_main)} completed runs have no main metric ({MAIN_METRIC}) {names}: "
+            "they predate the common data contract (DEC-052); re-run them to compare"
+        )
     machines = sorted(done[MACHINE_COLUMN].dropna().unique())
     if len(machines) > 1:
         warnings.append(

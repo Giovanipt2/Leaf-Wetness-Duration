@@ -3,7 +3,9 @@
 Predict `dh`, the daily leaf wetness duration (hours, 0–24), at unseen INRAE AgroClim stations
 from standard weather inputs. Rules, design and phase plan:
 [`docs/PROJECT_DEFINITION.md`](docs/PROJECT_DEFINITION.md). Decisions:
-[`docs/DECISIONS.md`](docs/DECISIONS.md).
+[`docs/DECISIONS.md`](docs/DECISIONS.md). Variables (units, clock, windows):
+[`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md). EDA evidence and decisions:
+[`docs/EDA_FINDINGS.md`](docs/EDA_FINDINGS.md).
 
 > Never use data from the 14 test stations, nor any 2024/2026 data, for training or tuning
 > (PROJECT_DEFINITION §2).
@@ -59,7 +61,7 @@ uv run lw train --experiment baseline_lightgbm --dry-run   # show start / skip /
 uv run lw evaluate --experiment baseline_lightgbm    # recompute eval/ from oof/
 uv run lw aggregate                                  # leaderboard of every completed run
 scripts/check_submission.sh                          # organisers' kit check on sample/ (fresh venv)
-uv run jupyter execute --inplace notebooks/01_eda.ipynb   # exploratory analysis (~4 min)
+uv run jupyter execute --inplace notebooks/01_eda.ipynb   # exploratory analysis (~10 min)
 ```
 
 An experiment is `configs/experiments/<name>.yaml` (model, seeds, view, overrides); a model is
@@ -76,7 +78,7 @@ src/leafwet/    research harness (package) and CLI `lw`
   data/ models/ training/ tuning/ registry/ evaluation/ viz/ utils/
 tests/          pytest suite (synthetic data only)
 scripts/        helper scripts
-docs/           project definition, decisions, team guide
+docs/           project definition, decisions, team guide, data dictionary, EDA findings
 data/           raw and external data, caches (git-ignored)
 ```
 

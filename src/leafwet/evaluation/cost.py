@@ -139,7 +139,7 @@ def pareto_front(table: pd.DataFrame, metric: str, cost: str) -> pd.Series:
 
     Args:
         table: One row per configuration (e.g. the ``lw aggregate`` leaderboard).
-        metric: Error column (e.g. ``cb_mae``).
+        metric: Error column (e.g. ``cb_mae_main``).
         cost: Cost column (e.g. ``fit_time_s``).
 
     Returns:

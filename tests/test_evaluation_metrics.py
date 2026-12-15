@@ -7,6 +7,7 @@ import pytest
 from leafwet.data.climate import OUTSIDE_GROUP
 from leafwet.evaluation.metrics import (
     climate_balanced_mae,
+    headline,
     mae,
     per_climate,
     per_month,
@@ -110,3 +111,21 @@ def test_only_outside_stations_cannot_give_a_primary_metric() -> None:
     frame = oof([("z", "2023-01-01", 0.0, 1.0)])
     with pytest.raises(ValueError, match="test climate type"):
         climate_balanced_mae(frame, GROUPS)
+
+
+def test_headline_reports_main_clean_and_all_days(example: pd.DataFrame) -> None:
+    """Flagged days leave the clean and main metrics; years < 2019 leave the main metric."""
+    frame = example.assign(flagged=[False, False, False, True, False, False])
+    frame.loc[2, "date"] = pd.Timestamp("2018-02-01")
+    numbers = headline(frame, GROUPS)
+    assert numbers["climate_balanced_mae"] == pytest.approx(((1 + 4) / 2 + 2) / 2)
+    assert numbers["cb_mae_clean"] == pytest.approx((1 + 2) / 2)
+    assert numbers["cb_mae_main"] == pytest.approx((1 + 2) / 2)
+    assert numbers["n_days_main"] == 4 and numbers["bias_main"] == pytest.approx(2.0)
+
+
+def test_headline_of_an_old_oof_has_no_main_metric(example: pd.DataFrame) -> None:
+    """Without the ``flagged`` column only the all-days numbers exist."""
+    numbers = headline(example, GROUPS)
+    assert numbers["cb_mae_main"] is None and numbers["cb_mae_clean"] is None
+    assert numbers["climate_balanced_mae"] is not None

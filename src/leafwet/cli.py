@@ -99,12 +99,7 @@ def _run_train(args: argparse.Namespace) -> int:
     Returns:
         Exit code 0 on success, 1 on a run conflict.
     """
-    from leafwet.config import (
-        config_hash,
-        load_data_config,
-        load_experiment_config,
-        load_model_config,
-    )
+    from leafwet.config import load_data_config, load_experiment_config, load_model_config
     from leafwet.data.climate import load_station_groups
     from leafwet.data.loaders import load_train_bundle
     from leafwet.data.splits import load_folds
@@ -118,7 +113,7 @@ def _run_train(args: argparse.Namespace) -> int:
         outcomes = train_experiment(
             experiment,
             model,
-            data_config_hash=config_hash(data_config),
+            data_config=data_config,
             folds=load_folds(),
             groups=load_station_groups(),
             load_bundle=lambda: load_train_bundle(data_config.raw_dir),
@@ -129,11 +124,27 @@ def _run_train(args: argparse.Namespace) -> int:
         return 1
     for outcome in outcomes:
         if outcome.metrics is not None:
-            print(
-                f"{outcome.paths.root}: climate-balanced MAE "
-                f"{outcome.metrics['climate_balanced_mae']:.4f} h"
-            )
+            print(f"{outcome.paths.root}: {_headline_text(outcome.metrics)}")
     return 0
+
+
+def _headline_text(metrics: dict) -> str:
+    """One-line summary of a run's metrics (ranking metric first).
+
+    Args:
+        metrics: Headline metrics (``eval/metrics.json``).
+
+    Returns:
+        E.g. ``main 2.7530 h | clean 2.9730 h | all days 3.1380 h``.
+    """
+    parts = [
+        ("main", metrics.get("cb_mae_main")),
+        ("clean", metrics.get("cb_mae_clean")),
+        ("all days", metrics.get("climate_balanced_mae")),
+    ]
+    return " | ".join(
+        f"{name} {value:.4f} h" if value is not None else f"{name} n/a" for name, value in parts
+    )
 
 
 def _run_evaluate(args: argparse.Namespace) -> int:
@@ -159,7 +170,7 @@ def _run_evaluate(args: argparse.Namespace) -> int:
     groups = load_station_groups()
     for path in done["path"]:
         metrics = evaluate_run(RunPaths(Path(path)), groups)
-        print(f"{path}: climate-balanced MAE {metrics['climate_balanced_mae']:.4f} h")
+        print(f"{path}: {_headline_text(metrics)}")
     return 0
 
 
