@@ -143,3 +143,17 @@ def test_experiment_yaml_with_search_and_tune_is_parsed() -> None:
     )
     assert experiment.tune.trials == 25 and experiment.tune.prune
     assert experiment.search["params.num_leaves"]["high"] == 127
+
+
+def test_early_stopping_uses_the_mae_and_threads_are_bounded() -> None:
+    """Whatever the loss, early stopping watches the MAE; LightGBM gets a bounded thread count."""
+    from leafwet.models.giovani_gbdt_catboost import GBDTCatBoost
+    from leafwet.models.giovani_gbdt_lgbm import GBDTLightGBM
+    from leafwet.utils.threads import default_num_threads
+
+    lgbm = GBDTLightGBM({"loss": "huber", "huber_delta": 3.0})._lgb_params()
+    assert lgbm["objective"] == "huber" and lgbm["metric"] == "l1"
+    assert 1 <= lgbm["num_threads"] == default_num_threads()
+    assert GBDTLightGBM({"num_threads": 2})._lgb_params()["num_threads"] == 2
+    catboost = GBDTCatBoost({"loss": "l2"})._catboost_params()
+    assert catboost["loss_function"] == "RMSE" and catboost["eval_metric"] == "MAE"

@@ -3,7 +3,8 @@
 Same inputs, loss and sample weights as :mod:`leafwet.models.giovani_gbdt_lgbm`; CatBoost's
 symmetric (oblivious) trees and ordered boosting make it err differently from LightGBM, which is
 what an ensemble needs. Early stopping on the validation bundle (main subset, DEC-052) with
-``use_best_model``; the final model trains ``iterations`` trees.
+``use_best_model``, always on the climate-balanced MAE whatever the loss (DEC-055); the final
+model trains ``iterations`` trees.
 
 ``params``: ``iterations``, ``early_stopping_rounds`` and every other CatBoost parameter
 (``learning_rate``, ``depth``, ``l2_leaf_reg``…), plus ``features``, ``loss``, ``huber_delta``,
@@ -24,13 +25,21 @@ from leafwet.data.constants import DAILY_TARGET, STATION_COLUMN
 from leafwet.models.base import BaseModel
 from leafwet.models.fallback import MonthClimateMedian
 from leafwet.models.registry import register
-from leafwet.training.objectives import LOSS_KEYS, catboost_loss, sample_weights
+from leafwet.training.objectives import (
+    LOSS_KEYS,
+    catboost_loss,
+    sample_weights,
+    validation_weights,
+)
 
 LOOP_KEYS = frozenset({"early_stopping_rounds", "features"}) | LOSS_KEYS
 """Parameters consumed by this module, not passed to CatBoost."""
 
 DEFAULT_ITERATIONS = 3000
 """Maximum number of trees when ``iterations`` is absent."""
+
+EARLY_STOPPING_METRIC = "MAE"
+"""Validation metric of early stopping (the MAE, whatever the training loss; DEC-055)."""
 
 
 @register("giovani_gbdt_catboost")
@@ -47,6 +56,7 @@ class GBDTCatBoost(BaseModel):
         params.setdefault("iterations", DEFAULT_ITERATIONS)
         params.update(
             loss_function=catboost_loss(self.params),
+            eval_metric=EARLY_STOPPING_METRIC,
             random_seed=self.seed,
             verbose=False,
             allow_writing_files=False,
@@ -91,11 +101,15 @@ class GBDTCatBoost(BaseModel):
         fit_args: dict[str, Any] = {}
         if valid is not None and self.params.get("early_stopping_rounds"):
             valid_known = valid.daily[DAILY_TARGET].notna().to_numpy()
-            fit_args = {
-                "eval_set": (
-                    self._features(valid)[valid_known],
-                    valid.daily[DAILY_TARGET].to_numpy()[valid_known],
+            eval_pool = catboost.Pool(
+                self._features(valid)[valid_known],
+                valid.daily[DAILY_TARGET].to_numpy()[valid_known],
+                weight=validation_weights(
+                    valid.daily[STATION_COLUMN].to_numpy()[valid_known], load_station_groups()
                 ),
+            )
+            fit_args = {
+                "eval_set": eval_pool,
                 "early_stopping_rounds": int(self.params["early_stopping_rounds"]),
                 "use_best_model": True,
             }

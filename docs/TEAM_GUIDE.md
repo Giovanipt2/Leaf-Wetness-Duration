@@ -160,7 +160,14 @@ seeds, `mae_main`, `bias_main` (pred − true), `outside_mae_main` (overseas + C
 only), `cb_mae_clean` (clean days, all years), `cb_mae_all` (every day), and cost:
 `fit_time_s`, `predict_ms_per_1k_rows`, `n_parameters`, `flops_per_sample`, `model_size_bytes`
 (DEC-029). Compare only rows with the same `folds_fingerprint` and `data_config_hash`; times only
-on the same `machine` (warnings tell you otherwise).
+on the same `machine` (warnings tell you otherwise). In the **spatio-temporal** view
+`cb_mae_main` equals `cb_mae_clean` by construction: its validation years (2023, 2025) are all
+≥ 2019, so only the all-days number differs.
+
+Is B really better than A? `uv run lw compare --a <experiment>[:seed] --b <experiment>[:seed]`
+gives B − A on the same days with a 90 % interval (station bootstrap within each climate type);
+an interval that contains 0 means "not distinguishable". It needs the OOF files, so compare runs
+trained on your machine.
 The Montagne type has a single training station: its share of `cb_mae` is noisy.
 
 ## 6. Shared tools you may use

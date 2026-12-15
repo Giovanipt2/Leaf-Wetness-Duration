@@ -17,6 +17,7 @@ from leafwet.data.constants import DAILY_TARGET
 from leafwet.data.features import daily_features
 from leafwet.models.base import BaseModel
 from leafwet.models.registry import register
+from leafwet.utils.threads import default_num_threads
 
 
 @register("baseline_lightgbm")
@@ -38,6 +39,7 @@ class LightGBMModel(BaseModel):
         """
         params = {key: value for key, value in self.params.items() if key not in self.LOOP_KEYS}
         params.update(seed=self.seed, deterministic=True, force_col_wise=True, verbosity=-1)
+        params.setdefault("num_threads", default_num_threads())
         params.setdefault("objective", "l1")
         return params
 
