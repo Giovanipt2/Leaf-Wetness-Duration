@@ -109,7 +109,7 @@ def _fold_file(paths: RunPaths, fold: int) -> Any:
     return paths.oof / FOLD_FILE.format(fold=fold)
 
 
-def _check_predictions(predictions: np.ndarray, expected_rows: int, model: str) -> np.ndarray:
+def check_predictions(predictions: np.ndarray, expected_rows: int, model: str) -> np.ndarray:
     """Validate and clip predictions.
 
     Args:
@@ -131,7 +131,7 @@ def _check_predictions(predictions: np.ndarray, expected_rows: int, model: str) 
     return np.clip(values, MIN_DH, MAX_DH)
 
 
-def _fold_bundles(
+def fold_bundles(
     prepared: PreparedData, folds: Folds, fold: int, view: str
 ) -> tuple[DataBundle, DataBundle, DataBundle, np.ndarray]:
     """Bundles of one fold under the common contract.
@@ -180,7 +180,7 @@ def _run_fold(
         ValueError: If the fold has no usable validation day or the predictions are invalid.
     """
     seed_everything(spec.seed)
-    train_fit, valid_fit, valid, valid_main = _fold_bundles(prepared, folds, fold, spec.view)
+    train_fit, valid_fit, valid, valid_main = fold_bundles(prepared, folds, fold, spec.view)
     model_class = get_model_class(spec.model.name)
     model = model_class(spec.model.params, spec.model.flags, spec.seed)
     started = time.perf_counter()
@@ -189,7 +189,7 @@ def _run_fold(
     started = time.perf_counter()
     raw_predictions = model.predict(strip_targets(valid))
     predict_time = time.perf_counter() - started
-    predictions = _check_predictions(raw_predictions, len(valid.daily), spec.model.name)
+    predictions = check_predictions(raw_predictions, len(valid.daily), spec.model.name)
     oof = pd.DataFrame(
         {
             STATION_COLUMN: valid.daily[STATION_COLUMN].to_numpy(),

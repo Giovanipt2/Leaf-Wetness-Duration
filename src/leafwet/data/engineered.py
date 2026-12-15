@@ -111,6 +111,25 @@ HOURLY_FEATURES = (
 DAILY_FEATURES = ("rad_cooling", "doy_sin", "doy_cos", "day_length")
 """Features computed from the daily inputs and the calendar."""
 
+FEATURE_INPUTS: dict[str, tuple[str, ...]] = {
+    "td_mean": ("t", "u"),
+    "dpd_min": ("t", "u"),
+    "dpd_night_mean": ("t", "u"),
+    "rh90_hours_night": ("u",),
+    "rh90_hours_day": ("u",),
+    "rh95_hours_night": ("u",),
+    "rh95_hours_day": ("u",),
+    "rh90_longest_run": ("u",),
+    "rain_hours": ("rr",),
+    "hours_since_rain": ("rr",),
+    "calm_night_hours": ("vt",),
+    "vpd_mean": ("t", "u"),
+    "vpd_min": ("t", "u"),
+    "dew_fav_hours": ("t", "u", "vt"),
+    "night_hours": ("rg",),
+}
+"""Hourly inputs each hourly-derived feature depends on (for the valid-hours rule, D-coverage)."""
+
 
 def dew_point(temperature: np.ndarray, humidity: np.ndarray) -> np.ndarray:
     """Dew point with the Magnus formula.
@@ -218,12 +237,15 @@ def _hours_since_rain(hourly: pd.DataFrame, rain: np.ndarray) -> np.ndarray:
     return ((start - last_rain) / pd.Timedelta(hours=1)).to_numpy()
 
 
-def hourly_to_daily(hourly: pd.DataFrame) -> pd.DataFrame:
+def hourly_to_daily(hourly: pd.DataFrame, min_valid_hours: int | None = None) -> pd.DataFrame:
     """Aggregate the hourly inputs into the daily features of :data:`HOURLY_FEATURES`.
 
     Args:
         hourly: Hourly frame with ``station_id``, ``date``, ``heure``, ``hour_start``, ``t``,
             ``u``, ``rr``, ``rg``, ``vt``, sorted by station and time.
+        min_valid_hours: If given (D-coverage: 20), a feature becomes NaN on a day with fewer
+            valid hours than this for any of the inputs it uses (:data:`FEATURE_INPUTS`),
+            instead of being computed on the hours present. None keeps every day (EDA).
 
     Returns:
         One row per station-day present in ``hourly``.
@@ -285,6 +307,20 @@ def hourly_to_daily(hourly: pd.DataFrame) -> pd.DataFrame:
     is_last_hour = np.ones(len(hourly), dtype=bool)
     is_last_hour[:-1] = day_key[1:] != day_key[:-1]
     daily["hours_since_rain"] = since_rain[is_last_hour]
+    if min_valid_hours is not None:
+        valid_hours = (
+            pd.DataFrame(
+                {
+                    column: hourly[column].notna().to_numpy()
+                    for column in ("t", "u", "rr", "rg", "vt")
+                }
+            )
+            .groupby(day_key)
+            .sum()
+        )
+        for feature, inputs in FEATURE_INPUTS.items():
+            enough = (valid_hours[list(inputs)] >= min_valid_hours).all(axis=1).to_numpy()
+            daily[feature] = daily[feature].where(enough)
     first_rows = hourly.loc[np.r_[True, day_key[1:] != day_key[:-1]], [STATION_COLUMN, DATE_COLUMN]]
     daily.insert(0, DATE_COLUMN, first_rows[DATE_COLUMN].to_numpy())
     daily.insert(0, STATION_COLUMN, first_rows[STATION_COLUMN].to_numpy())

@@ -639,3 +639,49 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 - **Alternatives**: delete flagged rows (breaks lags and sequences); per-model cleaning (no
   guarantee the tracks match); early stopping on all validation days (optimises another number
   than the ranking metric).
+
+## DEC-053 — Automated tests run on synthetic data
+- **Date**: 2026-12-15 (step 3.1; practice in place since step 1.3, recorded now)
+- **Decision**: the pytest suite builds its own small fake datasets (`tests/synthetic.py` and
+  hand-made frames in each test) and never reads `data/`. Synthetic data must respect the
+  physical relations the code relies on (e.g. `dh` = Σh of the civil day, fixed in step 3.0);
+  tests that check a flag or a rule break that relation on purpose. Integration on the real data
+  is checked by running the commands themselves (`lw train` of the reference runs, the EDA
+  notebook) before a commit.
+- **Reason**: `data/` is never committed, so tests must run on a fresh clone; the suite stays
+  fast (~5 s); a hand-made case has a known correct answer; leakage tests need fake "test
+  stations" and 2024/2026 rows, which the real test data must never provide.
+- **Alternatives**: slow tests on the real data, skipped when `data/` is absent (more
+  integration coverage, slower suite; kept as an option if a real-data bug slips through).
+
+## DEC-054 — Modelling tools of our track (step 3.1)
+- **Date**: 2026-12-15 (step 3.1)
+- **Decision**:
+  - **Features** (`leafwet.data.build`): `params.features` of a model (`FeatureOptions`) switches
+    the blocks of D-feature-set — `physics`, `calendar`, `site`, `lag_days` (0–3, default 2, lags
+    of `u9`, `um`, `rr`, `rain_hours`), `smoothing` + `ewm_alpha`, `night_windows`
+    (`none` / `astronomical` / `fixed`, default `none`), `extra_physics` (`tx − tn`, `ux − un`,
+    clearness index; default off). Hourly-derived features need ≥ 20 valid hours of each input
+    they use (D-coverage); `hourly_to_daily` without that argument keeps the EDA behaviour.
+    Overseas stations (clock in local time) use a 12 h solar noon in the astronomical windows.
+  - **No feature cache**: measured on the real data, the whole table takes 0.5–1.5 s (≈ 10 % of a
+    fold's LightGBM training); a disk cache would add a stale-data risk for little gain, and
+    keeping every fold in memory during a study would cost ~1.5 GB. Features are recomputed.
+  - **Loss and weights** (`leafwet.training.objectives`): `loss` l1 / huber (`huber_delta`) / l2
+    mapped to LightGBM and CatBoost; `weights` none / station / sqrt_station / metric and
+    `outside_weight`, computed in `fit` on the training rows with a target, mean 1.
+  - **Family-B models**: `giovani_gbdt_lgbm` and `giovani_gbdt_catboost`, configs listing every
+    option (greedy overrides), `*_default` experiments as the greedy starting point. The
+    redundancy-reduced feature set is implemented when stage 4 reaches it.
+  - **`lw tune`** (`leafwet.tuning.search`): experiment `search` (dotted `params.*` paths; `data.*`
+    refused) and `tune` (`trials`, `timeout_minutes`, `prune`, `seed`); in-memory CV with the
+    contract of `lw train`, metric reported after each fold (median pruner), TPE sampler; study
+    in `runs/<exp>/tuning/study.db` (git-ignored, resumable), `trials.csv` and `best.yaml`
+    committed; the best configuration is then trained as a normal run.
+  - **Devices**: importing `leafwet` sets `PYTORCH_ENABLE_MPS_FALLBACK=1`;
+    `utils.device.as_float32_tensor`; `meta.json` records MPS availability and `lw aggregate`
+    labels machines `cuda device / mps / cpu`.
+  - **Dependencies**: `optuna==5.1.0`, `catboost==1.2.10` (reasons in DEC-047/048). CatBoost was
+    checked to coexist with PyTorch and LightGBM in one process on macOS (both import orders).
+- **Reason**: everything the greedy stages vary is a config value, so each stage is a set of
+  experiment files run by the same commands, on the same contract as the teammates' models.

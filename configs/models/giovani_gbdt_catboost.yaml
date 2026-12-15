@@ -1,0 +1,29 @@
+# Family B — daily CatBoost on our feature engineering (src/leafwet/models/giovani_gbdt_catboost.py).
+# Every option is listed so that greedy-stage experiments can override it (DEC-046).
+name: giovani_gbdt_catboost
+params:
+  iterations: 3000
+  early_stopping_rounds: 100
+  learning_rate: 0.05
+  depth: 6
+  l2_leaf_reg: 3.0
+  # D-loss (DEC-035): l1 | huber | l2; huber_delta in hours.
+  loss: l1
+  huber_delta: 1.0
+  # Sample weights: none | station | sqrt_station | metric; outside_weight multiplies them.
+  weights: none
+  outside_weight: 1.0
+  # Feature options (leafwet.data.build.FeatureOptions).
+  features:
+    physics: true
+    calendar: true
+    site: true
+    lag_days: 2
+    smoothing: true
+    ewm_alpha: 0.5
+    night_windows: none        # none | astronomical | fixed
+    extra_physics: false       # tx - tn, ux - un, clearness index
+flags: {}
+data:
+  regime: drop_pre             # drop_pre | indicator | drop_2018 | none (DEC-040)
+  drop_flagged: true

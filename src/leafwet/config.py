@@ -145,6 +145,23 @@ class ModelConfig:
 
 
 @dataclass(frozen=True)
+class TuneOptions:
+    """Budget of ``lw tune`` (Optuna, DEC-048).
+
+    Attributes:
+        trials: Total number of trials of the study (a resumed study only runs the missing ones).
+        timeout_minutes: Stop starting new trials after this time; 0 means no limit.
+        prune: Stop unpromising trials after a fold (median pruner).
+        seed: Seed of the TPE sampler.
+    """
+
+    trials: int = 30
+    timeout_minutes: float = 0.0
+    prune: bool = True
+    seed: int = 0
+
+
+@dataclass(frozen=True)
 class ExperimentConfig:
     """Configuration of one experiment (``configs/experiments/<name>.yaml``).
 
@@ -154,6 +171,9 @@ class ExperimentConfig:
         seeds: Seeds to run, one run folder per seed.
         view: Validation view, ``"spatial"`` (primary) or ``"spatiotemporal"``.
         overrides: Values merged into the model config (only existing keys may change).
+        search: Search space of ``lw tune``: dotted model-config path (``params.…``) →
+            ``{type: float | int | categorical, low, high, log, choices}``.
+        tune: Budget of ``lw tune``.
     """
 
     name: str
@@ -161,6 +181,8 @@ class ExperimentConfig:
     seeds: tuple[int, ...] = (0,)
     view: str = "spatial"
     overrides: dict[str, Any] = field(default_factory=dict)
+    search: dict[str, dict[str, Any]] = field(default_factory=dict)
+    tune: TuneOptions = field(default_factory=TuneOptions)
 
 
 def merge_strict(base: Mapping[str, Any], override: Mapping[str, Any], where: str = "") -> dict:
@@ -489,6 +511,7 @@ __all__ = [
     "DataOptions",
     "ExperimentConfig",
     "ModelConfig",
+    "TuneOptions",
     "config_hash",
     "config_to_dict",
     "from_dict",

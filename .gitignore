@@ -36,6 +36,7 @@ CLAUDE.local.md
 runs/**/oof/
 runs/**/checkpoints/
 runs/**/*.log
+runs/**/tuning/*.db
 
 # Kaggle submission files are predictions; only the submission log is committed
 submissions/*.csv
@@ -44,3 +45,6 @@ submissions/*.csv
 # Model weights and checkpoints anywhere in the tree
 *.pt
 *.ckpt
+
+# CatBoost training logs (models set allow_writing_files=False; this guards ad-hoc scripts)
+catboost_info/

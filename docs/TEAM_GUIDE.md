@@ -163,11 +163,33 @@ only), `cb_mae_clean` (clean days, all years), `cb_mae_all` (every day), and cos
 on the same `machine` (warnings tell you otherwise).
 The Montagne type has a single training station: its share of `cb_mae` is noisy.
 
-## 6. Networks (PyTorch)
+## 6. Shared tools you may use
+
+- **Feature table** `leafwet.data.build.build_features(bundle, FeatureOptions(...))`: raw inputs
+  plus physics, calendar, lags, smoothing, night windows and extra physics, each a switch
+  (DEC-054). The original-feature track simply does not use it.
+- **Loss and weights** `leafwet.training.objectives`: `lightgbm_objective(params)`,
+  `catboost_loss(params)`, `sample_weights(stations, groups, params)`.
+- **Hyperparameter search** `lw tune --experiment <name>` (Optuna, DEC-048): add to the
+  experiment YAML
+
+```yaml
+search:                      # dotted paths under params. only
+  params.learning_rate: {type: float, low: 0.02, high: 0.2, log: true}
+  params.num_leaves: {type: int, low: 15, high: 127, log: true}
+tune: {trials: 30, timeout_minutes: 60}
+```
+
+  It runs the same CV as `lw train`, prunes bad trials after a fold, writes
+  `runs/<name>/tuning/best.yaml` and `trials.csv` (commit them; `study.db` is ignored), then
+  trains the best configuration as a normal run. Running it again resumes the study.
+
+## 7. Networks (PyTorch)
 
 Copy `src/leafwet/models/baseline_mlp.py`: it uses `train_with_checkpoints` (early stopping on
 the validation fold, `last.pt` / `best.pt` in `work_dir`, exact resume after a crash, **best
-weights restored at the end**) and reports `best_epoch` so the final model knows how many epochs
+weights restored at the end**). Convert inputs with `leafwet.utils.device.as_float32_tensor`
+(MPS has no float64); unsupported MPS operations fall back to the CPU automatically and reports `best_epoch` so the final model knows how many epochs
 to train, and counts its parameters and FLOPs with `leafwet.training.torch_cost`. Import `torch`
 only in your model module. **macOS:** PyTorch and LightGBM cannot run in
 the same process (DEC-026): never import both in one model; ensembles combine saved predictions.
