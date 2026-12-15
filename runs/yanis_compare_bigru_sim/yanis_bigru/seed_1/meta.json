@@ -1,0 +1,44 @@
+{
+  "cost": {
+    "fit_time_s": 294.248236,
+    "flops_per_sample": 15541888.0,
+    "model_size_bytes": 6857622.0,
+    "n_parameters": 119777.0,
+    "predict_ms_per_1k_rows": 66.666829,
+    "predict_time_s": 9.318766
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_compare_bigru_sim",
+  "finished_at": "2026-12-15T18:26:51+00:00",
+  "fit_time_s": 294.248,
+  "flags": {
+    "daily_context": true,
+    "simulator": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "physical-sim-feature-test",
+    "commit": "f98f4c6bcc8f6c9131017e2fb2aeb98c35ad22bb",
+    "dirty": true
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 10.0,
+  "model": "yanis_bigru",
+  "model_config_hash": "92140858ac97",
+  "resumed": 0,
+  "run_hash": "3b0fd7e3aa9b",
+  "seed": 1,
+  "started_at": "2026-12-15T18:21:44+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

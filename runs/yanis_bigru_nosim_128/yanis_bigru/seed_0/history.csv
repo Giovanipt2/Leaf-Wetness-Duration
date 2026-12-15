@@ -1,0 +1,2 @@
+fold,n_train_days,n_train_targets,n_valid_days,valid_mae,fit_time_s,predict_time_s,predict_ms_per_1k_rows,model_size_bytes,n_parameters,flops_per_sample,best_epoch,epochs_run
+0,114249,71912,25564,2.2042849976139025,136.900777,1.158509,45.317968,26108343,428257,58955392,12,20

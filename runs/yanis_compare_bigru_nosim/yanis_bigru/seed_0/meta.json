@@ -26,7 +26,7 @@
   },
   "model": "yanis_bigru",
   "model_config_hash": "2ab034e80556",
-  "resumed": 0,
+  "resumed": 1,
   "run_hash": "f28882cc2817",
   "seed": 0,
   "started_at": "2026-12-15T18:11:44+00:00",

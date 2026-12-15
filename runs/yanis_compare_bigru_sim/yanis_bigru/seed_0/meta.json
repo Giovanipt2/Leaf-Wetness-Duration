@@ -1,8 +1,16 @@
 {
+  "cost": {
+    "fit_time_s": 282.258006,
+    "flops_per_sample": 15541888.0,
+    "model_size_bytes": 6857622.0,
+    "n_parameters": 119777.0,
+    "predict_ms_per_1k_rows": 66.891241,
+    "predict_time_s": 9.378325
+  },
   "data_config_hash": "1c7ea3d6033e",
   "experiment": "yanis_compare_bigru_sim",
-  "finished_at": null,
-  "fit_time_s": null,
+  "finished_at": "2026-12-15T18:21:44+00:00",
+  "fit_time_s": 282.258,
   "flags": {
     "daily_context": true,
     "simulator": true
@@ -24,12 +32,13 @@
     "python": "3.12.0",
     "torch": "2.15.0"
   },
+  "median_best_epoch": 10.0,
   "model": "yanis_bigru",
   "model_config_hash": "92140858ac97",
-  "resumed": 0,
+  "resumed": 1,
   "run_hash": "7816c3146e47",
   "seed": 0,
   "started_at": "2026-12-15T18:11:44+00:00",
-  "status": "running",
+  "status": "completed",
   "view": "spatial"
 }
