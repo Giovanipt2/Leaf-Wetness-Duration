@@ -15,7 +15,7 @@ import torch
 from torch import nn
 
 from leafwet.data.bundle import DataBundle
-from leafwet.data.climate import load_station_groups
+from leafwet.data.climate import TEST_CLIMATE_GROUPS, load_station_groups
 from leafwet.data.constants import (
     DAILY_TARGET,
     DATE_COLUMN,
@@ -51,6 +51,9 @@ DEFAULTS: dict[str, Any] = {
     "interpolation_max_gap_hours": 3,
     "balance_weight": 0.0,
     "router_hidden_size": 64,
+    "router_temperature": 1.0,
+    "expert_aux_loss_weight": 0.0,
+    "other_climate_loss_weight": 0.25,
 }
 """Hyperparameters; the checked-in model YAML is the experiment's source of settings."""
 
@@ -93,6 +96,43 @@ def _column_medians(values: np.ndarray, fallback: np.ndarray | None = None) -> n
         elif fallback is not None:
             medians[column] = fallback[column]
     return medians
+
+
+def _climate_station_weights(
+    station_ids: np.ndarray,
+    climate_types: np.ndarray,
+    other_climate_weight: float = 0.0,
+) -> np.ndarray:
+    """Weight rows equally by test climate, station within climate, and day within station.
+
+    Climate types outside the leaderboard's seven types share ``other_climate_weight`` total
+    mass. The returned weights are normalized to mean one for stable loss scaling.
+    """
+    station_ids = np.asarray(station_ids, dtype=str)
+    climate_types = np.asarray(climate_types, dtype=str)
+    weights = np.zeros(len(station_ids), dtype=np.float64)
+    if not len(station_ids):
+        return weights
+
+    climates = np.unique(climate_types)
+    test_climates = [climate for climate in TEST_CLIMATE_GROUPS if climate in climates]
+    other_climates = [climate for climate in climates if climate not in TEST_CLIMATE_GROUPS]
+    group_mass = 1.0 / max(len(test_climates), 1)
+    for climate in climates:
+        climate_mask = climate_types == climate
+        stations = np.unique(station_ids[climate_mask])
+        if climate in TEST_CLIMATE_GROUPS:
+            mass = group_mass
+        else:
+            mass = other_climate_weight / max(len(other_climates), 1)
+        for station in stations:
+            station_mask = climate_mask & (station_ids == station)
+            weights[station_mask] = mass / (len(stations) * station_mask.sum())
+
+    mean_weight = weights.mean()
+    if mean_weight <= 0.0:
+        return np.ones(len(station_ids), dtype=np.float64)
+    return weights / mean_weight
 
 
 def _interpolate_short_gaps(
@@ -171,10 +211,16 @@ class HourlyLSTM(nn.Module):
         dropout: float,
         use_moe: bool,
         router_hidden_size: int = 64,
+        router_temperature: float = 1.0,
+        per_hour_router: bool = False,
     ) -> None:
         """Create one recurrent model, or three experts with a weather-aware router."""
         super().__init__()
         self.use_moe = use_moe
+        self.per_hour_router = per_hour_router
+        if router_temperature <= 0:
+            raise ValueError("router_temperature must be positive")
+        self.router_temperature = router_temperature
         self.experts = nn.ModuleList(
             [
                 HourlyExpert(input_size, hidden_size, num_layers, dropout)
@@ -182,36 +228,60 @@ class HourlyLSTM(nn.Module):
             ]
         )
         if use_moe:
-            # The sequence mean/max make the gate weather-aware; coordinates/altitude provide
-            # static context. No climate ID or station ID enters the network.
-            router_size = 2 * input_size + len(STATIC_FEATURES)
+            # Per-hour routing can react to within-day weather transitions; daily routing uses
+            # sequence summaries. Coordinates/altitude provide context, never climate/station ID.
+            router_size = (
+                input_size + len(STATIC_FEATURES)
+                if per_hour_router
+                else 2 * input_size + len(STATIC_FEATURES)
+            )
             self.router = nn.Sequential(
                 nn.Linear(router_size, router_hidden_size),
                 nn.ReLU(),
                 nn.Linear(router_hidden_size, N_EXPERTS),
             )
+            # Start all experts on equal footing instead of giving one a random initial lead.
+            nn.init.zeros_(self.router[-1].weight)
+            nn.init.zeros_(self.router[-1].bias)
 
     def forward(
         self,
         x: torch.Tensor,
         static: torch.Tensor | None = None,
         return_gates: bool = False,
-    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
+        return_experts: bool = False,
+    ) -> torch.Tensor | tuple[torch.Tensor, ...]:
         """Return hourly predictions, and optionally the per-day expert weights."""
         expert_outputs = torch.stack([expert(x) for expert in self.experts], dim=-1)
         if not self.use_moe:
             prediction = expert_outputs.squeeze(-1)
             if return_gates:
-                return prediction, prediction.new_ones((len(prediction), 1))
+                gates = prediction.new_ones((len(prediction), 1))
+                if return_experts:
+                    return prediction, gates, expert_outputs
+                return prediction, gates
+            if return_experts:
+                return prediction, expert_outputs
             return prediction
 
         if static is None:
             static = x.new_zeros((len(x), len(STATIC_FEATURES)))
-        sequence_summary = torch.cat([x.mean(dim=1), x.amax(dim=1)], dim=-1)
-        router_input = torch.cat([sequence_summary, static], dim=-1)
-        gates = torch.softmax(self.router(router_input), dim=-1)
-        prediction = (expert_outputs * gates[:, None, :]).sum(dim=-1)
-        return (prediction, gates) if return_gates else prediction
+        if self.per_hour_router:
+            router_input = torch.cat([x, static[:, None, :].expand(-1, x.shape[1], -1)], dim=-1)
+            logits = self.router(router_input)
+        else:
+            sequence_summary = torch.cat([x.mean(dim=1), x.amax(dim=1)], dim=-1)
+            router_input = torch.cat([sequence_summary, static], dim=-1)
+            logits = self.router(router_input)[:, None, :]
+        gates = torch.softmax(logits / self.router_temperature, dim=-1)
+        prediction = (expert_outputs * gates).sum(dim=-1)
+        if return_gates and return_experts:
+            return prediction, gates, expert_outputs
+        if return_gates:
+            return prediction, gates
+        if return_experts:
+            return prediction, expert_outputs
+        return prediction
 
 
 @register("dhruv_lstm")
@@ -380,7 +450,17 @@ class LSTMModel(BaseModel):
         y_daily_raw = y_daily_raw[known_daily]
         present = present[known_daily]
         train_climates = train_climates[known_daily]
+        station_ids = station_ids[known_daily]
         static_train_raw = static_train_raw[known_daily]
+        balanced_objective = bool(self.flags.get("climate_balanced_objective", False))
+        if balanced_objective:
+            train_weights_np = _climate_station_weights(
+                station_ids,
+                train_climates,
+                other_climate_weight=float(self._param("other_climate_loss_weight")),
+            )
+        else:
+            train_weights_np = np.ones(len(station_ids), dtype=np.float64)
 
         observed_values = x_train_raw[present]
         self.global_medians_ = _column_medians(observed_values)
@@ -409,6 +489,7 @@ class LSTMModel(BaseModel):
         self.static_means_ = station_filled.mean(axis=0)
         self.static_stds_ = np.maximum(station_filled.std(axis=0), MIN_STD)
         static_train = self._encode_static(static_train_raw)
+        train_weights = torch.as_tensor(train_weights_np, dtype=torch.float32, device=self.device_)
         y_hour = torch.from_numpy(y_hour_raw).to(self.device_)
         y_mask = torch.isfinite(y_hour)
         y_daily = torch.from_numpy(y_daily_raw).to(self.device_)
@@ -432,6 +513,16 @@ class LSTMModel(BaseModel):
             x_valid = self._encode(x_valid_raw[valid_known], valid_climates[valid_known])
             static_valid = self._encode_static(static_valid_raw[valid_known])
             y_valid = torch.from_numpy(y_valid_raw[valid_known]).to(self.device_)
+            if balanced_objective:
+                valid_weights_np = _climate_station_weights(
+                    valid_station_ids[valid_known],
+                    valid_climates[valid_known],
+                )
+            else:
+                valid_weights_np = np.ones(int(valid_known.sum()), dtype=np.float64)
+            valid_weights = torch.as_tensor(
+                valid_weights_np, dtype=torch.float32, device=self.device_
+            )
 
         self.use_moe_ = bool(self.flags.get("use_moe", False))
         self.net_ = HourlyLSTM(
@@ -441,6 +532,8 @@ class LSTMModel(BaseModel):
             dropout=float(self._param("dropout")),
             use_moe=self.use_moe_,
             router_hidden_size=int(self._param("router_hidden_size")),
+            router_temperature=float(self._param("router_temperature")),
+            per_hour_router=bool(self.flags.get("per_hour_router", False)),
         ).to(self.device_)
         optimizer = torch.optim.Adam(
             self.net_.parameters(),
@@ -451,29 +544,62 @@ class LSTMModel(BaseModel):
         daily_weight = float(self._param("daily_loss_weight"))
         hourly_weight = float(self._param("hourly_loss_weight"))
         balance_weight = float(self._param("balance_weight"))
+        expert_aux_weight = float(self._param("expert_aux_loss_weight"))
         last_loss = {"value": float("inf")}
+
+        def weighted_l1(
+            prediction: torch.Tensor,
+            target: torch.Tensor,
+            weights: torch.Tensor,
+            mask: torch.Tensor | None = None,
+        ) -> torch.Tensor:
+            absolute_error = (prediction - target).abs()
+            expanded_weights = weights
+            while expanded_weights.ndim < absolute_error.ndim:
+                expanded_weights = expanded_weights.unsqueeze(-1)
+            if mask is not None:
+                absolute_error = absolute_error[mask]
+                expanded_weights = expanded_weights.expand_as(prediction)[mask]
+            else:
+                expanded_weights = expanded_weights.expand_as(absolute_error)
+            return (absolute_error * expanded_weights).sum() / expanded_weights.sum().clamp_min(
+                MIN_STD
+            )
 
         def loss_for(indices: torch.Tensor) -> torch.Tensor:
             if self.use_moe_:
-                sequence_predictions, gates = self.net_(
-                    x_train[indices], static_train[indices], return_gates=True
+                sequence_predictions, gates, expert_outputs = self.net_(
+                    x_train[indices],
+                    static_train[indices],
+                    return_gates=True,
+                    return_experts=True,
                 )
             else:
                 sequence_predictions = self.net_(x_train[indices], static_train[indices])
                 gates = None
+                expert_outputs = None
             predictions = sequence_predictions[:, HISTORY_HOURS:]
             masks = y_mask[indices, HISTORY_HOURS:]
             targets = y_hour[indices, HISTORY_HOURS:]
+            sample_weights = train_weights[indices]
             if masks.any():
-                hourly_loss = torch.nn.functional.l1_loss(predictions[masks], targets[masks])
+                hourly_loss = weighted_l1(predictions, targets, sample_weights, masks)
             else:
                 hourly_loss = predictions.sum() * 0.0
             daily_prediction = predictions.sum(dim=1).clamp(0.0, 24.0)
-            daily_loss = torch.nn.functional.l1_loss(daily_prediction, y_daily[indices])
+            daily_loss = weighted_l1(daily_prediction, y_daily[indices], sample_weights)
             loss = daily_weight * daily_loss + hourly_weight * hourly_loss
+            if expert_outputs is not None and expert_aux_weight > 0.0:
+                expert_daily = expert_outputs[:, HISTORY_HOURS:, :].sum(dim=1).clamp(0.0, 24.0)
+                expert_targets = y_daily[indices, None].expand_as(expert_daily)
+                aux_weights = sample_weights[:, None].expand_as(expert_daily)
+                auxiliary_loss = (
+                    (expert_daily - expert_targets).abs() * aux_weights
+                ).sum() / (aux_weights.sum().clamp_min(MIN_STD))
+                loss = loss + expert_aux_weight * auxiliary_loss
             if gates is not None and balance_weight > 0.0:
-                average_gates = gates.mean(dim=0)
-                balance = (average_gates - (1.0 / N_EXPERTS)).square().sum()
+                average_gates = gates.reshape(-1, N_EXPERTS).mean(dim=0)
+                balance = N_EXPERTS * average_gates.square().sum() - 1.0
                 loss = loss + balance_weight * balance
             return loss
 
@@ -497,7 +623,7 @@ class LSTMModel(BaseModel):
             with torch.no_grad():
                 prediction = self.net_(x_valid, static_valid)[:, HISTORY_HOURS:].sum(dim=1)
                 prediction = prediction.clamp(0.0, 24.0)
-                return torch.nn.functional.l1_loss(prediction, y_valid).item()
+                return weighted_l1(prediction, y_valid, valid_weights).item()
 
         patience = (
             int(self._param("patience"))
@@ -522,6 +648,8 @@ class LSTMModel(BaseModel):
             gate_x = x_valid if valid is not None else x_train
             gate_static = static_valid if valid is not None else static_train
             gate_sums = torch.zeros(N_EXPERTS, device=self.device_)
+            gate_top_sums = torch.zeros(N_EXPERTS, device=self.device_)
+            gate_entropy_sum = 0.0
             gate_count = 0
             self.net_.eval()
             with torch.no_grad():
@@ -531,9 +659,23 @@ class LSTMModel(BaseModel):
                         gate_static[start : start + batch_size],
                         return_gates=True,
                     )
-                    gate_sums += gates.sum(dim=0)
+                    flat_gates = gates.reshape(-1, N_EXPERTS)
+                    steps_per_day = gates.shape[1]
+                    gate_sums += flat_gates.mean(dim=0) * len(gates)
+                    top_counts = torch.bincount(
+                        flat_gates.argmax(dim=1), minlength=N_EXPERTS
+                    ).to(gates.dtype)
+                    gate_top_sums += top_counts / steps_per_day
+                    entropy = -(
+                        gates.clamp_min(MIN_STD) * gates.clamp_min(MIN_STD).log()
+                    ).sum(dim=-1)
+                    gate_entropy_sum += float(entropy.mean(dim=1).sum().item())
                     gate_count += len(gates)
             self.mean_gate_usage_ = (gate_sums / max(gate_count, 1)).cpu().tolist()
+            self.top_gate_usage_ = (gate_top_sums / max(gate_count, 1)).cpu().tolist()
+            self.normalized_gate_entropy_ = gate_entropy_sum / max(gate_count, 1) / np.log(
+                N_EXPERTS
+            )
         return self
 
     def predict(self, bundle: DataBundle) -> np.ndarray:
@@ -556,6 +698,15 @@ class LSTMModel(BaseModel):
                     f"mean_gate_{self.gate_subset_}_expert_{expert + 1}": weight
                     for expert, weight in enumerate(self.mean_gate_usage_)
                 }
+            )
+            info.update(
+                {
+                    f"top_gate_{self.gate_subset_}_expert_{expert + 1}": weight
+                    for expert, weight in enumerate(self.top_gate_usage_)
+                }
+            )
+            info[f"normalized_gate_entropy_{self.gate_subset_}"] = (
+                self.normalized_gate_entropy_
             )
         return info
 

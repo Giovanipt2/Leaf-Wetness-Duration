@@ -1,0 +1,13 @@
+name: dhruv_moe_lstm_36h_st_v3_single
+model: dhruv_lstm
+seeds: [0]
+view: spatiotemporal
+overrides:
+  params:
+    device: auto
+    balance_weight: 0.25
+    router_temperature: 1.5
+    expert_aux_loss_weight: 0.1
+  flags:
+    use_moe: false
+    climate_balanced_objective: true
