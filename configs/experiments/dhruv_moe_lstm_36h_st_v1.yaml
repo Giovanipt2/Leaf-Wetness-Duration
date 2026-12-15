@@ -1,0 +1,4 @@
+name: dhruv_moe_lstm_36h_st_v1
+model: dhruv_lstm
+seeds: [0]
+view: spatiotemporal

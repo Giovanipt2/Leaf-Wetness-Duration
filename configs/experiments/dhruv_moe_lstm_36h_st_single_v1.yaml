@@ -1,0 +1,7 @@
+name: dhruv_moe_lstm_36h_st_single_v1
+model: dhruv_lstm
+seeds: [0]
+view: spatiotemporal
+overrides:
+  flags:
+    use_moe: false

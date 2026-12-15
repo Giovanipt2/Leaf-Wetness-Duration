@@ -1,0 +1,19 @@
+name: dhruv_lstm
+params:
+  hidden_size: 64
+  num_layers: 2
+  dropout: 0.2
+  learning_rate: 0.001
+  weight_decay: 0.0
+  daily_loss_weight: 1.0
+  hourly_loss_weight: 0.1
+  batch_size: 128
+  max_epochs: 50
+  patience: 6
+  device: cpu
+  interpolation_max_gap_hours: 3
+  router_hidden_size: 64
+  balance_weight: 0.0
+flags:
+  engineered_context: true
+  use_moe: true
