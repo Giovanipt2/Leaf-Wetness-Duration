@@ -1,5 +1,5 @@
 # Shared data settings, loaded into leafwet.config.DataConfig (unknown keys are rejected).
-# Values decided by the EDA (cleaning rules, feature options) are added here with their D-xxx id.
+# Changing any value changes the data-config hash: older runs are then flagged as not comparable.
 
 # Folder of the competition files, relative to the repository root (filled by `lw download-data`).
 raw_dir: data/raw
@@ -9,3 +9,20 @@ n_folds: 5
 fold_seed: 0
 # Spatio-temporal view: validate on unseen stations in these years only (closest to 2024 / 2026).
 holdout_years: [2023, 2025]
+
+# --- D-clean-inputs (DEC-034): same rules in fit and predict -------------------------------------
+# Rounding overshoots, clipped to [low, high]. Hourly u8 + u9 is also capped at 1 (u8 = 80-90 %).
+daily_clip: {dh: [0, 24], u4: [0, 24], u8: [0, 24], u9: [0, 24]}
+hourly_clip: {h: [0, 1], u8: [0, 1], u9: [0, 1]}
+# Impossible values (above these limits) become NaN.
+daily_max: {par: 2500, etpp: 15, v: 15, rg: 3600}      # J/cm², mm, m/s, J/cm²
+hourly_max: {h: 1, rr: 100, rg: 400, vt: 200}          # fraction, mm, J/cm², km
+# A station-day with impossible values in at least this many variables is corrupted: all its
+# inputs become NaN and the day is flagged (removed from training and from the clean metrics).
+corrupt_min_variables: 2
+
+# --- D-clean-sensor (DEC-037): flags of sensor-failure days (training and evaluation only) -------
+constant_run_days: 7       # identical consecutive non-zero dh (stuck wet sensor)
+zero_run_days: 30          # consecutive dh = 0 (dead sensor; winter runs, not dry summers)
+rainy_day_min_rr: 5.0      # dh = 0 with at least this civil-day rain (sum of hourly rr, mm)
+sum_mismatch_hours: 2.0    # |sum of hourly h - dh| on a complete hourly day

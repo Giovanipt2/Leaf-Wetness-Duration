@@ -1,22 +1,22 @@
 {
   "cost": {
-    "fit_time_s": 8.133627,
+    "fit_time_s": 7.423505,
     "flops_per_sample": 9536.0,
     "model_size_bytes": 28615.0,
     "n_parameters": 4865.0,
-    "predict_ms_per_1k_rows": 0.453031,
-    "predict_time_s": 0.063179
+    "predict_ms_per_1k_rows": 0.688719,
+    "predict_time_s": 0.129068
   },
-  "data_config_hash": "ca5cf616a775",
+  "data_config_hash": "1c7ea3d6033e",
   "experiment": "baseline_mlp",
-  "finished_at": "2026-12-14T20:48:35+00:00",
-  "fit_time_s": 8.134,
+  "finished_at": "2026-12-15T15:06:38+00:00",
+  "fit_time_s": 7.424,
   "flags": {},
   "folds_fingerprint": "d9b3bb0a57e4",
   "git": {
-    "branch": "step-1.10-cost-contract",
-    "commit": "2417c42f38f43e263ce26a18bc2c575b2eb11af5",
-    "dirty": false
+    "branch": "step-3.0-model-infrastructure",
+    "commit": "75577194aa4da233e199ff70516bb51f870e6381",
+    "dirty": true
   },
   "machine": {
     "cpu_count": 18,
@@ -28,13 +28,13 @@
     "python": "3.12.13",
     "torch": "2.15.0"
   },
-  "median_best_epoch": 14.0,
+  "median_best_epoch": 27.0,
   "model": "baseline_mlp",
-  "model_config_hash": "97400f94efd7",
+  "model_config_hash": "947cfee2c5a3",
   "resumed": 0,
-  "run_hash": "ece8c3ed54cb",
+  "run_hash": "2976e2cd2ea2",
   "seed": 0,
-  "started_at": "2026-12-14T20:48:25+00:00",
+  "started_at": "2026-12-15T15:06:29+00:00",
   "status": "completed",
   "view": "spatial"
 }

@@ -52,6 +52,12 @@ DAILY_TARGET = "dh"
 HOURLY_TARGET = "h"
 """Hourly leaf wetness (fraction of the hour)."""
 
+FLAGGED_COLUMN = "flagged"
+"""OOF column: True for a sensor-failure or corrupted day (excluded from the clean metrics)."""
+
+MAIN_METRIC_MIN_YEAR = 2019
+"""First year of the main ranking subset: clean days of years ≥ 2019 (DEC-040)."""
+
 TRAIN_YEARS = frozenset({2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2025})
 """Years whose data may be used for training, tuning and statistics."""
 

@@ -1,22 +1,22 @@
 {
   "cost": {
-    "fit_time_s": 0.004436,
+    "fit_time_s": 0.003342,
     "flops_per_sample": 0.0,
     "model_size_bytes": 118.0,
     "n_parameters": 1.0,
-    "predict_ms_per_1k_rows": 0.000204,
-    "predict_time_s": 2.9e-05
+    "predict_ms_per_1k_rows": 0.189469,
+    "predict_time_s": 0.026524
   },
-  "data_config_hash": "ca5cf616a775",
+  "data_config_hash": "1c7ea3d6033e",
   "experiment": "baseline_median",
-  "finished_at": "2026-12-14T20:47:08+00:00",
-  "fit_time_s": 0.004,
+  "finished_at": "2026-12-15T15:05:18+00:00",
+  "fit_time_s": 0.003,
   "flags": {},
   "folds_fingerprint": "d9b3bb0a57e4",
   "git": {
-    "branch": "step-1.10-cost-contract",
-    "commit": "2417c42f38f43e263ce26a18bc2c575b2eb11af5",
-    "dirty": false
+    "branch": "step-3.0-model-infrastructure",
+    "commit": "75577194aa4da233e199ff70516bb51f870e6381",
+    "dirty": true
   },
   "machine": {
     "cpu_count": 18,
@@ -29,11 +29,11 @@
     "torch": "2.15.0"
   },
   "model": "baseline_median",
-  "model_config_hash": "cfee859a1477",
+  "model_config_hash": "330336984036",
   "resumed": 0,
-  "run_hash": "b084ea719253",
+  "run_hash": "10dd1226e103",
   "seed": 0,
-  "started_at": "2026-12-14T20:47:06+00:00",
+  "started_at": "2026-12-15T15:05:16+00:00",
   "status": "completed",
   "view": "spatial"
 }

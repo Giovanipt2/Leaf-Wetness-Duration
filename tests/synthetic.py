@@ -66,11 +66,13 @@ def write_station_folder(
     ).to_csv(folder / STATIONS_FILE, index=False)
     day_strings = [day.strftime("%Y-%m-%d") for day in dates]
     for station in stations:
+        n_hours = len(dates) * HOURS_PER_DAY
+        wetness = rng.uniform(0, 1, n_hours).round(2)
         pd.DataFrame(
             {
                 STATION_COLUMN: station,
                 RAW_DATE_COLUMN: day_strings,
-                "dh": rng.uniform(0, 24, len(dates)).round(1),
+                "dh": wetness.reshape(len(dates), HOURS_PER_DAY).sum(axis=1).round(2),
                 "tm": rng.normal(12, 6, len(dates)).round(1),
                 "tn": rng.normal(7, 5, len(dates)).round(1),
                 "i1n": rng.normal(5, 5, len(dates)).round(1),
@@ -80,13 +82,12 @@ def write_station_folder(
                 "rr": rng.exponential(2, len(dates)).round(1),
             }
         ).to_csv(folder / DAILY_SUBDIR / f"{station}.csv", index=False)
-        n_hours = len(dates) * HOURS_PER_DAY
         pd.DataFrame(
             {
                 STATION_COLUMN: station,
                 RAW_DATE_COLUMN: np.repeat(day_strings, HOURS_PER_DAY),
                 "heure": np.tile(np.arange(1, HOURS_PER_DAY + 1), len(dates)),
-                "h": rng.uniform(0, 1, n_hours).round(2),
+                "h": wetness,
                 "t": rng.normal(12, 6, n_hours).round(1),
                 "u": rng.uniform(30, 100, n_hours).round(0),
                 "rr": np.where(rng.uniform(size=n_hours) < 0.1, 0.4, 0.0),

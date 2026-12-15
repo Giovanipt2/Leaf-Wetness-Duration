@@ -1,3 +1,6 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
 flags: {}
 name: baseline_median
 params: {}

@@ -13,6 +13,7 @@ def fake_run(
     cb_mae: float,
     folds: str = "f1",
     host: str = "laptop",
+    with_main: bool = True,
 ) -> None:
     """Write the meta and metrics of a completed run.
 
@@ -20,9 +21,10 @@ def fake_run(
         root: Runs root.
         experiment: Experiment name.
         seed: Seed.
-        cb_mae: Climate-balanced MAE.
+        cb_mae: Climate-balanced MAE (main subset; all days = main + 0.3).
         folds: Folds fingerprint.
         host: Machine name.
+        with_main: Write the main-subset metrics (False mimics a run older than DEC-052).
     """
     folder = root / experiment / "toy" / f"seed_{seed}"
     meta = {
@@ -39,7 +41,14 @@ def fake_run(
         "cost": {"fit_time_s": 1.0, "predict_ms_per_1k_rows": 2.0, "n_parameters": 100},
     }
     atomic_write_json(folder / "meta.json", meta)
-    metrics = {"climate_balanced_mae": cb_mae, "mae": cb_mae, "bias": 0.0, "outside_mae": None}
+    metrics = {
+        "climate_balanced_mae": cb_mae + 0.3,
+        "mae": cb_mae,
+        "bias": 0.0,
+        "outside_mae": None,
+    }
+    if with_main:
+        metrics |= {"cb_mae_main": cb_mae, "cb_mae_clean": cb_mae + 0.1, "bias_main": -0.1}
     atomic_write_json(folder / "eval" / "metrics.json", metrics)
 
 
@@ -50,7 +59,18 @@ def test_leaderboard_averages_seeds_and_ranks(tmp_path: Path) -> None:
     fake_run(tmp_path, "abdel_b", 0, 2.9)
     table = leaderboard(collect_runs(tmp_path))
     assert list(table["experiment"]) == ["abdel_b", "giovani_a"]
-    assert table.loc[1, "n_seeds"] == 2 and abs(table.loc[1, "cb_mae"] - 3.1) < 1e-9
+    assert table.loc[1, "n_seeds"] == 2 and abs(table.loc[1, "cb_mae_main"] - 3.1) < 1e-9
+    assert abs(table.loc[1, "cb_mae_all"] - 3.4) < 1e-9
+
+
+def test_runs_without_main_metric_come_last_with_a_warning(tmp_path: Path) -> None:
+    """A run older than the common contract is ranked last and flagged."""
+    fake_run(tmp_path, "old", 0, 1.0, with_main=False)
+    fake_run(tmp_path, "new", 0, 3.0)
+    runs = collect_runs(tmp_path)
+    assert list(leaderboard(runs)["experiment"]) == ["new", "old"]
+    warnings = version_warnings(runs)
+    assert len(warnings) == 1 and "no main metric" in warnings[0]
 
 
 def test_prefix_filter(tmp_path: Path) -> None:

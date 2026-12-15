@@ -7,6 +7,7 @@ import pytest
 from leafwet.config import (
     ConfigError,
     DataConfig,
+    DataOptions,
     ExperimentConfig,
     ModelConfig,
     config_hash,
@@ -171,3 +172,57 @@ def test_non_mapping_yaml_is_rejected(tmp_path: Path) -> None:
     path.write_text("- a\n- b\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="mapping"):
         read_yaml(path)
+
+
+def test_model_data_section_defaults_and_partial_overrides(tmp_path: Path) -> None:
+    """The ``data`` section defaults to the common contract and accepts partial overrides."""
+    (tmp_path / "bare.yaml").write_text("name: bare\n", encoding="utf-8")
+    config = load_model_config("bare", models_dir=tmp_path)
+    assert config.data == DataOptions(regime="drop_pre", drop_flagged=True)
+    (tmp_path / "partial.yaml").write_text(
+        "name: partial\ndata:\n  regime: indicator\n", encoding="utf-8"
+    )
+    overridden = load_model_config(
+        "partial", overrides={"data": {"drop_flagged": False}}, models_dir=tmp_path
+    )
+    assert overridden.data == DataOptions(regime="indicator", drop_flagged=False)
+    omitted = load_model_config(
+        "bare", overrides={"data": {"regime": "drop_2018"}}, models_dir=tmp_path
+    )
+    assert omitted.data.regime == "drop_2018" and omitted.data.drop_flagged
+
+
+def test_model_data_section_is_strict(tmp_path: Path) -> None:
+    """Unknown keys and wrong types inside ``data`` are refused."""
+    (tmp_path / "typo.yaml").write_text("name: typo\ndata:\n  regim: x\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="regim"):
+        load_model_config("typo", models_dir=tmp_path)
+    with pytest.raises(ConfigError, match="drop_flagged"):
+        from_dict(ModelConfig, {"name": "m", "data": {"drop_flagged": "yes"}})
+
+
+def test_data_options_change_the_model_hash(models_dir: Path) -> None:
+    """Two regimes give two run identities."""
+    base = load_model_config("toy", models_dir=models_dir)
+    other = load_model_config(
+        "toy", overrides={"data": {"regime": "indicator"}}, models_dir=models_dir
+    )
+    assert config_hash(base) != config_hash(other)
+
+
+def test_committed_data_rules_equal_the_defaults_and_the_eda() -> None:
+    """data.yaml, the DataConfig defaults and the EDA constants describe the same rules."""
+    from leafwet import eda
+
+    config = load_data_config()
+    assert config == DataConfig()
+    assert (config.constant_run_days, config.zero_run_days) == (
+        eda.CONSTANT_RUN_DAYS,
+        eda.ZERO_RUN_DAYS,
+    )
+    assert config.rainy_day_min_rr == eda.RAINY_DAY_MIN_RR
+    assert config.sum_mismatch_hours == eda.SUM_MISMATCH_HOURS
+    for column, high in {**config.daily_max}.items():
+        assert eda.DAILY_RANGES[column][1] == high
+    for column, high in {**config.hourly_max}.items():
+        assert eda.HOURLY_RANGES[column][1] == high

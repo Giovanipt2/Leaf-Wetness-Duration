@@ -1,7 +1,8 @@
 # Team guide
 
 How to build and compare your models on the common base. Rules and design: `PROJECT_DEFINITION.md`;
-every decision and its reason: `DECISIONS.md` (`DEC-xxx`).
+every decision and its reason: `DECISIONS.md` (`DEC-xxx`); what each variable means (units, clock,
+time windows): `DATA_DICTIONARY.md`; what the EDA found: `EDA_FINDINGS.md`.
 
 ## 1. Setup (once)
 
@@ -24,7 +25,8 @@ On the T4 container use `device: auto` for networks; `nvidia-smi` must show a dr
 2. No external leaf-wetness data. Anything learned (scaling, imputation, thresholds) is learned in
    `fit` from the training bundle only.
 3. Validate only on the common folds (`configs/folds.yaml`, via `lw train`, `iter_folds` or
-   `split_bundle`). Never build your own split. Primary metric: climate-balanced MAE (`cb_mae`).
+   `split_bundle`). Never build your own split. Ranking metric: `cb_mae_main`, the
+   climate-balanced MAE on clean days of years ≥ 2019 (DEC-040, DEC-052).
 4. Never edit generated files: `configs/folds.yaml`, `configs/stations_climate.yaml`,
    `configs/data_manifest.json`, completed `runs/`.
 5. Git: one branch per idea `exp-<member>-<slug>`; stage files **by name** (never `git add -A`);
@@ -98,6 +100,20 @@ What you receive: `bundle.daily` (one row per station-day, target `dh`), `bundle
 per day, `heure` 1–24 = previous hour, target `h`), `bundle.stations` (lat, lon, altitude). Lags:
 use `leafwet.data.calendar.lag_by_date` (never `shift`: years have gaps, DEC-012).
 
+**The common data contract (DEC-052) is applied for you by `lw train`**, to every model:
+
+- inputs are already cleaned (impossible values → NaN, rounding overshoots clipped; DEC-034);
+- in `fit(train, valid)`, the targets (`dh` and the hourly `h`) of sensor-failure days and of
+  the days excluded by the regime option are **NaN** — the days themselves stay, so lags and
+  hourly windows are intact. Always train on `dh.notna()` rows only (as in the example);
+- `valid` (early stopping only) has targets only on the main subset (clean days ≥ 2019);
+- `predict(bundle)` receives no target at all;
+- the regime option is the `data` section of your model YAML (default `drop_pre`: targets before
+  2018-07-01 hidden; `indicator` adds a `post_2018` input column; see DEC-040);
+- `predict` must never return NaN: if your model can, fill the gaps with
+  `leafwet.models.fallback.MonthClimateMedian` (median per month × climate type, learned in
+  `fit`).
+
 **3. Configs:**
 
 ```yaml
@@ -105,6 +121,7 @@ use `leafwet.data.calendar.lag_by_date` (never `shift`: years have gaps, DEC-012
 name: abdel_ridge
 params: {alpha: 1.0}
 flags: {}            # one boolean per candidate contribution, e.g. {physics_features: true}
+data: {regime: drop_pre, drop_flagged: true}   # optional: these are the defaults (DEC-052)
 ```
 ```yaml
 # configs/experiments/abdel_ridge_v1.yaml
@@ -137,8 +154,10 @@ resumes where it stopped when you run the same command again.
 
 `runs/<experiment>/<model>/seed_<k>/`: `meta.json` (hashes, fit time, `median_best_*`),
 `history.csv` (one row per fold), `eval/metrics.json` + `per_station.csv`, `per_climate.csv`,
-`per_month.csv`. `lw aggregate` columns: `cb_mae` (primary, mean of the 7 test climate types),
-`mae`, `bias` (pred − true), `outside_mae` (overseas + Corsica, information only), and cost:
+`per_month.csv` (tables on the main subset). `lw aggregate` columns: `cb_mae_main` (ranking
+metric: mean of the 7 test climate types on clean days ≥ 2019) and its `cb_mae_main_std` over
+seeds, `mae_main`, `bias_main` (pred − true), `outside_mae_main` (overseas + Corsica, information
+only), `cb_mae_clean` (clean days, all years), `cb_mae_all` (every day), and cost:
 `fit_time_s`, `predict_ms_per_1k_rows`, `n_parameters`, `flops_per_sample`, `model_size_bytes`
 (DEC-029). Compare only rows with the same `folds_fingerprint` and `data_config_hash`; times only
 on the same `machine` (warnings tell you otherwise).

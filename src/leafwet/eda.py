@@ -37,6 +37,9 @@ from leafwet.data.constants import (
 )
 from leafwet.data.engineered import dew_point
 from leafwet.data.features import daily_features
+from leafwet.data.sensor import SensorRules, constant_runs, hourly_vs_daily
+from leafwet.data.sensor import civil_day_rain as civil_day_rain  # re-exported for the notebook
+from leafwet.data.sensor import sensor_flags as production_sensor_flags
 from leafwet.data.splits import Folds
 from leafwet.evaluation.metrics import PRED_COLUMN, TRUE_COLUMN, summarise
 from leafwet.utils.paths import resolve_repo_path
@@ -505,25 +508,6 @@ def target_summary(daily: pd.DataFrame, by: pd.Series | None = None) -> pd.DataF
     )
 
 
-def hourly_vs_daily(bundle: DataBundle) -> pd.DataFrame:
-    """Compare ``dh`` with the sum of the hourly wetness ``h`` of the same day.
-
-    Args:
-        bundle: Training bundle.
-
-    Returns:
-        One row per station-day: ``dh``, ``h_sum``, ``h_hours`` (known hours), ``h_max``,
-        ``diff`` = ``h_sum − dh``.
-    """
-    keys = [STATION_COLUMN, DATE_COLUMN]
-    hourly = bundle.hourly.groupby(keys)[HOURLY_TARGET].agg(
-        h_sum="sum", h_hours="count", h_max="max"
-    )
-    merged = bundle.daily[[*keys, DAILY_TARGET]].merge(hourly.reset_index(), on=keys, how="left")
-    merged["diff"] = merged["h_sum"] - merged[DAILY_TARGET]
-    return merged
-
-
 def day_alignment(
     bundle: DataBundle,
     hourly_column: str,
@@ -683,73 +667,32 @@ def no_rain_code(daily: pd.DataFrame) -> pd.Series:
     )
 
 
-def civil_day_rain(hourly: pd.DataFrame) -> pd.Series:
-    """Rain of the civil day: sum of the hourly ``rr`` of each station-day.
-
-    Args:
-        hourly: Hourly frame.
-
-    Returns:
-        Rain (mm) indexed by station and date; NaN when no hourly value is known.
-    """
-    return hourly.groupby([STATION_COLUMN, DATE_COLUMN])["rr"].sum(min_count=1)
-
-
-def _constant_runs(series: pd.Series, min_days: int) -> pd.Series:
-    """Flag days inside runs of at least ``min_days`` identical consecutive values.
-
-    Args:
-        series: Values of one station ordered by date.
-        min_days: Minimum run length.
-
-    Returns:
-        Boolean series aligned with ``series``.
-    """
-    change = series.ne(series.shift())
-    run_id = change.cumsum()
-    lengths = series.groupby(run_id).transform("size")
-    return (lengths >= min_days) & series.notna()
-
-
 def sensor_flags(bundle: DataBundle) -> pd.DataFrame:
-    """Sensor-failure days (D-clean-sensor).
+    """Sensor-failure flags of the EDA (D-clean-sensor), from :mod:`leafwet.data.sensor`.
 
-    Flags: ``constant_run`` (≥ 7 identical consecutive non-zero ``dh``), ``long_zero_run``
-    (≥ 30 consecutive days at 0 h), ``wet_dry_day`` (``dh`` ≥ 12 h on a day without rain whose
-    minimum humidity is below 40 %), ``dry_rainy_day`` (``dh`` = 0 with ≥ 5 mm of civil-day
-    hourly rain), ``sum_mismatch`` (|Σh − dh| > 2 h on a complete hourly day) and
-    ``h_out_of_range`` (an hourly ``h`` outside [0, 1]). ``any_flag`` combines
-    :data:`USED_FLAGS`; ``wet_dry_day`` is shown but not used.
+    The production flags (thresholds of this module, equal to ``configs/data.yaml``) plus
+    ``wet_dry_day`` (``dh`` ≥ 12 h on a day without rain whose minimum humidity is below 40 %),
+    shown for comparison but not part of ``any_flag`` (:data:`USED_FLAGS`).
 
     Args:
         bundle: Training bundle.
 
     Returns:
-        One row per station-day with the flags and ``any_flag``.
+        One row per station-day, sorted by station and date, with the flags and ``any_flag``.
     """
-    daily = bundle.daily.sort_values([STATION_COLUMN, DATE_COLUMN])
-    target = daily[DAILY_TARGET]
-    flags = daily[[STATION_COLUMN, DATE_COLUMN, DAILY_TARGET]].copy()
-    by_station = target.groupby(daily[STATION_COLUMN])
-    flags["constant_run"] = by_station.transform(lambda s: _constant_runs(s, CONSTANT_RUN_DAYS)) & (
-        target != 0
+    rules = SensorRules(
+        constant_run_days=CONSTANT_RUN_DAYS,
+        zero_run_days=ZERO_RUN_DAYS,
+        rainy_day_min_rr=RAINY_DAY_MIN_RR,
+        sum_mismatch_hours=SUM_MISMATCH_HOURS,
     )
-    flags["long_zero_run"] = by_station.transform(lambda s: _constant_runs(s, ZERO_RUN_DAYS)) & (
-        target == 0
-    )
+    flags = production_sensor_flags(bundle, rules)
+    daily = bundle.daily.sort_values([STATION_COLUMN, DATE_COLUMN]).reset_index(drop=True)
     flags["wet_dry_day"] = (
-        (target >= DRY_DAY_MIN_DH) & (daily["rr"] == 0) & (daily["un"] < DRY_DAY_MAX_UN)
-    )
-    index = pd.MultiIndex.from_frame(flags[[STATION_COLUMN, DATE_COLUMN]])
-    rain = civil_day_rain(bundle.hourly).reindex(index).to_numpy()
-    flags["dry_rainy_day"] = (target == 0).to_numpy() & (rain >= RAINY_DAY_MIN_RR)
-    consistency = hourly_vs_daily(bundle).set_index([STATION_COLUMN, DATE_COLUMN])
-    consistency = consistency.reindex(index)
-    complete = consistency["h_hours"].to_numpy() == FULL_DAY_HOURS
-    flags["sum_mismatch"] = complete & (consistency["diff"].abs().to_numpy() > SUM_MISMATCH_HOURS)
-    flags["h_out_of_range"] = (consistency["h_max"].to_numpy() > 1) | (
-        consistency["h_max"].to_numpy() < 0
-    )
+        (daily[DAILY_TARGET] >= DRY_DAY_MIN_DH)
+        & (daily["rr"] == 0)
+        & (daily["un"] < DRY_DAY_MAX_UN)
+    ).to_numpy()
     flags["any_flag"] = flags[list(USED_FLAGS)].any(axis=1)
     return flags
 
@@ -773,7 +716,7 @@ def zero_run_sensitivity(
     by_station = target.groupby(daily[STATION_COLUMN])
     rows = {}
     for length in lengths:
-        in_run = by_station.transform(lambda s, n=length: _constant_runs(s, n)) & zero
+        in_run = by_station.transform(lambda s, n=length: constant_runs(s, n)) & zero
         rows[length] = {
             "pct_days": 100 * in_run.mean(),
             "u9_mean_in_runs": daily.loc[in_run, "u9"].mean(),

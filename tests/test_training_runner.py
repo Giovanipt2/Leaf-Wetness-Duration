@@ -6,11 +6,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from leafwet.config import ExperimentConfig, ModelConfig
+from leafwet.config import DataConfig, DataOptions, ExperimentConfig, ModelConfig
 from leafwet.data.bundle import DataBundle
 from leafwet.data.constants import TRAIN_SUBDIR
 from leafwet.data.loaders import load_train_bundle
 from leafwet.data.splits import Folds, build_folds
+from leafwet.models.base import BaseModel
 from leafwet.models.registry import get_model_class
 from leafwet.registry.run import RunAction, RunPaths, read_meta
 from leafwet.training.runner import train_experiment
@@ -81,7 +82,7 @@ def run(
     return train_experiment(
         ExperimentConfig(name="exp", model=model, seeds=(0,), view=view),
         ModelConfig(name=model, params=params or {}),
-        data_config_hash="data",
+        data_config=DataConfig(),
         folds=folds,
         groups=GROUPS,
         load_bundle=lambda: bundle,
@@ -100,7 +101,7 @@ def test_full_run_writes_every_artefact(bundle: DataBundle, folds: Folds, tmp_pa
     assert len(list(paths.oof.glob("fold_*.parquet"))) == N_FOLDS
     oof = pd.read_parquet(paths.oof / "predictions.parquet")
     assert len(oof) == len(bundle.daily)
-    assert set(oof.columns) == {"station_id", "date", "dh_true", "dh_pred", "fold"}
+    assert set(oof.columns) == {"station_id", "date", "dh_true", "dh_pred", "fold", "flagged"}
     assert oof["dh_pred"].between(0, 24).all()
     assert {"metrics.json", "per_station.csv", "per_climate.csv", "per_month.csv"} <= {
         p.name for p in paths.eval.iterdir()
@@ -214,3 +215,83 @@ def test_cost_is_recorded_per_fold_and_per_run(
     assert meta is not None
     assert meta["cost"]["n_parameters"] == 1 and meta["cost"]["predict_time_s"] >= 0
     assert meta["cost"]["fit_time_s"] == pytest.approx(meta["fit_time_s"], abs=1e-3)
+
+
+def test_common_contract_masks_targets_per_role(
+    bundle: DataBundle, folds: Folds, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The runner hides targets according to their role in the fold.
+
+    ``fit`` sees hidden training targets on flagged days and validation targets on the main
+    subset only; ``predict`` sees no target at all; the OOF keeps the unmasked truth. The
+    synthetic years (≥ 2022) are all in the post-2018 regime, so a flagged station is made by
+    turning one station's ``dh`` into a long zero run.
+    """
+    station = "12232002"
+    daily = bundle.daily.copy()
+    rows = daily["station_id"] == station
+    daily.loc[rows, "dh"] = 0.0
+    hourly = bundle.hourly.copy()
+    hourly.loc[hourly["station_id"] == station, "h"] = 0.0
+    patched = DataBundle(daily, hourly, bundle.stations)
+    seen: dict[str, list] = {}
+    model_class = get_model_class("baseline_median")
+    original_fit, original_predict = model_class.fit, model_class.predict
+
+    def spy_fit(
+        self: BaseModel,
+        train: DataBundle,
+        valid: DataBundle | None = None,
+        work_dir: str | None = None,
+    ) -> BaseModel:
+        seen.setdefault("train", []).append(train)
+        seen.setdefault("valid", []).append(valid)
+        return original_fit(self, train, valid, work_dir)
+
+    def spy_predict(self: BaseModel, data: DataBundle) -> np.ndarray:
+        seen.setdefault("predict", []).append(data)
+        return original_predict(self, data)
+
+    monkeypatch.setattr(model_class, "fit", spy_fit)
+    monkeypatch.setattr(model_class, "predict", spy_predict)
+    config = DataConfig(zero_run_days=5)
+    (outcome,) = train_experiment(
+        ExperimentConfig(name="exp", model="baseline_median", seeds=(0,)),
+        ModelConfig(name="baseline_median"),
+        data_config=config,
+        folds=folds,
+        groups=GROUPS,
+        load_bundle=lambda: patched,
+        runs_root=str(tmp_path),
+    )
+    for train in seen["train"]:
+        assert train.daily.loc[train.daily["station_id"] == station, "dh"].isna().all()
+        assert train.hourly.loc[train.hourly["station_id"] == station, "h"].isna().all()
+    for valid in seen["valid"]:
+        assert valid.daily.loc[valid.daily["station_id"] == station, "dh"].isna().all()
+    for data in seen["predict"]:
+        assert data.daily["dh"].isna().all() and data.hourly["h"].isna().all()
+    oof = pd.read_parquet(outcome.paths.oof / "predictions.parquet")
+    flagged = oof[oof["station_id"] == station]
+    assert flagged["flagged"].all() and (flagged["dh_true"] == 0).all()
+    assert not oof.loc[oof["station_id"] != station, "flagged"].any()
+    metrics = outcome.metrics
+    assert metrics is not None and metrics["cb_mae_main"] is not None
+    assert metrics["n_days_main"] < metrics["n_days"]
+
+
+def test_invalid_regime_fails_before_training(
+    bundle: DataBundle, folds: Folds, tmp_path: Path
+) -> None:
+    """An unknown regime is refused before any run folder is created."""
+    with pytest.raises(ValueError, match="regime"):
+        train_experiment(
+            ExperimentConfig(name="exp", model="baseline_median", seeds=(0,)),
+            ModelConfig(name="baseline_median", data=DataOptions(regime="typo")),
+            data_config=DataConfig(),
+            folds=folds,
+            groups=GROUPS,
+            load_bundle=lambda: bundle,
+            runs_root=str(tmp_path),
+        )
+    assert not (tmp_path / "exp").exists()

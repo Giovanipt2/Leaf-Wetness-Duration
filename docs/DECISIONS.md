@@ -531,3 +531,111 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   outputs** (2.2 MB), replacing "committed without outputs" of DEC-031: it is not expected to be
   re-run, so its outputs stay readable on GitHub without a large recurring diff.
 - **Reason**: reproducibility; no duplicated decision text; results readable without running.
+
+## DEC-046 — Model-planning session: greedy tuning order
+- **Date**: 2026-12-15 (Phase 3 planning)
+- **Decision**: each model family is tuned greedily, one axis at a time from the current default,
+  the winner of each stage becoming the new default:
+  0. coarse hyperparameter tuning of the default configuration (anchor, short Optuna budget);
+  1. regime variant (a / b / c, DEC-040);
+  2. loss (DEC-035 candidates);
+  3. sample weights;
+  4. features, one block at a time, kept if they help: aligned-night windows (astronomical vs
+     fixed) → lag depth and EWM α → `tx − tn`, `ux − un`, clearness index → redundancy-reduced set;
+  5. fine hyperparameter tuning (larger Optuna budget);
+  6. re-check of the runner-up of stages 1–3 under the final configuration.
+  A difference below ~0.03 h keeps the simpler / default option; close calls use 3 seeds and a
+  station-paired comparison. Report ablations (raw only, without calendar, without site
+  descriptors) are measurements on the final configuration, not decision stages.
+- **Reason**: decide first what defines the data and is most invariant to the other choices
+  (regime, then loss and weights), run the most numerous stage (features) under stable settings,
+  and tune the hyperparameters, which interact with everything, last; stage 0 avoids comparing
+  variants with a badly tuned model.
+- **Alternatives**: full factorial (too costly); one joint Optuna search over every choice
+  (confounds effects, no ablations to report).
+
+## DEC-047 — GBDT libraries: LightGBM and CatBoost
+- **Date**: 2026-12-15 (Phase 3 planning)
+- **Decision**: family B uses LightGBM and CatBoost; the hourly GBDT (family C, ~3.3 M rows) uses
+  LightGBM only. CatBoost is added as a pinned dependency once its coexistence with PyTorch on
+  macOS (DEC-026) is checked.
+- **Reason**: CatBoost's symmetric trees and ordered boosting err differently from LightGBM
+  (ensemble diversity) and are robust with default settings on medium-sized data; MAE, Huber and
+  NaN supported natively.
+- **Alternatives**: XGBoost (trees close to LightGBM's, less diversity).
+
+## DEC-048 — Hyperparameter search with Optuna
+- **Date**: 2026-12-15 (Phase 3 planning)
+- **Decision**: continuous hyperparameters (stages 0 and 5 of DEC-046) are searched with Optuna
+  (seeded TPE sampler). Objective: the main metric (clean days ≥ 2019, DEC-040) over the 5
+  spatial folds, reported after each fold so poor trials are pruned early. Search spaces live in
+  the model YAML; the study is stored in SQLite inside the experiment folder (resumable, not
+  committed); only the best trial becomes a registered run (OOF + cost). Structural choices
+  (regime, loss, weights, features) stay explicit greedy comparisons.
+- **Reason**: smarter than a hand-made grid; pruning saves time; tuning and selecting on the same
+  CV is slightly optimistic but equally so for every model (the spatio-temporal view is a second
+  check).
+- **Alternatives**: grid or random search by hand.
+
+## DEC-049 — Physical simulation: simple leaf-water bucket
+- **Date**: 2026-12-15 (Phase 3 planning)
+- **Decision**: family D is an hourly "bucket" of water on the leaf: rain fills it (interception),
+  condensation adds water when the dew-point depression and the wind are below thresholds,
+  evaporation driven by VPD, radiation and wind empties it; the leaf is wet while the bucket holds
+  water. Its few parameters (thresholds, capacity, drying rate) are fitted in `fit` on training
+  data only. Output (simulated wet hours per civil day and per aligned-night window) is a feature
+  of the daily models; the residual target `dh − dh_sim` is a variant. Built after families B and
+  C; a fuller energy-balance version only if time allows and the CV shows a gain.
+- **Reason**: physics does not depend on the station (unseen-station generalisation) and models
+  the water memory across midnight that the static humid-hour counts miss; clear original
+  contribution with an ablation. Expected gain as a feature is a hypothesis.
+- **Alternatives**: plain relative-humidity rule (already in the features as `rh90_hours`); full
+  Penman–Monteith balance (needs night longwave radiation, not observed).
+
+## DEC-050 — No external data for now; no overseas indicator
+- **Date**: 2026-12-15 (Phase 3 planning)
+- **Decision**: our track uses no external data for now (distance to the sea and ERA5-Land are
+  left to teammates who want to test them). The "overseas" indicator of PROJECT_DEFINITION §6.2 is
+  not added.
+- **Reason**: the feature, regime and loss search already costs many runs; latitude already
+  separates the overseas stations and the indicator would be 0 for every test station.
+
+## DEC-051 — Device policy for the first experiments
+- **Date**: 2026-12-15 (Phase 3 planning)
+- **Decision**: decision experiments run on Giovani's laptop (MPS for networks, CPU for GBDTs and
+  Optuna); the T4 is left to teammates and to the re-run of finalists. Device handling stays
+  automatic (`resolve_device("auto")`) and is hardened: float32 tensors, MPS CPU fallback, device
+  recorded in `meta.json`. Greedy comparisons only compare runs made on the same device; cost
+  figures come from the T4 re-runs (DEC-029).
+- **Reason**: one T4 per group; MPS and CUDA results are not bit-identical.
+
+## DEC-052 — Common data and evaluation contract, applied by the runner
+- **Date**: 2026-12-15 (step 3.0)
+- **Decision**:
+  - `lw train` prepares the data once per run for every model (`leafwet.data.prepare`): sensor
+    flags on the raw bundle (`leafwet.data.sensor`, DEC-037), input cleaning
+    (`leafwet.data.cleaning`, DEC-034; limits and thresholds in `configs/data.yaml`), and the
+    model's regime option. A station-day with impossible values in ≥ 2 variables is corrupted:
+    its inputs become NaN and it is flagged.
+  - Each model config has a `data` section (`DataOptions`): `regime` = `drop_pre` (default,
+    variant b: no feature needed, so it serves the teammates' models unchanged) / `indicator` (a)
+    / `drop_2018` (c) / `none` (ablation); `drop_flagged` (default true; false only for the
+    ablation).
+  - Targets are **masked, never deleted**: training targets hidden on flagged and
+    regime-excluded days (hourly `h` also hidden wherever `dh` is unknown); the validation
+    bundle given to `fit` keeps targets only on the main subset (clean days ≥ 2019), so early
+    stopping optimises the ranking metric; `predict` receives no target; the OOF keeps the
+    unmasked truth and a `flagged` column.
+  - Ranking metric `cb_mae_main` (climate-balanced MAE on clean days ≥ 2019) in `eval/metrics.json`
+    and `lw aggregate`, with `cb_mae_clean` and the all-days metric next to it; older runs without
+    `flagged` are ranked last with a warning.
+  - `leafwet.models.fallback.MonthClimateMedian` (median `dh` per month × climate type, learned in
+    `fit`) fills missing predictions; test-station types come from the subject
+    (`TEST_STATION_GROUPS`). The EDA flags now call the production module (identical numbers).
+  - The reference runs are regenerated under the contract.
+- **Reason**: every model, including the teammates' original-feature track, is trained and
+  ranked on the same data and metric, so the two tracks are comparable; masking keeps the lags,
+  night windows and hourly sequences of neighbouring days intact.
+- **Alternatives**: delete flagged rows (breaks lags and sequences); per-model cleaning (no
+  guarantee the tracks match); early stopping on all validation days (optimises another number
+  than the ranking metric).
