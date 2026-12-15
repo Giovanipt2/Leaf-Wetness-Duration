@@ -31,12 +31,16 @@ from leafwet.training.objectives import (
     sample_weights,
     validation_weights,
 )
+from leafwet.utils.threads import env_num_threads
 
 LOOP_KEYS = frozenset({"early_stopping_rounds", "features"}) | LOSS_KEYS
 """Parameters consumed by this module, not passed to CatBoost."""
 
 DEFAULT_ITERATIONS = 3000
 """Maximum number of trees when ``iterations`` is absent."""
+
+ALL_THREADS = -1
+"""CatBoost's value for 'use every core' (fastest when alone, DEC-055)."""
 
 EARLY_STOPPING_METRIC = "MAE"
 """Validation metric of early stopping (the MAE, whatever the training loss; DEC-055)."""
@@ -58,6 +62,7 @@ class GBDTCatBoost(BaseModel):
             loss_function=catboost_loss(self.params),
             eval_metric=EARLY_STOPPING_METRIC,
             random_seed=self.seed,
+            thread_count=params.get("thread_count", env_num_threads() or ALL_THREADS),
             verbose=False,
             allow_writing_files=False,
         )

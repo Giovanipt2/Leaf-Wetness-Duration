@@ -154,7 +154,9 @@ def predict_experiment(
     """Train the final model of every seed of an experiment and predict the test stations.
 
     Args:
-        experiment: Experiment name (its completed seed runs define the configurations).
+        experiment: Experiment name (its completed seed runs define the configurations), or
+            several joined by ``+`` (e.g. a configuration whose seeds were trained in two
+            experiments, or an ensemble): every run's predictions are averaged.
         data_config: Data configuration (cleaning rules).
         runs_root: Root of the run folders.
         stations: Stations to predict.
@@ -162,7 +164,7 @@ def predict_experiment(
     Returns:
         ``station_id``, ``date``, ``dh`` (mean of the seeds, clipped to [0, 24]).
     """
-    runs = seed_runs(experiment, runs_root)
+    runs = [run for name in experiment.split("+") for run in seed_runs(name, runs_root)]
     raw_test = load_prediction_bundle(data_config.raw_dir, stations)
     raw_train = load_train_bundle(data_config.raw_dir)
     predictions = []

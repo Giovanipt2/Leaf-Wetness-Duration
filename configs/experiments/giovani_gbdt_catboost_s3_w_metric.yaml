@@ -1,0 +1,14 @@
+# Greedy stages 1-4 run overnight on the CPU (DEC-058): the anchor giovani_gbdt_catboost_s0_anchor with one
+# change (s3_w_metric); compare with `lw compare --a giovani_gbdt_catboost_s0_anchor --b giovani_gbdt_catboost_s3_w_metric`.
+name: giovani_gbdt_catboost_s3_w_metric
+model: giovani_gbdt_catboost
+seeds:
+- 0
+- 1
+- 2
+view: spatial
+overrides:
+  params:
+    early_stopping_rounds: 300
+    iterations: 6000
+    weights: metric
