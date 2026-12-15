@@ -200,3 +200,192 @@ weights restored at the end**). Convert inputs with `leafwet.utils.device.as_flo
 to train, and counts its parameters and FLOPs with `leafwet.training.torch_cost`. Import `torch`
 only in your model module. **macOS:** PyTorch and LightGBM cannot run in
 the same process (DEC-026): never import both in one model; ensembles combine saved predictions.
+
+## 8. Tasks of Wednesday 16/12 (DEC-059)
+
+Context: the CV tracks the public leaderboard (CV 2.710 → public 2.690). The final submission
+will be an **ensemble** of the best models; a model that errs *differently* from the others
+helps it, provided it is not much worse. Everything below runs through the harness exactly
+like the other models, so Giovani can re-run and compare it locally without any adaptation.
+
+### Task C (priority) — analog model: k nearest neighbours (owner: colleague 1)
+
+**Idea.** For each day to predict, find the *k* training days (from other stations) whose
+weather looks the most like it, and predict the **weighted median** of their `dh`. This is the
+"analog method" of meteorology: no fitted parameters, a completely different inductive bias
+from the GBDTs and the networks, hence useful diversity for the ensemble.
+
+**Step 1 — branch and files.**
+
+```bash
+git checkout main && git pull && git checkout -b exp-<you>-analog-knn
+```
+
+Create exactly these files (replace `<you>` by your prefix: `abdel`, `dhruv`, `yanis`):
+
+| File | Content |
+|---|---|
+| `src/leafwet/models/<you>_analog_knn.py` | the model (step 2) |
+| `configs/models/<you>_analog_knn.yaml` | its default parameters (step 3) |
+| `configs/experiments/<you>_analog_knn_default.yaml` | one CV run (step 4) |
+| `configs/experiments/<you>_analog_knn_tune.yaml` | the Optuna search (step 5) |
+| `tests/test_<you>_analog_knn.py` | a small test on synthetic data (step 6) |
+
+No other file may change.
+
+**Step 2 — the model** (`@register("<you>_analog_knn")`, subclass of `BaseModel`, Google
+docstrings, type hints). In `fit(train, valid=None, work_dir=None)`:
+
+1. Features: `table = build_features(train, FeatureOptions())` (from `leafwet.data.build`, the
+   same table as family B) and keep only the columns listed in `params["features"]` (a list of
+   names, step 3). Never use `station_id`, the climate type, `dh` or `h`.
+2. Transform: `log1p` on the skewed columns `rr`, `rain_hours`, `hours_since_rain`,
+   `rr_lag1` if they are selected.
+3. Imputation and scaling **learned on `train` only**: median of each column (store it), then
+   mean and standard deviation (store them); missing values → median.
+4. Feature weights: multiply each standardised column by the weight of its group
+   (`params["group_weights"]`, step 3). The distance between two days then uses these weights.
+5. Keep only the rows with a known target: `known = train.daily["dh"].notna()` (the harness
+   has already hidden the flagged days and the pre-2018 targets: **do not** filter anything
+   yourself).
+6. Index them with `sklearn.neighbors.NearestNeighbors(n_neighbors=k, metric=params["metric"],
+   algorithm="auto")`; store the target array of those rows.
+7. `valid` is not used (no early stopping); accept it and ignore it.
+8. Fit the fallback: `self.fallback_ = MonthClimateMedian(prediction_groups()).fit(train.daily)`
+   (`leafwet.models.fallback`, `leafwet.data.climate`).
+
+In `predict(bundle)`:
+
+1. Same `build_features` → same columns (`reindex(columns=...)`) → same `log1p`, imputation,
+   scaling and weights, **with the values stored in `fit`**.
+2. Query the *k* neighbours (in batches of ~5,000 rows to bound memory).
+3. Prediction = **weighted median** of the neighbours' `dh` (weights: 1 for `"uniform"`, or
+   `1 / (distance + 1e-6)` for `"distance"`). Weighted median, not mean: the metric is the MAE.
+   Vectorised recipe: sort each row's targets, cumulate the sorted weights, take the first
+   target whose cumulative weight reaches half of the row total.
+4. `return self.fallback_.fill(values, bundle.daily.reset_index(drop=True))`; one value per row
+   of `bundle.daily`, in the same order. The runner clips to [0, 24].
+
+Also implement `cost_info()` → `{"n_parameters": <stored rows × columns>, "flops_per_sample":
+<stored rows × columns>}` (brute-force distance count, an upper bound) and `fit_info()` → `{}`.
+
+**Step 3 — `configs/models/<you>_analog_knn.yaml`** (list every parameter: overrides and the
+search can only change existing keys):
+
+```yaml
+name: <you>_analog_knn
+params:
+  n_neighbors: 50
+  weighting: distance          # uniform | distance
+  metric: euclidean            # euclidean | manhattan
+  features: [u9, um, rh90_hours_night, rh90_longest_run, dpd_night_mean, dpd_min, vpd_min,
+             rain_hours, hours_since_rain, rr, calm_night_hours, rad_cooling,
+             doy_sin, doy_cos, day_length, altitude, latitude, longitude]
+  group_weights:               # multiplier of each group of standardised features
+    humidity: 1.0              # u9, um, rh90_hours_night, rh90_longest_run, dpd_night_mean, dpd_min, vpd_min
+    rain: 1.0                  # rain_hours, hours_since_rain, rr
+    night: 1.0                 # calm_night_hours, rad_cooling
+    calendar: 1.0              # doy_sin, doy_cos, day_length
+    site: 1.0                  # altitude, latitude, longitude
+flags: {}
+data:
+  regime: drop_pre             # same as the GBDT anchors (DEC-052)
+  drop_flagged: true
+```
+
+Put the column → group mapping in the model module as a constant (a feature absent from the
+mapping gets weight 1). Keep the number of columns small (≤ 20): with many columns all
+distances look alike and the method degrades.
+
+**Step 4 — first CV run** (`configs/experiments/<you>_analog_knn_default.yaml`):
+
+```yaml
+name: <you>_analog_knn_default
+model: <you>_analog_knn
+seeds: [0]          # the model is deterministic: one seed is enough
+view: spatial
+```
+
+```bash
+uv run lw train --experiment <you>_analog_knn_default
+uv run lw compare --a giovani_gbdt_lgbm_s0_best --b <you>_analog_knn_default
+```
+
+The second command needs Giovani's OOF files: run only the first one and report the line
+`main … | clean … | all days …`. Expected: worse than LightGBM alone (≈ 2.9–3.1 h is fine).
+
+**Step 5 — Optuna search** (`configs/experiments/<you>_analog_knn_tune.yaml`):
+
+```yaml
+name: <you>_analog_knn_tune
+model: <you>_analog_knn
+seeds: [0]
+view: spatial
+search:
+  params.n_neighbors: {type: int, low: 5, high: 300, log: true}
+  params.weighting: {type: categorical, choices: [uniform, distance]}
+  params.metric: {type: categorical, choices: [euclidean, manhattan]}
+  params.group_weights.humidity: {type: float, low: 0.25, high: 3.0, log: true}
+  params.group_weights.rain: {type: float, low: 0.25, high: 3.0, log: true}
+  params.group_weights.night: {type: float, low: 0.1, high: 3.0, log: true}
+  params.group_weights.calendar: {type: float, low: 0.1, high: 3.0, log: true}
+  params.group_weights.site: {type: float, low: 0.1, high: 3.0, log: true}
+tune: {trials: 60, timeout_minutes: 90, prune: true, seed: 0, startup_trials: 5}
+```
+
+```bash
+uv run lw tune --experiment <you>_analog_knn_tune
+```
+
+It runs the same 5-fold CV, contract and metric as every other model, prunes bad trials after
+a fold, writes `runs/<you>_analog_knn_tune/tuning/best.yaml` and trains the best configuration.
+The group weights are the "learned distance": they decide which kind of weather similarity
+matters. If a trial takes more than ~2 min, reduce the search (fewer neighbours, fewer columns).
+
+**Step 6 — test** (`tests/test_<you>_analog_knn.py`): build a tiny bundle as in
+`tests/test_data_build.py` (or with `tests/synthetic.py`), fit, predict, and check that the
+predictions have one value per daily row, no NaN, and that with `n_neighbors: 1` a training day
+is predicted by its own `dh`. Then `uv run pytest` and
+`uv run ruff check . && uv run ruff format --check .` must be green.
+
+**Step 7 — deliver.** Commit by naming the files (never `git add -A`): the five files above
+plus `runs/<you>_analog_knn_default` and `runs/<you>_analog_knn_tune` (the `oof/` folders and
+`study.db` are ignored automatically). Open a PR and send Giovani the two metric lines and
+`best.yaml`. He re-runs the experiment locally (minutes) to put it next to the overnight models
+and into the ensemble.
+
+**Rules recap.** No test data (the harness guards it); everything learned (medians, scaling,
+neighbour index) is learned in `fit`; never read `data/raw` yourself — `lw train`, `lw tune`
+and the bundles they pass you are the only inputs; never change shared code; if something in
+the harness blocks you, ask Giovani instead of working around it.
+
+### Task D (optional) — terrain and land-cover descriptors (owner: colleague 2)
+
+**Goal.** Static descriptors of each of the 53 stations that might explain the station-level
+error (the largest remaining part of the error): topographic position index (TPI, station
+elevation minus the mean elevation within 500 m and within 2 km; negative = valley bottom, where
+cold air, fog and dew accumulate), slope, northness (cosine of the aspect), Corine Land Cover
+class at the station and share of forest / water within 1 km, distance to the sea and to the
+nearest water body.
+
+**Deliver** (by 14:00 Wednesday, otherwise drop it): `scripts/<you>_station_terrain.py` that
+downloads the public sources (Copernicus DEM GLO-30, Corine Land Cover 2018, a public
+coastline) into `data/external/` (git-ignored) and writes `data/external/station_terrain.csv`
+(`station_id` + one column per descriptor, the 53 stations of `train/stations.csv` and
+`test/stations.csv` — coordinates only, no measured variable); and a section in
+`docs/external_data.md` with each exact URL and version. Giovani integrates it as an optional
+feature block (DEC-050 would be revisited). Caveat: with 39 training stations, many static
+columns can let a model memorise stations; the spatial CV will tell.
+
+### Task E (optional) — ERA5-Land hourly reanalysis (owner: colleague 3)
+
+**Goal.** Hourly ERA5-Land at the 53 station coordinates, 2015–2026: surface net thermal
+radiation (night radiative cooling, the driver of dew), 2 m dew point, skin temperature,
+volumetric soil water layer 1 (ERA5-Land has no cloud cover; that would need ERA5 at 0.25°).
+The CDS point time-series product is the fastest way.
+
+**Deliver** (hard cut-off 14:00 Wednesday): a download script, the files in `data/external/era5/`
+(git-ignored), one CSV per station with UTC timestamps (our mainland clock is UTC; overseas
+stations are in local time, DATA_DICTIONARY), and `docs/external_data.md`. Major caveat: the
+organisers must be able to download the same files for the final kit; a source that needs a
+personal account may make the submission non-reproducible — check this first.

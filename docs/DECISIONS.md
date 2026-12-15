@@ -807,3 +807,22 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     contaminated by the parallel runs (cost analysis re-runs the finalists, DEC-029).
   - `lw predict` accepts `expA+expB` (mean of all their runs), for seeds spread over several
     experiments or ensembles.
+
+## DEC-059 — Out-of-the-box candidates and the tasks of Wednesday 16/12
+- **Date**: 2026-12-15
+- **Decision**:
+  - **A — post-processing for the MAE** (median calibration of the predictions, optional
+    "dry day" classifier snapping to 0 h; fitted on the other folds' OOF predictions, global,
+    on clean days ≥ 2019) and **B — ensemble / light stacking for the MAE** (non-negative weights
+    summing to 1 minimising the climate-balanced MAE, fitted on the other folds; stacking only
+    if it passes `lw compare`): Giovani + Claude, Wednesday morning.
+  - **C — analog model** (k nearest neighbours on standardised, group-weighted family-B
+    features; weighted median of the neighbours' `dh`; Optuna over k, weighting, metric and
+    group weights): delegated to a teammate through the harness (TEAM_GUIDE §8), re-run locally
+    and added to the ensemble.
+  - **D — terrain and land-cover station descriptors** and **E — ERA5-Land hourly reanalysis**:
+    optional teammate tasks with a 14:00 cut-off; E only if the organisers can reproduce the
+    download (account requirement).
+  - Not pursued: classical time-series models and time-series foundation models (they need
+    the past target or forecast the future; this is covariate nowcasting), TabPFN (data size),
+    pseudo-labels or per-station normalisation on test-year inputs (forbidden).
