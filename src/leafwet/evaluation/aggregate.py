@@ -50,10 +50,13 @@ VERSION_COLUMNS = ("folds_fingerprint", "data_config_hash")
 """Columns that must be unique for runs to be comparable."""
 
 MACHINE_COLUMN = "machine"
-"""Host and accelerator of a run (``hostname / cuda device or cpu``)."""
+"""Host and accelerator of a run (``hostname / cuda device``, ``mps`` or ``cpu``)."""
 
 CPU_LABEL = "cpu"
-"""Accelerator label of runs without CUDA."""
+"""Accelerator label of runs without CUDA or MPS (every GBDT run)."""
+
+MPS_LABEL = "mps"
+"""Accelerator label of network runs on Apple silicon."""
 
 ALL_DAYS_METRIC = "climate_balanced_mae"
 """Climate-balanced MAE on all days (tie-breaker, and the only metric of older runs)."""
@@ -81,7 +84,10 @@ def collect_runs(
         metrics = read_json(metrics_path) if metrics_path.is_file() else {}
         cost = meta.get("cost") or {}
         machine = meta.get("machine") or {}
-        machine_label = f"{machine.get('hostname')} / {machine.get('cuda_device') or CPU_LABEL}"
+        accelerator = machine.get("cuda_device") or (
+            MPS_LABEL if machine.get("mps_available") else CPU_LABEL
+        )
+        machine_label = f"{machine.get('hostname')} / {accelerator}"
         rows.append(
             {
                 "experiment": meta.get("experiment"),

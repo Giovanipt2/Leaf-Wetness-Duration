@@ -8,10 +8,12 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "catboost==1.2.10",
     "kagglehub==1.0.3",
     "lightgbm==4.7.0",
     "matplotlib==3.11.2",
     "numpy==2.5.5",
+    "optuna==5.1.0",
     "pandas==3.1.1",
     "pyarrow==26.0.1",
     "python-dotenv==1.2.4",

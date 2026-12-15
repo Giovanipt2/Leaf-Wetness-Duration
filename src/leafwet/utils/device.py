@@ -4,6 +4,7 @@ The same code runs on the team's T4 container (CUDA), on Apple-silicon laptops (
 CPU-only machines, including the organisers' re-run, without any change.
 """
 
+import numpy as np
 import torch
 
 AUTO = "auto"
@@ -49,3 +50,20 @@ def resolve_device(preference: str = AUTO) -> torch.device:
     if preference == "mps" and not _mps_available():
         raise RuntimeError("MPS was requested but is not available")
     return torch.device(preference)
+
+
+def as_float32_tensor(values: object, device: torch.device) -> torch.Tensor:
+    """Convert array-like values to a float32 tensor on a device.
+
+    MPS has no float64: pandas and NumPy produce float64 by default, so every network input and
+    target goes through this function (DEC-051).
+
+    Args:
+        values: NumPy array, pandas object or nested sequence of numbers.
+        device: Target device.
+
+    Returns:
+        A ``torch.float32`` tensor on ``device``.
+    """
+    array = np.asarray(values, dtype=np.float32)
+    return torch.from_numpy(array).to(device)

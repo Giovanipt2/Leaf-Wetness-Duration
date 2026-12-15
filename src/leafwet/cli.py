@@ -60,6 +60,20 @@ def _add_model_commands(commands: argparse._SubParsersAction) -> None:
     train.add_argument("--dry-run", action="store_true", help="only show what would be done")
     train.set_defaults(handler=_run_train)
 
+    tune = commands.add_parser(
+        "tune",
+        help="Optuna search of an experiment's 'search' space, then train the best configuration",
+    )
+    tune.add_argument("--experiment", required=True, help="experiment name (with a 'search')")
+    tune.add_argument("--trials", type=int, default=None, help="total trials (default: YAML)")
+    tune.add_argument(
+        "--timeout-minutes", type=float, default=None, help="time limit (default: YAML; 0 = none)"
+    )
+    tune.add_argument(
+        "--no-train", action="store_true", help="only search; do not train the best configuration"
+    )
+    tune.set_defaults(handler=_run_tune)
+
     evaluate = commands.add_parser(
         "evaluate", help="recompute eval/ of the completed runs of an experiment from oof/"
     )
@@ -121,6 +135,80 @@ def _run_train(args: argparse.Namespace) -> int:
         )
     except RunConflictError as error:
         print(f"error: {error}")
+        return 1
+    for outcome in outcomes:
+        if outcome.metrics is not None:
+            print(f"{outcome.paths.root}: {_headline_text(outcome.metrics)}")
+    return 0
+
+
+def _run_tune(args: argparse.Namespace) -> int:
+    """Run ``lw tune``.
+
+    Args:
+        args: Parsed arguments (``experiment``, ``trials``, ``timeout_minutes``, ``no_train``).
+
+    Returns:
+        Exit code 0 on success, 1 on an invalid search space or a run conflict.
+    """
+    from leafwet.config import (
+        ExperimentConfig,
+        load_data_config,
+        load_experiment_config,
+        load_model_config,
+    )
+    from leafwet.data.climate import load_station_groups
+    from leafwet.data.loaders import load_train_bundle
+    from leafwet.data.prepare import prepare_training
+    from leafwet.data.splits import load_folds
+    from leafwet.registry.run import RunConflictError
+    from leafwet.training.runner import train_experiment
+    from leafwet.tuning.search import check_search_space, tune_experiment
+    from leafwet.utils.log import setup_logging
+
+    experiment = load_experiment_config(args.experiment)
+    try:
+        check_search_space(experiment.search)
+    except ValueError as error:
+        print(f"error: {error}")
+        return 1
+    model = load_model_config(experiment.model, overrides=experiment.overrides)
+    data_config, folds, groups = load_data_config(), load_folds(), load_station_groups()
+    bundle = load_train_bundle(data_config.raw_dir)
+    setup_logging()
+    result = tune_experiment(
+        experiment,
+        model,
+        prepare_training(bundle, data_config, model.data),
+        folds,
+        groups,
+        trials=args.trials,
+        timeout_minutes=args.timeout_minutes,
+    )
+    print(
+        f"{result.folder}: best cb_mae_main {result.best_value:.4f} h after "
+        f"{result.n_trials} trials (best.yaml, trials.csv)"
+    )
+    if args.no_train:
+        return 0
+    best = ExperimentConfig(
+        name=experiment.name,
+        model=experiment.model,
+        seeds=experiment.seeds,
+        view=experiment.view,
+        overrides=result.best_overrides,
+    )
+    try:
+        outcomes = train_experiment(
+            best,
+            load_model_config(best.model, overrides=best.overrides),
+            data_config=data_config,
+            folds=folds,
+            groups=groups,
+            load_bundle=lambda: bundle,
+        )
+    except RunConflictError as error:
+        print(f"error: {error} (the best configuration changed: use a new experiment name)")
         return 1
     for outcome in outcomes:
         if outcome.metrics is not None:

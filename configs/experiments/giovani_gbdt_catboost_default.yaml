@@ -1,0 +1,5 @@
+# Default configuration of giovani_gbdt_catboost (greedy starting point, DEC-046).
+name: giovani_gbdt_catboost_default
+model: giovani_gbdt_catboost
+seeds: [0]
+view: spatial

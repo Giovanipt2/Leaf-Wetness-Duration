@@ -88,7 +88,8 @@ def machine_info() -> dict[str, Any]:
 
     Returns:
         JSON-serialisable dictionary with host, OS, Python, CPU count, NumPy and PyTorch
-        versions, and the CUDA availability and device name.
+        versions, the CUDA availability and device name, and the MPS availability (None when
+        PyTorch is not loaded, e.g. a GBDT run).
     """
     torch = sys.modules.get("torch")
     try:
@@ -107,6 +108,7 @@ def machine_info() -> dict[str, Any]:
         "cuda_device": torch.cuda.get_device_name(0)
         if torch is not None and cuda_available
         else None,
+        "mps_available": bool(torch.backends.mps.is_available()) if torch is not None else None,
     }
 
 
