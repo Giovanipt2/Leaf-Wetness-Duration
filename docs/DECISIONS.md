@@ -388,3 +388,146 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   mutual information), `statsmodels==0.15.0` (STL, ACF/PACF); dev: `ipykernel==7.4.0`,
   `nbclient==0.11.0`, `nbformat==5.11.1` (run the notebook: `uv run jupyter execute --inplace
   notebooks/01_eda.ipynb`). scikit-learn and LightGBM were checked to coexist in one process.
+
+## DEC-032 (D-loader) — Data dictionary; the loader stays raw
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: the Kaggle variable table, completed by the EDA checks, is the reference:
+  `docs/DATA_DICTIONARY.md` (units, clock, windows, anomalies). Mainland and Corsica are in UTC,
+  overseas stations in local time. The loader returns raw values; cleaning and encoding live in
+  separate layers. Leakage guards unchanged.
+- **Reason**: units and windows verified on the data (EDA_FINDINGS, step 1); one place to look.
+- **Alternatives**: clean inside the loader (mixes reading and modelling choices).
+
+## DEC-033 (D-coverage) — Missing values and fallback
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: missing `dh` excluded from training and evaluation (hourly models mask missing
+  hours); GBDT keeps NaN, networks use median imputation + indicator learned in `fit` (sequences
+  add a mask); hourly-derived features are NaN when a day has < 20 valid hours of each variable
+  used; lags never cross gaps (2024 is a gap); `predict` never returns NaN (fallback: training
+  median of `dh` per month × climate type); no variable dropped.
+- **Reason**: inputs < 1 % missing, gaps short (median 1 day); NaN-safe predictions are required.
+- **Alternatives**: drop sparse variables (none is sparse); interpolate gaps (invents data).
+
+## DEC-034 (D-clean-inputs) — Input cleaning rules
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: clip daily `dh`/`u4`/`u8`/`u9` to [0, 24] and hourly `h`/`u8`/`u9` to [0, 1]
+  (hourly `u8 + u9` ≤ 1); set to NaN: hourly `h` > 1, hourly `rr` > 100, hourly `rg` > 400, daily
+  `par` > 2500, `etpp` > 15, hourly `vt` > 200, daily `v` > 15 m/s, daily `rg` > 3600; a
+  station-day with impossible values in several variables is removed; no jump rule. Same rules in
+  `fit` and `predict`, limits in `configs/data.yaml`.
+- **Reason**: the out-of-range values are isolated logger errors (e.g. repeated 218.4 mm at
+  97015001); hourly data are not filtered by INRAE.
+- **Alternatives**: spike/jump filters (no evidence they are needed).
+
+## DEC-035 (D-loss) — Losses and sample weights as hyperparameters
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: L1 by default, output clipped to [0, 24] (networks may use 24·sigmoid); the loss
+  and the sample weights are hyperparameters. Daily candidates: L1, Huber δ = 1 and 3, L2. Hourly
+  models use a per-hour loss followed by a **daily L1 step** (networks: L1 on the daily sum + a
+  per-hour auxiliary; hourly GBDT: per-hour mean → OOF daily sum → feature of a daily L1 model);
+  per-hour L1 only as a variant. Weights: none / metric weights / intermediate. Two-part and
+  quantile models optional.
+- **Reason**: the metric is MAE (median); a per-hour mean loss sums to the mean, too high on
+  uncertain days; per-hour L1 biases low when hours are independent.
+- **Alternatives**: fix one loss now (no evidence to choose).
+
+## DEC-036 (D-hourly-target) — Hourly models are valid
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: hourly models predict `h` (clipped to [0, 1], `h` > 1 → NaN, missing hours
+  masked); prediction = sum of the 24 hours, scored with the same daily metric and folds; they
+  train only on days with a valid, unflagged `dh`. Daily models compute hourly-derived features on
+  the civil day; the civil-day rain comes from the hourly `rr`, the 06–06 `rr` is kept.
+- **Reason**: Σh matches `dh` on the civil day (|Σh − dh| > 2 h on 0.5 % of days).
+- **Alternatives**: daily models only (loses timing).
+
+## DEC-037 (D-clean-sensor) — Sensor-failure days removed from training and CV evaluation
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: removed: zero runs ≥ 30 days, non-zero constant runs ≥ 7 days, days with an hourly
+  `h` out of range, complete days with |Σh − dh| > 2 h, and `dh` = 0 with ≥ 5 mm of civil-day
+  hourly rain. `wet_dry_day` not used. Main CV on clean days, all days also reported. Flags exist
+  for training and evaluation only; rules in `configs/data.yaml`, tested module. The EDA flags
+  (`leafwet.eda.sensor_flags`, `USED_FLAGS`) follow these rules.
+- **Reason**: Kaggle excludes obvious sensor failures; flagged days (3.7 %) carry 9.4 % of the
+  error.
+- **Alternatives**: 14- or 20-day zero runs (more ambiguous days); 06–06 rain rule (window
+  artefact).
+
+## DEC-038 (D-folds, D-overseas) — Types and folds kept, outside stations stay
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: climate types (DEC-021) and folds (`d9b3bb0a57e4`) unchanged; outside-typology
+  stations (overseas, Corsica) stay in training and are reported separately; type-1 noise (one
+  station) documented.
+- **Reason**: coherent types; removing outside stations changes nothing measurable (2.848 →
+  2.851 h on the main subset).
+- **Alternatives**: drop outside stations; regenerate folds.
+
+## DEC-039 (D-station-bias) — Site descriptors yes, station identity never
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: latitude, longitude, altitude are features by default (ablation without them);
+  never `station_id` nor the climate type. Phase-3 candidates: distance to the sea; neighbour
+  inputs (low priority). No neighbour-bias interpolation.
+- **Reason**: station bias is weakly spatial (ρ 0.21 nearest neighbour, 0.31 IDW): mostly
+  irreducible. Many choices are uncertain, so they are tested broadly on CV (DEC-025).
+- **Alternatives**: target encoding of stations (impossible for unseen stations).
+
+## DEC-040 (D-years) — Post-2018 regime correction; main ranking metric
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: the 2018 regime shift is corrected; data option tested per model: (a) `post_2018`
+  indicator (1 from 2018-07-01 and in the test years), (b) drop data before 2018-07-01, (c) drop
+  2018, indicator from 2019. Binary regime only. **Main ranking metric: spatial CV on clean days of
+  years ≥ 2019**; all years and spatio-temporal also reported.
+- **Reason**: the `dh`–weather relation shifted by ~+2 h in 37 of 38 stations during 2018;
+  without correction the bias is −0.75 h on the main subset; variants within noise (2.753 / 2.779
+  / 2.764 h). Hypothesis: the test stations changed too.
+- **Alternatives**: trend feature (would extrapolate to 2026).
+
+## DEC-041 (D-calendar) — Calendar features
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: day-of-year sine/cosine (period 365.25) + astronomical day length; no month,
+  weekday or year; interactions learnt by the models; "without calendar" ablation.
+- **Reason**: most seasonality comes through the weather inputs; a year feature would extrapolate.
+- **Alternatives**: month category (redundant).
+
+## DEC-042 (D-day-boundary) — Aligned-night features
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: candidate features over the previous night (sunset D−1 → sunrise D + ~4 h) and the
+  next night (sunset D → 24 h) from hourly `t`, `u`, `rr`, `vt`, `rg`: humid hours, dew-point
+  depression, rain, calm hours, cooling. Astronomical windows by default (solar noon ≈ 12 −
+  lon/15 UTC ± day length / 2), fixed 18 h → 12 h / 18 h → 24 h as a variant; NaN at edges.
+- **Reason**: 39 % of wet spells cross midnight; a civil-day model misses the evening before.
+- **Alternatives**: sequence models only (kept too, DEC-044).
+
+## DEC-043 (D-window, D-features, D-redundancy) — Lags, physics features, redundancy
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: lags D−1, D−2 of `u9`, `um`, `rr` and civil-day rain hours (depth 1/2/3, default
+  2) and EWM (α 0.3/0.5/0.7, default 0.5); nothing beyond 3 days. All engineered physics features
+  kept; nothing removed for redundancy by default (reduced set = CV option, |ρ| 0.95 a
+  convention); new candidates `tx − tn`, `ux − un`, clearness index; time-of-day columns and `gvx`
+  cyclic for networks, `irrx` = 0 → no-rain indicator. No target autoregression.
+- **Reason**: input memory 2–3 days after removing the cycles; physics features −0.23 h.
+- **Alternatives**: one feature per cluster (loses the information inside clusters).
+
+## DEC-044 (D-hourly-features, D-feature-set, D-sequence, D-normalisation) — Feature set, sequences, scaling
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: generic hourly aggregates dropped; default daily set = daily inputs + site
+  descriptors + physics features + lags/smoothing + regime option, after cleaning; candidates and
+  ablations listed in EDA_FINDINGS. No long multi-day sequence; hourly / short-sequence models
+  (72–96 h) are justified experiments (GRU then small Transformer). Normalisation: none for GBDT;
+  global standardisation learned in `fit` for networks, `log1p` on rain, sine/cosine for cyclic
+  inputs; no per-station normalisation.
+- **Reason**: aggregates −0.014 h; the remaining error is a level error (station-year), not
+  short-term dynamics.
+- **Alternatives**: per-station normalisation (unseen stations, test years forbidden).
+
+## DEC-045 — EDA notebook completed with the complementary checks
+- **Date**: 2026-12-15 (step 2.1)
+- **Decision**: every number of `docs/EDA_FINDINGS.md` is printed by `notebooks/01_eda.ipynb`;
+  the checks first run from scratch scripts (gaps without test years, hourly completeness,
+  out-of-range rows, windows of the daily variables, clock, time-of-day codes, zero runs, civil-day
+  rain, variance shares, spatial bias, regime residuals, deseasonalised lags, main-subset scores,
+  ablations, regime variants) are new tested functions of `leafwet.eda`. The decision blocks of
+  the notebook were removed (decisions live only in EDA_FINDINGS); this replaces the
+  "findings → decision block" of DEC-031. The executed notebook is committed **with its
+  outputs** (2.2 MB), replacing "committed without outputs" of DEC-031: it is not expected to be
+  re-run, so its outputs stay readable on GitHub without a large recurring diff.
+- **Reason**: reproducibility; no duplicated decision text; results readable without running.
