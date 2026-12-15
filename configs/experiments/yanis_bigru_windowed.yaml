@@ -1,0 +1,6 @@
+# Warm-started sliding-window GRU (delta_hours = 36, 72 h windows):
+# `uv run lw train --experiment yanis_bigru_windowed`.
+name: yanis_bigru_windowed
+model: yanis_bigru_windowed
+seeds: [0]
+view: spatial

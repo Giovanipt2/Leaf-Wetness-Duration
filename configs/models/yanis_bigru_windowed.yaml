@@ -1,0 +1,29 @@
+# Family E — warm-started sliding-window GRU on hourly sequences
+# (src/leafwet/models/yanis_bigru_windowed.py).
+# Each station-day window is 2*delta_hours = 72 h: the first 36 h warm up the hidden state,
+# the second 36 h are predicted (loss masked to that post-warm-up horizon).
+# delta_hours = 36 h is the first near-null trough of the hourly h autocorrelation (ACF 0.097
+# at lag 36 h; raw ACF stays positive because of the 24 h diurnal cycle), giving the 72 h
+# sequence window recommended by the EDA D-window (48-72 h before the day).
+name: yanis_bigru_windowed
+params:
+  delta_hours: 36        # warm-up length = prediction horizon; window = 2*delta_hours = 72 h
+  hidden_size: 64        # GRU units (unidirectional: warm-up must precede the horizon)
+  num_layers: 2
+  static_size: 32        # width of the daily-input branch
+  head_size: 64          # hidden width of the hourly output head
+  dropout: 0.2
+  hourly_weight: 1.0     # weight of the masked hourly cross-entropy next to the daily L1
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  clip_norm: 1.0         # gradient-norm clipping
+  batch_size: 512
+  max_epochs: 60
+  patience: 8
+  device: auto           # CUDA, then MPS, then CPU; compare runs of the same device only (DEC-051)
+flags:
+  simulator: true        # hourly sim_water, sim_flux, sim_wet (docs/sim.md)
+  daily_context: true    # daily inputs, site and season next to the sequence
+data:
+  regime: drop_pre
+  drop_flagged: true
