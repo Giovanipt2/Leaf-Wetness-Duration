@@ -21,6 +21,7 @@ Two views, both consumed through :func:`iter_folds` or :func:`split_bundle`:
 
 import hashlib
 import json
+import math
 import os
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
@@ -309,3 +310,43 @@ def split_bundle(
         bundle.filter(stations=train_stations, years=train_years),
         bundle.filter(stations=valid_stations, years=valid_years),
     )
+
+
+def subsample_training_stations(folds: Folds, fold: int, fraction: float = 1.0) -> list[str]:
+    """Training stations of a fold after a stratified reduction.
+
+    The reduced-station experiment keeps the validation fold untouched and shrinks only the
+    training side. Stations are drawn inside each climate group after a shuffle seeded by the
+    fold seed and the fold index (never by the model seed), so all models of a comparison see
+    exactly the same stations. At least one station per available group is kept, which avoids a
+    comparison where a small climate type disappears by chance.
+
+    Args:
+        folds: Common folds.
+        fold: Fold index.
+        fraction: Share of each group to keep, in ``(0, 1]``; 1 keeps every training station.
+
+    Returns:
+        Sorted station identifiers.
+
+    Raises:
+        ValueError: If ``fold`` or ``fraction`` is invalid.
+    """
+    if not 0 <= fold < folds.n_folds:
+        raise ValueError(f"fold must be in [0, {folds.n_folds}), got {fold}")
+    if not 0 < fraction <= 1:
+        raise ValueError(f"fraction must be in (0, 1], got {fraction}")
+    stations = folds.training_stations(fold)
+    if fraction == 1:
+        return stations
+    members: dict[str, list[str]] = defaultdict(list)
+    for station in stations:
+        members[folds.groups[station]].append(station)
+    rng = np.random.default_rng([folds.seed, fold])
+    kept = []
+    for group in sorted(members):
+        group_stations = sorted(members[group])
+        order = rng.permutation(len(group_stations))
+        n_keep = max(1, math.ceil(fraction * len(group_stations)))
+        kept.extend(group_stations[i] for i in order[:n_keep])
+    return sorted(kept)

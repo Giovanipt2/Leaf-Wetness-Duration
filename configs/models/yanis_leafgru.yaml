@@ -1,0 +1,34 @@
+# Hybrid GRU: weather -> GRU -> learned leaf properties -> differentiable water balance
+# (leafwet/models/yanis_leafgru.py). The physics is inside the forward pass, not an input.
+name: yanis_leafgru
+params:
+  context_days: 2          # D-2, D-1, D: 72 hourly steps
+  hidden_size: 64
+  num_layers: 2
+  static_size: 32
+  property_size: 32        # width of the learned-property and correction heads
+  dropout: 0.2
+  max_cooling: 6.0         # learned leaf temperature below i5 (degC)
+  max_heating: 15.0        # learned leaf temperature above i5 (degC)
+  conductance: 0.42        # base vapour conductance (mm/h/kPa at 1 m/s)
+  min_wind: 0.1            # m/s
+  activity_min: 0.8        # learned surface activity range
+  activity_max: 1.0
+  log_scale_limit: 2.0     # k_scale in [exp(-2), exp(2)]
+  capacity: 0.2            # water film capacity (mm)
+  wet_film: 0.005          # film above which the leaf is wet (mm)
+  max_correction: 2.0      # bounded learned correction of the daily sum (hours)
+  property_weight: 0.001   # keep learned properties near their physical defaults
+  hourly_weight: 1.0       # hourly BCE next to the daily L1
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  clip_norm: 1.0
+  batch_size: 512
+  max_epochs: 60
+  patience: 8
+  device: auto
+flags:
+  daily_context: true      # daily inputs, site and season next to the sequence
+data:
+  regime: drop_pre
+  drop_flagged: true

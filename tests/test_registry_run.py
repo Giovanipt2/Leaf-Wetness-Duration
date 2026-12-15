@@ -128,6 +128,13 @@ def test_dry_run_never_writes(paths: RunPaths) -> None:
     assert "new run" in describe_action(RunAction.START, paths, spec)
 
 
+def test_reduced_station_fraction_is_part_of_the_run_identity() -> None:
+    """Changing the station share changes the run hash; the default keeps the old identity."""
+    full = make_spec()
+    assert full.run_hash == make_spec(train_station_fraction=1.0).run_hash
+    assert full.run_hash != make_spec(train_station_fraction=0.5).run_hash
+
+
 def test_dry_run_reports_conflict_without_raising(paths: RunPaths) -> None:
     """A dry run on a conflicting folder returns CONFLICT instead of raising."""
     begin_run(paths, make_spec())

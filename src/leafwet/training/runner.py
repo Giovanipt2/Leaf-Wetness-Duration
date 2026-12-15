@@ -39,7 +39,7 @@ from leafwet.data.prepare import (
     prepare_training,
     strip_targets,
 )
-from leafwet.data.splits import Folds, split_bundle
+from leafwet.data.splits import Folds, split_bundle, subsample_training_stations
 from leafwet.evaluation.cost import FIT_TIME, fold_cost, summarise_cost
 from leafwet.evaluation.evaluate import evaluate_run, oof_path
 from leafwet.evaluation.metrics import MAIN_METRIC, PRED_COLUMN, TRUE_COLUMN, mae
@@ -132,7 +132,11 @@ def check_predictions(predictions: np.ndarray, expected_rows: int, model: str) -
 
 
 def fold_bundles(
-    prepared: PreparedData, folds: Folds, fold: int, view: str
+    prepared: PreparedData,
+    folds: Folds,
+    fold: int,
+    view: str,
+    train_station_fraction: float = 1.0,
 ) -> tuple[DataBundle, DataBundle, DataBundle, np.ndarray]:
     """Bundles of one fold under the common contract.
 
@@ -141,6 +145,8 @@ def fold_bundles(
         folds: Common folds.
         fold: Fold index.
         view: Validation view.
+        train_station_fraction: Share of the fold's training stations to keep (reduced-station
+            experiment); the validation stations are never reduced.
 
     Returns:
         ``(train_fit, valid_fit, valid_truth, valid_main)``: training bundle with hidden targets,
@@ -153,6 +159,10 @@ def fold_bundles(
     train, valid = split_bundle(prepared.bundle, folds, fold, view)
     if valid.daily.empty:
         raise ValueError(f"fold {fold} has no validation day in view '{view}'")
+    if train_station_fraction != 1.0:
+        train = train.filter(
+            stations=subsample_training_stations(folds, fold, train_station_fraction)
+        )
     train_fit = mask_targets(train, days_in(train.daily, prepared.hidden))
     valid_main = main_subset(valid.daily, prepared.flagged)
     valid_fit = mask_targets(valid, ~valid_main)
@@ -180,7 +190,9 @@ def _run_fold(
         ValueError: If the fold has no usable validation day or the predictions are invalid.
     """
     seed_everything(spec.seed)
-    train_fit, valid_fit, valid, valid_main = fold_bundles(prepared, folds, fold, spec.view)
+    train_fit, valid_fit, valid, valid_main = fold_bundles(
+        prepared, folds, fold, spec.view, spec.train_station_fraction
+    )
     model_class = get_model_class(spec.model.name)
     model = model_class(spec.model.params, spec.model.flags, spec.seed)
     started = time.perf_counter()
@@ -317,6 +329,7 @@ def train_experiment(
             model=model,
             seed=seed,
             view=experiment.view,
+            train_station_fraction=experiment.train_station_fraction,
             data_config_hash=data_config_hash,
             folds_fingerprint=folds.fingerprint,
         )

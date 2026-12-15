@@ -1,0 +1,8 @@
+# Ablation: hybrid GRU without the learned daily correction (pure water balance).
+name: yanis_leafgru_nocorrection
+model: yanis_leafgru
+seeds: [0]
+view: spatial
+overrides:
+  params:
+    max_correction: 0.0

@@ -22,6 +22,7 @@ from leafwet.data.splits import (
     make_folds,
     save_folds,
     split_bundle,
+    subsample_training_stations,
 )
 from leafwet.utils.paths import resolve_repo_path
 from tests.synthetic import write_station_folder
@@ -172,6 +173,26 @@ def test_unknown_station_or_view_raises(small_folds: Folds) -> None:
         next(iter_folds(frame_for(["84007004"], [2022]), small_folds))
     with pytest.raises(ValueError, match="view"):
         next(iter_folds(frame_for(STATIONS, [2022]), small_folds, "random"))
+
+
+def test_reduced_training_stations_keep_the_validation_fold(small_folds: Folds) -> None:
+    """The reduced-station subset is deterministic, stratified and disjoint from validation."""
+    for fold in range(small_folds.n_folds):
+        full = subsample_training_stations(small_folds, fold)
+        reduced = subsample_training_stations(small_folds, fold, 0.25)
+        assert reduced == subsample_training_stations(small_folds, fold, 0.25)
+        assert set(reduced) <= set(full)
+        assert reduced and len(reduced) < len(full)
+        assert set(reduced).isdisjoint(small_folds.validation_stations(fold))
+        groups = {small_folds.groups[station] for station in full}
+        assert {small_folds.groups[station] for station in reduced} == groups
+
+
+@pytest.mark.parametrize("fraction", [0.0, -0.2, 1.5])
+def test_invalid_reduced_fraction_is_refused(small_folds: Folds, fraction: float) -> None:
+    """A fraction outside (0, 1] raises."""
+    with pytest.raises(ValueError, match="fraction"):
+        subsample_training_stations(small_folds, 0, fraction)
 
 
 @pytest.mark.parametrize("view", [SPATIAL, SPATIOTEMPORAL])

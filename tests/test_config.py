@@ -90,6 +90,16 @@ def test_yaml_lists_become_tuples() -> None:
         from_dict(ExperimentConfig, {"name": "e", "model": "toy", "seeds": [0, "1"]})
 
 
+def test_experiment_reduced_station_fraction_defaults_to_all() -> None:
+    """The reduced-station experiment is opt-in and accepts a float share."""
+    default = from_dict(ExperimentConfig, {"name": "e", "model": "toy"})
+    reduced = from_dict(
+        ExperimentConfig, {"name": "e", "model": "toy", "train_station_fraction": 0.5}
+    )
+    assert default.train_station_fraction == 1.0
+    assert reduced.train_station_fraction == 0.5
+
+
 def test_override_changes_existing_nested_keys(models_dir: Path) -> None:
     """Overrides merge into nested mappings and keep the other values."""
     config = load_model_config(

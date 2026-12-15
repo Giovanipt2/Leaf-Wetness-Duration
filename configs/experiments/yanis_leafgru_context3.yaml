@@ -1,0 +1,8 @@
+# Ablation: longer warm-up (D-3..D, 96 hours) for the water film.
+name: yanis_leafgru_context3
+model: yanis_leafgru
+seeds: [0]
+view: spatial
+overrides:
+  params:
+    context_days: 3

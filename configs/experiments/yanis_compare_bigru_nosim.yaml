@@ -1,0 +1,8 @@
+# Comparison baseline: bidirectional GRU on hourly weather only (no simulator inputs).
+name: yanis_compare_bigru_nosim
+model: yanis_bigru
+seeds: [0, 1, 2]
+view: spatial
+overrides:
+  flags:
+    simulator: false

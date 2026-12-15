@@ -1,0 +1,5 @@
+# Hybrid GRU with the differentiable leaf water balance.
+name: yanis_leafgru
+model: yanis_leafgru
+seeds: [0]
+view: spatial

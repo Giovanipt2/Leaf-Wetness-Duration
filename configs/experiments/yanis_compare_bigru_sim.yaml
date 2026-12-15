@@ -1,0 +1,5 @@
+# Comparison baseline: bidirectional GRU with the bucket-simulator features as inputs.
+name: yanis_compare_bigru_sim
+model: yanis_bigru
+seeds: [0, 1, 2]
+view: spatial

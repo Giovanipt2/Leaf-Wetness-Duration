@@ -64,6 +64,7 @@ def run(
     params: dict | None = None,
     dry_run: bool = False,
     view: str = "spatial",
+    train_station_fraction: float = 1.0,
 ) -> list:
     """Train one synthetic experiment.
 
@@ -75,12 +76,19 @@ def run(
         params: Model parameters.
         dry_run: Only decide.
         view: Validation view.
+        train_station_fraction: Share of each fold's training stations to keep.
 
     Returns:
         The run outcomes.
     """
     return train_experiment(
-        ExperimentConfig(name="exp", model=model, seeds=(0,), view=view),
+        ExperimentConfig(
+            name="exp",
+            model=model,
+            seeds=(0,),
+            view=view,
+            train_station_fraction=train_station_fraction,
+        ),
         ModelConfig(name=model, params=params or {}),
         data_config=DataConfig(),
         folds=folds,
@@ -108,6 +116,21 @@ def test_full_run_writes_every_artefact(bundle: DataBundle, folds: Folds, tmp_pa
     }
     meta = read_meta(paths)
     assert meta is not None and meta["status"] == "completed" and meta["fit_time_s"] >= 0
+
+
+def test_reduced_station_experiment_trains_on_fewer_days(
+    bundle: DataBundle, folds: Folds, tmp_path: Path
+) -> None:
+    """The reduced-station option shrinks the training side of every fold only."""
+    (full,) = run(bundle, folds, tmp_path / "full")
+    (reduced,) = run(bundle, folds, tmp_path / "reduced", train_station_fraction=0.25)
+    full_history, reduced_history = (
+        pd.read_csv(full.paths.history),
+        pd.read_csv(reduced.paths.history),
+    )
+    assert (reduced_history["n_train_days"] <= full_history["n_train_days"]).all()
+    assert (reduced_history["n_train_days"] < full_history["n_train_days"]).any()
+    assert (reduced_history["n_valid_days"] == full_history["n_valid_days"]).all()
 
 
 def test_second_call_skips(bundle: DataBundle, folds: Folds, tmp_path: Path) -> None:

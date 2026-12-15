@@ -1,0 +1,5 @@
+# Candidate: the GRU predicts leaf properties, the differentiable water balance makes the wetness.
+name: yanis_compare_leafgru
+model: yanis_leafgru
+seeds: [0, 1, 2]
+view: spatial

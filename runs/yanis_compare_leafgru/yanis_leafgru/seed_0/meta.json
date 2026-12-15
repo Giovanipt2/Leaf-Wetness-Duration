@@ -1,0 +1,34 @@
+{
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_compare_leafgru",
+  "finished_at": null,
+  "fit_time_s": null,
+  "flags": {
+    "daily_context": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "physical-sim-feature-test",
+    "commit": "f7d2a1098e10577b68115d6a7c8d4ba905b54f18",
+    "dirty": true
+  },
+  "machine": {
+    "cpu_count": 8,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Ordinateur-portable-de-blot.local",
+    "mps_available": true,
+    "numpy": "2.5.5",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "python": "3.12.0",
+    "torch": "2.15.0"
+  },
+  "model": "yanis_leafgru",
+  "model_config_hash": "3934323aa23e",
+  "resumed": 0,
+  "run_hash": "8bae4cf0361b",
+  "seed": 0,
+  "started_at": "2026-12-15T18:11:44+00:00",
+  "status": "running",
+  "view": "spatial"
+}

@@ -1,0 +1,6 @@
+# Reduced-station comparison: hybrid GRU with the water balance, about a third of the stations.
+name: yanis_compare_leafgru_few
+model: yanis_leafgru
+seeds: [0, 1, 2]
+view: spatial
+train_station_fraction: 0.25

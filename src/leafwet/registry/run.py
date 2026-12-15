@@ -99,6 +99,8 @@ class RunSpec:
         model: Model configuration (after experiment overrides).
         seed: Seed of the run.
         view: Validation view (``"spatial"`` or ``"spatiotemporal"``).
+        train_station_fraction: Share of each fold's training stations kept; 1.0 is the common
+            contract and is omitted from the hash so old runs stay comparable.
         data_config_hash: :func:`~leafwet.config.config_hash` of the data configuration.
         folds_fingerprint: :attr:`~leafwet.data.splits.Folds.fingerprint` of the folds used.
     """
@@ -109,6 +111,7 @@ class RunSpec:
     view: str
     data_config_hash: str
     folds_fingerprint: str
+    train_station_fraction: float = 1.0
 
     @property
     def model_config_hash(self) -> str:
@@ -126,6 +129,8 @@ class RunSpec:
             "data_config_hash": self.data_config_hash,
             "folds_fingerprint": self.folds_fingerprint,
         }
+        if self.train_station_fraction != 1.0:
+            payload["train_station_fraction"] = self.train_station_fraction
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:RUN_HASH_LENGTH]
 

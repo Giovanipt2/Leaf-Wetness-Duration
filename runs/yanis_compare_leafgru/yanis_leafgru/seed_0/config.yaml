@@ -1,0 +1,32 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags:
+  daily_context: true
+name: yanis_leafgru
+params:
+  activity_max: 1.0
+  activity_min: 0.8
+  batch_size: 512
+  capacity: 0.2
+  clip_norm: 1.0
+  conductance: 0.42
+  context_days: 2
+  device: auto
+  dropout: 0.2
+  hidden_size: 64
+  hourly_weight: 1.0
+  learning_rate: 0.001
+  log_scale_limit: 2.0
+  max_cooling: 6.0
+  max_correction: 2.0
+  max_epochs: 60
+  max_heating: 15.0
+  min_wind: 0.1
+  num_layers: 2
+  patience: 8
+  property_size: 32
+  property_weight: 0.001
+  static_size: 32
+  weight_decay: 0.0001
+  wet_film: 0.005

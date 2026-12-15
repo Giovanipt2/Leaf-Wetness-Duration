@@ -1,0 +1,9 @@
+# Reduced-station comparison: GRU on hourly weather only, about a third of the training stations.
+name: yanis_compare_bigru_nosim_few
+model: yanis_bigru
+seeds: [0, 1, 2]
+view: spatial
+train_station_fraction: 0.25
+overrides:
+  flags:
+    simulator: false

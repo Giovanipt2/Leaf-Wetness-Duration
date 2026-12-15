@@ -1,0 +1,8 @@
+# Ablation: hybrid GRU trained on the daily sum only (no hourly BCE).
+name: yanis_leafgru_nohourly
+model: yanis_leafgru
+seeds: [0]
+view: spatial
+overrides:
+  params:
+    hourly_weight: 0.0

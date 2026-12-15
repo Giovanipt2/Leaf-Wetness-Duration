@@ -170,6 +170,9 @@ class ExperimentConfig:
         model: Name of the model config to run (``configs/models/<model>.yaml``).
         seeds: Seeds to run, one run folder per seed.
         view: Validation view, ``"spatial"`` (primary) or ``"spatiotemporal"``.
+        train_station_fraction: Share of each fold's training stations to keep (1.0 = all).
+            The subset is stratified by climate group and drawn from the fold seed and the fold
+            index only, so every model and seed of a comparison train on the same stations.
         overrides: Values merged into the model config (only existing keys may change).
         search: Search space of ``lw tune``: dotted model-config path (``params.…``) →
             ``{type: float | int | categorical, low, high, log, choices}``.
@@ -180,6 +183,7 @@ class ExperimentConfig:
     model: str
     seeds: tuple[int, ...] = (0,)
     view: str = "spatial"
+    train_station_fraction: float = 1.0
     overrides: dict[str, Any] = field(default_factory=dict)
     search: dict[str, dict[str, Any]] = field(default_factory=dict)
     tune: TuneOptions = field(default_factory=TuneOptions)
