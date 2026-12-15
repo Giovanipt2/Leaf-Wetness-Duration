@@ -55,6 +55,31 @@ class Comparison:
     n_stations: int
 
 
+def average_seed_predictions(frames: list[pd.DataFrame]) -> pd.DataFrame:
+    """Mean OOF prediction over the seeds of a configuration (DEC-056).
+
+    Training randomness is not covered by the station bootstrap, so greedy comparisons use the
+    mean of 3 seeds, which divides that noise by about √3.
+
+    Args:
+        frames: OOF frames of the seeds (same configuration).
+
+    Returns:
+        One OOF frame on the days present in every seed; ``dh_pred`` is the mean.
+
+    Raises:
+        ValueError: If no frame is given.
+    """
+    if not frames:
+        raise ValueError("no OOF frame to average")
+    keys = [STATION_COLUMN, DATE_COLUMN]
+    base = frames[0].drop(columns=[PRED_COLUMN])
+    stacked = pd.concat([frame[[*keys, PRED_COLUMN]] for frame in frames], ignore_index=True)
+    counts = stacked.groupby(keys)[PRED_COLUMN].agg(["mean", "size"]).reset_index()
+    common = counts[counts["size"] == len(frames)].rename(columns={"mean": PRED_COLUMN})
+    return base.merge(common[[*keys, PRED_COLUMN]], on=keys, how="inner")
+
+
 def _station_errors(oof_a: pd.DataFrame, oof_b: pd.DataFrame) -> pd.DataFrame:
     """Per-station MAE of both runs on their common scored main-subset days.
 

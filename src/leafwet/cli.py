@@ -13,6 +13,7 @@ Example:
 import argparse
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from leafwet import __version__
 from leafwet.data.constants import DEFAULT_RAW_DIR, MANIFEST_PATH
@@ -91,9 +92,30 @@ def _add_model_commands(commands: argparse._SubParsersAction) -> None:
         "compare",
         help="paired station-bootstrap comparison of two runs on the main subset (B − A)",
     )
-    compare.add_argument("--a", required=True, help="run A: experiment name, optionally :seed")
-    compare.add_argument("--b", required=True, help="run B: experiment name, optionally :seed")
+    compare.add_argument(
+        "--a", required=True, help="run A: experiment (mean of its seeds) or experiment:seed"
+    )
+    compare.add_argument(
+        "--b", required=True, help="run B: experiment (mean of its seeds) or experiment:seed"
+    )
     compare.set_defaults(handler=_run_compare)
+
+    predict = commands.add_parser(
+        "predict",
+        help="train the final models of an experiment's seeds and write a validated submission",
+    )
+    predict.add_argument("--experiment", required=True, help="experiment with completed runs")
+    predict.set_defaults(handler=_run_predict)
+
+    submit = commands.add_parser(
+        "submit", help="re-validate a submission file and send it to Kaggle (needs --confirm)"
+    )
+    submit.add_argument("--file", type=Path, required=True, help="submission CSV")
+    submit.add_argument("--message", required=True, help="Kaggle submission description")
+    submit.add_argument(
+        "--confirm", action="store_true", help="really submit (3 per day for the whole team)"
+    )
+    submit.set_defaults(handler=_run_submit)
 
 
 def _run_models(args: argparse.Namespace) -> int:
@@ -224,31 +246,38 @@ def _run_tune(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_folder(spec: str) -> Path:
-    """Run folder of ``experiment[:seed]`` (seed 0 by default).
+def _load_oof(spec: str) -> Any:
+    """OOF predictions of ``experiment`` (mean over its seeds) or ``experiment:seed``.
 
     Args:
-        spec: E.g. ``"giovani_gbdt_lgbm_default"`` or ``"giovani_gbdt_lgbm_default:1"``.
+        spec: E.g. ``"giovani_gbdt_lgbm_default"`` (every seed averaged, DEC-056) or
+            ``"giovani_gbdt_lgbm_default:1"`` (one seed).
 
     Returns:
-        ``runs/<experiment>/<model>/seed_<k>``.
+        OOF frame; with several seeds ``dh_pred`` is their mean on the common days.
 
     Raises:
-        ValueError: If no single run folder with OOF predictions matches.
+        ValueError: If no run with OOF predictions matches.
     """
+    import pandas as pd
+
+    from leafwet.evaluation.compare import average_seed_predictions
     from leafwet.registry.run import RUNS_ROOT, SEED_PREFIX
     from leafwet.utils.paths import resolve_repo_path
 
     experiment, _, seed = spec.partition(":")
-    pattern = f"*/{SEED_PREFIX}{seed or 0}"
-    folders = sorted(resolve_repo_path(RUNS_ROOT / experiment).glob(pattern))
-    folders = [folder for folder in folders if (folder / "oof" / "predictions.parquet").is_file()]
-    if len(folders) != 1:
+    pattern = f"*/{SEED_PREFIX}{seed}" if seed else f"*/{SEED_PREFIX}*"
+    files = sorted(
+        folder / "oof" / "predictions.parquet"
+        for folder in resolve_repo_path(RUNS_ROOT / experiment).glob(pattern)
+    )
+    files = [file for file in files if file.is_file()]
+    if not files or (seed and len(files) != 1):
         raise ValueError(
-            f"{spec}: expected one run with OOF predictions, found {len(folders)} "
+            f"{spec}: found {len(files)} runs with OOF predictions "
             "(OOF files are not committed: compare runs trained on this machine)"
         )
-    return folders[0]
+    return average_seed_predictions([pd.read_parquet(file) for file in files])
 
 
 def _run_compare(args: argparse.Namespace) -> int:
@@ -260,18 +289,11 @@ def _run_compare(args: argparse.Namespace) -> int:
     Returns:
         Exit code 0, or 1 if the runs cannot be compared.
     """
-    import pandas as pd
-
     from leafwet.data.climate import load_station_groups
     from leafwet.evaluation.compare import INTERVAL, paired_comparison
 
     try:
-        folder_a, folder_b = _run_folder(args.a), _run_folder(args.b)
-        result = paired_comparison(
-            pd.read_parquet(folder_a / "oof" / "predictions.parquet"),
-            pd.read_parquet(folder_b / "oof" / "predictions.parquet"),
-            load_station_groups(),
-        )
+        result = paired_comparison(_load_oof(args.a), _load_oof(args.b), load_station_groups())
     except ValueError as error:
         print(f"error: {error}")
         return 1
@@ -284,6 +306,106 @@ def _run_compare(args: argparse.Namespace) -> int:
         f"({result.n_stations} stations, {result.n_days} common days)"
     )
     print(result.per_type.round(4).to_string())
+    return 0
+
+
+def _run_predict(args: argparse.Namespace) -> int:
+    """Run ``lw predict``.
+
+    Args:
+        args: Parsed arguments (``experiment``).
+
+    Returns:
+        Exit code 0 if the written file passes every check, 1 otherwise.
+    """
+    import pandas as pd
+
+    from leafwet.config import load_data_config
+    from leafwet.evaluation.submission import (
+        SUBMISSIONS_DIR,
+        build_submission,
+        read_sample,
+        validate_submission,
+        write_submission,
+    )
+    from leafwet.inference import predict_experiment
+    from leafwet.utils.log import setup_logging
+    from leafwet.utils.paths import resolve_repo_path
+
+    setup_logging()
+    data_config = load_data_config()
+    predictions = predict_experiment(args.experiment, data_config)
+    sample = read_sample(data_config.raw_dir)
+    path = resolve_repo_path(SUBMISSIONS_DIR / f"{args.experiment}.csv")
+    write_submission(build_submission(predictions), sample, path)
+    check = validate_submission(pd.read_csv(path, dtype={"id": str}), sample)
+    by_station = predictions.groupby("station_id")["dh"].mean().round(2).to_dict()
+    print(f"{path}: {check.n_rows} rows, mean dh {check.mean_dh:.3f} h")
+    print(f"mean per station: {by_station}")
+    if not check.ok:
+        print("INVALID — do not submit:")
+        for problem in check.problems:
+            print(f"  - {problem}")
+        return 1
+    print("valid: every check passed (columns, ids and order, range, no missing value)")
+    return 0
+
+
+def _run_submit(args: argparse.Namespace) -> int:
+    """Run ``lw submit``: validate again, then submit through the Kaggle CLI and log it.
+
+    Args:
+        args: Parsed arguments (``file``, ``message``, ``confirm``).
+
+    Returns:
+        Exit code 0 on a submitted (or dry-run valid) file, 1 otherwise.
+    """
+    import datetime
+    import hashlib
+    import os
+    import subprocess
+
+    import pandas as pd
+    from dotenv import find_dotenv, load_dotenv
+
+    from leafwet.config import load_data_config
+    from leafwet.data.constants import COMPETITION_SLUG
+    from leafwet.evaluation.submission import SUBMISSIONS_DIR, read_sample, validate_submission
+    from leafwet.utils.paths import resolve_repo_path
+
+    path = resolve_repo_path(args.file)
+    check = validate_submission(
+        pd.read_csv(path, dtype={"id": str}), read_sample(load_data_config().raw_dir)
+    )
+    if not check.ok:
+        print(f"INVALID — not submitted: {list(check.problems)}")
+        return 1
+    print(f"{path}: valid ({check.n_rows} rows, mean dh {check.mean_dh:.3f} h)")
+    if not args.confirm:
+        print("dry run: add --confirm to submit (3 submissions per day for the whole team)")
+        return 0
+    load_dotenv(find_dotenv(usecwd=True))
+    command = ["kaggle", "competitions", "submit", "-c", COMPETITION_SLUG, "-f", str(path)]
+    result = subprocess.run(
+        [*command, "-m", args.message], capture_output=True, text=True, env=os.environ.copy()
+    )
+    print(result.stdout.strip() or result.stderr.strip())
+    if result.returncode != 0:
+        return 1
+    log = resolve_repo_path(SUBMISSIONS_DIR / "log.csv")
+    row = pd.DataFrame(
+        [
+            {
+                "submitted_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+                "file": path.name,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()[:12],
+                "mean_dh": round(check.mean_dh, 4),
+                "message": args.message,
+            }
+        ]
+    )
+    row.to_csv(log, mode="a", header=not log.is_file(), index=False)
+    print(f"logged in {log}")
     return 0
 
 

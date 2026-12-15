@@ -1,0 +1,8 @@
+# Greedy stage 0a decision: CatBoost anchor = patience 300, cap 6,000 trees (early stopping still
+# decides), 3 seeds. Replaces giovani_gbdt_catboost_default as the CatBoost starting point.
+name: giovani_gbdt_catboost_s0_anchor
+model: giovani_gbdt_catboost
+seeds: [0, 1, 2]
+view: spatial
+overrides:
+  params: {early_stopping_rounds: 300, iterations: 6000}

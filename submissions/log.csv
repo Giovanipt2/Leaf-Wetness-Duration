@@ -1,0 +1,2 @@
+submitted_at,file,sha256,mean_dh,message
+2026-12-15T17:22:29+00:00,giovani_gbdt_lgbm_s0_best.csv,55499176e8dc,7.6098,"B LightGBM coarse-tuned, 3 seeds, CV main 2.710"
