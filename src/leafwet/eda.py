@@ -8,7 +8,7 @@ Parts: A structure (steps 1–3), B target (4–6), C space (7–8), D time (9�
 E relationships and features (14–16).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
 import lightgbm as lgb
@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import squareform
+from scipy.stats import spearmanr
 from sklearn.feature_selection import mutual_info_regression
 from sklearn.linear_model import Lasso
 from statsmodels.tsa.seasonal import STL
@@ -68,13 +69,13 @@ DAILY_RANGES: dict[str, tuple[float, float]] = {
     "u8": (0, 24),
     "u9": (0, 24),
     "rr": (0, 300),
-    "rg": (0, 4000),
+    "rg": (0, 3600),
     "par": (0, 2500),
-    "v": (0, 40),
+    "v": (0, 15),
     "vx": (0, 70),
     "etpp": (0, 15),
 }
-"""Physically plausible ranges of daily variables (inclusive)."""
+"""Physically plausible ranges of daily variables (inclusive; limits of D-clean-inputs)."""
 
 HOURLY_RANGES: dict[str, tuple[float, float]] = {
     "h": (0, 1),
@@ -87,7 +88,7 @@ HOURLY_RANGES: dict[str, tuple[float, float]] = {
     "vt": (0, 200),
     "vx": (0, 70),
 }
-"""Physically plausible ranges of hourly variables (inclusive)."""
+"""Physically plausible ranges of hourly variables (inclusive; limits of D-clean-inputs)."""
 
 SPIKE_STEP = {"t": 8.0, "u": 40.0}
 """Hour-to-hour jump considered a spike (°C, %)."""
@@ -99,7 +100,13 @@ CONSTANT_RUN_DAYS = 7
 """Consecutive identical non-zero ``dh`` values that make a constant run suspicious."""
 
 ZERO_RUN_DAYS = 30
-"""Consecutive ``dh`` = 0 days worth reviewing (long dry spells are plausible in summer)."""
+"""Consecutive ``dh`` = 0 days that make a zero run a sensor failure (D-clean-sensor)."""
+
+ZERO_RUN_CANDIDATES = (14, 20, 30)
+"""Zero-run lengths compared before choosing ``ZERO_RUN_DAYS``."""
+
+SUMMER_MONTHS = (6, 7, 8)
+"""Months in which long dry spells are plausible (mainland climate)."""
 
 DRY_DAY_MIN_DH = 12.0
 """``dh`` considered high for a dry, sunny, dry-air day."""
@@ -108,13 +115,55 @@ DRY_DAY_MAX_UN = 40.0
 """Daily minimum humidity below which the air is dry (%)."""
 
 RAINY_DAY_MIN_RR = 5.0
-"""Daily rain above which a day is rainy (mm)."""
+"""Civil-day rain (sum of the hourly ``rr``) from which a day is rainy (mm)."""
+
+USED_FLAGS = ("constant_run", "long_zero_run", "dry_rainy_day", "sum_mismatch", "h_out_of_range")
+"""Flags combined into ``any_flag`` (D-clean-sensor; ``wet_dry_day`` is shown but not used)."""
 
 SUM_MISMATCH_HOURS = 2.0
 """|Σh − dh| above which daily and hourly targets disagree (hours)."""
 
 FULL_DAY_HOURS = 24
 """Number of hours in a complete day."""
+
+MIN_VALID_HOURS = 20
+"""Valid hourly values a day needs for hourly-derived features (D-coverage)."""
+
+WINDOW_SHIFTS = (-18, -12, -9, -6, -3, 0, 3, 6, 9, 12)
+"""Window shifts (hours) tried when matching daily variables with hourly values."""
+
+RADIATION_MONTH = 6
+"""Month used to locate the daily radiation cycle (long days)."""
+
+SUNRISE_RG = 5.0
+"""Mean hourly radiation above which an hour counts as daylight (J/cm²)."""
+
+SOLAR_NOON_UTC = 12.0
+"""Solar noon at longitude 0 (hours, UTC)."""
+
+DEGREES_PER_HOUR = 15.0
+"""Longitude degrees per hour of solar time."""
+
+HOUR_CODE_COLUMNS = ("itn", "itx", "iun", "iux", "ivx", "irrx")
+"""Daily columns that hold the time of day of an extreme (decimal hours)."""
+
+EARTH_RADIUS_KM = 6371.0
+"""Mean Earth radius for great-circle distances."""
+
+HOURLY_ANOMALY_LAGS = (0, 1, 3, 6, 12, 24, 48, 72, 120, 168)
+"""Lags (hours) of the deseasonalised hourly correlations."""
+
+DAILY_ANOMALY_LAGS = (0, 1, 2, 3, 5, 7, 14)
+"""Lags (days) of the deseasonalised daily correlations."""
+
+REGIME_START = pd.Timestamp("2018-07-01")
+"""First day of the post-2018 measurement regime (D-years)."""
+
+MAIN_METRIC_MIN_YEAR = 2019
+"""First year of the main ranking metric (clean days, D-years)."""
+
+MIN_YEARS_FOR_SLOPE = 4
+"""Years a station needs for a residual trend slope."""
 
 HOURLY_AGGREGATED = ("t", "u", "vt", "rg", "i5")
 """Hourly inputs summarised by mean, min, max for the 'hourly-derived' feature set."""
@@ -268,14 +317,18 @@ def missing_by(frame: pd.DataFrame, by: str, columns: Sequence[str]) -> pd.DataF
     return 100 * data.groupby(key.to_numpy()).mean()
 
 
-def missing_runs(daily: pd.DataFrame, column: str) -> pd.DataFrame:
+def missing_runs(
+    daily: pd.DataFrame, column: str, skip_years: Collection[int] = ()
+) -> pd.DataFrame:
     """Runs of consecutive missing days of a variable (whole periods vs scattered gaps).
 
-    Days absent from the frame count as missing too.
+    Days absent from the frame count as missing too, except the days of ``skip_years`` (the
+    held-out test years are absent by construction, not gaps); those days break a run.
 
     Args:
         daily: Daily frame.
         column: Variable to inspect.
+        skip_years: Years whose days are never counted as missing.
 
     Returns:
         One row per run: station, first missing day, length in days.
@@ -284,7 +337,7 @@ def missing_runs(daily: pd.DataFrame, column: str) -> pd.DataFrame:
     for station, rows in daily.groupby(STATION_COLUMN):
         series = rows.set_index(DATE_COLUMN)[column]
         full = series.reindex(pd.date_range(series.index.min(), series.index.max(), freq="D"))
-        missing = full.isna().to_numpy()
+        missing = full.isna().to_numpy() & ~full.index.year.isin(list(skip_years))
         if not missing.any():
             continue
         change = np.r_[True, missing[1:] != missing[:-1]]
@@ -293,6 +346,52 @@ def missing_runs(daily: pd.DataFrame, column: str) -> pd.DataFrame:
         for _, run in frame[frame["missing"]].groupby("run"):
             runs.append((station, run["day"].iloc[0], len(run)))
     return pd.DataFrame(runs, columns=[STATION_COLUMN, "start", "length_days"])
+
+
+def hourly_completeness(
+    bundle: DataBundle, columns: Sequence[str], min_hours: int = MIN_VALID_HOURS
+) -> pd.DataFrame:
+    """Share of station-days by number of valid hourly values, per hourly variable.
+
+    Station-days of the daily frame without any hourly row count as 0 valid hours.
+
+    Args:
+        bundle: Training bundle.
+        columns: Hourly variables.
+        min_hours: Valid hours a day needs for hourly-derived features (D-coverage).
+
+    Returns:
+        One row per variable: % of days with 24 valid hours, with ``min_hours``–23, and below
+        ``min_hours``.
+    """
+    keys = [STATION_COLUMN, DATE_COLUMN]
+    counts = bundle.hourly.groupby(keys)[list(columns)].count()
+    counts = counts.reindex(pd.MultiIndex.from_frame(bundle.daily[keys]), fill_value=0)
+    return pd.DataFrame(
+        {
+            "pct_24": 100 * (counts == FULL_DAY_HOURS).mean(),
+            f"pct_{min_hours}_23": 100 * ((counts >= min_hours) & (counts < FULL_DAY_HOURS)).mean(),
+            f"pct_below_{min_hours}": 100 * (counts < min_hours).mean(),
+        }
+    )
+
+
+def missing_target_with_hours(
+    bundle: DataBundle, min_hours: int = MIN_VALID_HOURS
+) -> dict[str, int]:
+    """Days whose ``dh`` is missing although the hourly ``h`` is (almost) complete.
+
+    Args:
+        bundle: Training bundle.
+        min_hours: Valid hourly ``h`` values that make a day (almost) complete.
+
+    Returns:
+        ``{"dh_missing": n, "with_enough_hourly_h": n}``.
+    """
+    consistency = hourly_vs_daily(bundle)
+    missing = consistency[DAILY_TARGET].isna()
+    enough = consistency["h_hours"].fillna(0) >= min_hours
+    return {"dh_missing": int(missing.sum()), "with_enough_hourly_h": int((missing & enough).sum())}
 
 
 def range_violations(
@@ -324,6 +423,28 @@ def range_violations(
             }
         )
     return pd.DataFrame(rows).set_index("variable")
+
+
+def outside_range_rows(
+    frame: pd.DataFrame, ranges: Mapping[str, tuple[float, float]], keys: Sequence[str]
+) -> pd.DataFrame:
+    """Rows with a value outside its plausible range, one row per offending value.
+
+    Args:
+        frame: Daily or hourly frame.
+        ranges: Variable → (low, high), inclusive.
+        keys: Identifying columns to keep (station, date, hour…).
+
+    Returns:
+        Long table: the ``keys``, ``variable`` and ``value``.
+    """
+    parts = [pd.DataFrame(columns=[*keys, "variable", "value"])]
+    for column, (low, high) in ranges.items():
+        if column not in frame:
+            continue
+        bad = frame[(frame[column] < low) | (frame[column] > high)]
+        parts.append(bad[list(keys)].assign(variable=column, value=bad[column].to_numpy()))
+    return pd.concat([p for p in parts if not p.empty] or parts[:1], ignore_index=True)
 
 
 def hourly_spikes(hourly: pd.DataFrame, steps: Mapping[str, float] = SPIKE_STEP) -> pd.DataFrame:
@@ -445,6 +566,135 @@ def day_alignment(
     return pd.DataFrame(rows).set_index("shift_h")
 
 
+def window_alignment(
+    daily: pd.DataFrame,
+    hourly: pd.DataFrame,
+    pairs: Mapping[str, tuple[str, str]],
+    shifts: Sequence[int] = WINDOW_SHIFTS,
+) -> pd.DataFrame:
+    """Which 24-hour window each daily variable summarises (generalises :func:`day_alignment`).
+
+    For a shift ``s`` day ``D`` covers the hourly intervals starting in
+    ``[D + s h, D + 24 h + s h)``; the hourly statistic over that window is compared with the daily
+    value (windows with 24 valid hourly values only).
+
+    Args:
+        daily: Daily frame.
+        hourly: Hourly frame (may hold derived columns, e.g. ``u8 + u9``).
+        pairs: Daily variable → (hourly variable, statistic: ``"sum"``, ``"mean"``, ``"min"`` or
+            ``"max"``).
+        shifts: Window shifts in hours.
+
+    Returns:
+        Daily variables × shifts (MAE between the daily value and the hourly statistic), plus
+        ``best_shift``.
+    """
+    hourly_columns = sorted({column for column, _ in pairs.values()})
+    reference = daily.set_index([STATION_COLUMN, DATE_COLUMN])
+    table: dict[str, dict[int, float]] = {}
+    for shift in shifts:
+        day = (hourly[HOUR_START_COLUMN] - pd.Timedelta(hours=shift)).dt.floor("D")
+        grouped = hourly.groupby([hourly[STATION_COLUMN], day.rename(DATE_COLUMN)])
+        counts = grouped[hourly_columns].count()
+        for daily_column, (hourly_column, statistic) in pairs.items():
+            values = grouped[hourly_column].agg(statistic)
+            values = values.where(counts[hourly_column] == FULL_DAY_HOURS).rename("hourly")
+            joined = pd.concat([values, reference[daily_column].rename("daily")], axis=1)
+            joined = joined.dropna()
+            table.setdefault(daily_column, {})[shift] = float(
+                (joined["hourly"] - joined["daily"]).abs().mean()
+            )
+    result = pd.DataFrame(table).T
+    result["best_shift"] = result[list(shifts)].idxmin(axis=1)
+    return result
+
+
+def radiation_timing(
+    bundle: DataBundle, month: int = RADIATION_MONTH, threshold: float = SUNRISE_RG
+) -> pd.DataFrame:
+    """Daily radiation cycle per station, to check the clock of the hourly files.
+
+    If the clock is UTC, the radiation peaks in the hour ending just after solar noon,
+    ``12 − longitude / 15`` UTC; at local time it peaks near ``heure`` 12–13 everywhere.
+
+    Args:
+        bundle: Training bundle.
+        month: Month averaged (long days).
+        threshold: Mean hourly ``rg`` above which an hour counts as daylight (J/cm²).
+
+    Returns:
+        One row per station: ``heure`` of the highest mean ``rg``, first daylight ``heure``,
+        longitude and the solar noon in UTC hours.
+    """
+    rows = bundle.hourly[bundle.hourly[DATE_COLUMN].dt.month == month]
+    profile = rows.groupby([STATION_COLUMN, HOUR_COLUMN])["rg"].mean().unstack()
+    longitude = bundle.stations.set_index(STATION_COLUMN)["longitude"].reindex(profile.index)
+    return pd.DataFrame(
+        {
+            "peak_heure": profile.idxmax(axis=1),
+            "first_daylight_heure": (profile > threshold).idxmax(axis=1),
+            "longitude": longitude,
+            "solar_noon_utc": SOLAR_NOON_UTC - longitude / DEGREES_PER_HOUR,
+        }
+    )
+
+
+def hour_code_summary(
+    daily: pd.DataFrame, columns: Sequence[str] = HOUR_CODE_COLUMNS
+) -> pd.DataFrame:
+    """Format of the time-of-day columns (decimal hours or codes?).
+
+    Args:
+        daily: Daily frame.
+        columns: Time-of-day columns.
+
+    Returns:
+        One row per column: count, min, max, % of zeros, % of non-integer values and % of values
+        on a 0.1 h grid.
+    """
+    rows = {}
+    for column in columns:
+        values = daily[column].dropna()
+        tenths = values * 10
+        rows[column] = {
+            "count": len(values),
+            "min": values.min(),
+            "max": values.max(),
+            "pct_zero": 100 * (values == 0).mean(),
+            "pct_non_integer": 100 * (values % 1 != 0).mean(),
+            "pct_on_tenths": 100 * np.isclose(tenths, tenths.round()).mean(),
+        }
+    return pd.DataFrame(rows).T
+
+
+def no_rain_code(daily: pd.DataFrame) -> pd.Series:
+    """Share of ``irrx`` = 0 by class of daily rain (is 0 a 'no rain' code?).
+
+    Args:
+        daily: Daily frame.
+
+    Returns:
+        Share of days with ``irrx`` = 0 for ``rr`` = 0, 0 < ``rr`` < 1 and ``rr`` ≥ 1 mm.
+    """
+    rain = daily["rr"]
+    classes = {"rr = 0": rain == 0, "0 < rr < 1": (rain > 0) & (rain < 1), "rr >= 1": rain >= 1}
+    return pd.Series(
+        {name: float((daily.loc[mask, "irrx"] == 0).mean()) for name, mask in classes.items()}
+    )
+
+
+def civil_day_rain(hourly: pd.DataFrame) -> pd.Series:
+    """Rain of the civil day: sum of the hourly ``rr`` of each station-day.
+
+    Args:
+        hourly: Hourly frame.
+
+    Returns:
+        Rain (mm) indexed by station and date; NaN when no hourly value is known.
+    """
+    return hourly.groupby([STATION_COLUMN, DATE_COLUMN])["rr"].sum(min_count=1)
+
+
 def _constant_runs(series: pd.Series, min_days: int) -> pd.Series:
     """Flag days inside runs of at least ``min_days`` identical consecutive values.
 
@@ -462,13 +712,14 @@ def _constant_runs(series: pd.Series, min_days: int) -> pd.Series:
 
 
 def sensor_flags(bundle: DataBundle) -> pd.DataFrame:
-    """Candidate sensor-failure days (to be reviewed, not removed automatically).
+    """Sensor-failure days (D-clean-sensor).
 
     Flags: ``constant_run`` (≥ 7 identical consecutive non-zero ``dh``), ``long_zero_run``
-    (≥ 30 consecutive days at 0 h), ``wet_dry_day`` (``dh`` ≥ 12 h on
-    a day without rain whose minimum humidity is below 40 %), ``dry_rainy_day`` (``dh`` = 0 with
-    ≥ 5 mm of rain), ``sum_mismatch`` (|Σh − dh| > 2 h on a complete hourly day) and
-    ``h_out_of_range`` (an hourly ``h`` outside [0, 1]).
+    (≥ 30 consecutive days at 0 h), ``wet_dry_day`` (``dh`` ≥ 12 h on a day without rain whose
+    minimum humidity is below 40 %), ``dry_rainy_day`` (``dh`` = 0 with ≥ 5 mm of civil-day
+    hourly rain), ``sum_mismatch`` (|Σh − dh| > 2 h on a complete hourly day) and
+    ``h_out_of_range`` (an hourly ``h`` outside [0, 1]). ``any_flag`` combines
+    :data:`USED_FLAGS`; ``wet_dry_day`` is shown but not used.
 
     Args:
         bundle: Training bundle.
@@ -489,25 +740,50 @@ def sensor_flags(bundle: DataBundle) -> pd.DataFrame:
     flags["wet_dry_day"] = (
         (target >= DRY_DAY_MIN_DH) & (daily["rr"] == 0) & (daily["un"] < DRY_DAY_MAX_UN)
     )
-    flags["dry_rainy_day"] = (target == 0) & (daily["rr"] >= RAINY_DAY_MIN_RR)
-    consistency = hourly_vs_daily(bundle).set_index([STATION_COLUMN, DATE_COLUMN])
     index = pd.MultiIndex.from_frame(flags[[STATION_COLUMN, DATE_COLUMN]])
+    rain = civil_day_rain(bundle.hourly).reindex(index).to_numpy()
+    flags["dry_rainy_day"] = (target == 0).to_numpy() & (rain >= RAINY_DAY_MIN_RR)
+    consistency = hourly_vs_daily(bundle).set_index([STATION_COLUMN, DATE_COLUMN])
     consistency = consistency.reindex(index)
     complete = consistency["h_hours"].to_numpy() == FULL_DAY_HOURS
     flags["sum_mismatch"] = complete & (consistency["diff"].abs().to_numpy() > SUM_MISMATCH_HOURS)
     flags["h_out_of_range"] = (consistency["h_max"].to_numpy() > 1) | (
         consistency["h_max"].to_numpy() < 0
     )
-    flag_columns = [
-        "constant_run",
-        "long_zero_run",
-        "wet_dry_day",
-        "dry_rainy_day",
-        "sum_mismatch",
-        "h_out_of_range",
-    ]
-    flags["any_flag"] = flags[flag_columns].any(axis=1)
+    flags["any_flag"] = flags[list(USED_FLAGS)].any(axis=1)
     return flags
+
+
+def zero_run_sensitivity(
+    daily: pd.DataFrame, lengths: Sequence[int] = ZERO_RUN_CANDIDATES
+) -> pd.DataFrame:
+    """How many days each zero-run threshold would remove, and how humid those days are.
+
+    Args:
+        daily: Daily frame.
+        lengths: Minimum lengths (days) of a run of ``dh`` = 0.
+
+    Returns:
+        One row per length: % of all days inside such runs, mean ``u9`` of those days and of the
+        other ``dh`` = 0 days, % of the run days in June–August.
+    """
+    daily = daily.sort_values([STATION_COLUMN, DATE_COLUMN])
+    target = daily[DAILY_TARGET]
+    zero = target == 0
+    by_station = target.groupby(daily[STATION_COLUMN])
+    rows = {}
+    for length in lengths:
+        in_run = by_station.transform(lambda s, n=length: _constant_runs(s, n)) & zero
+        rows[length] = {
+            "pct_days": 100 * in_run.mean(),
+            "u9_mean_in_runs": daily.loc[in_run, "u9"].mean(),
+            "u9_mean_other_zero_days": daily.loc[zero & ~in_run, "u9"].mean(),
+            "pct_in_jun_aug": 100
+            * daily.loc[in_run, DATE_COLUMN].dt.month.isin(SUMMER_MONTHS).mean(),
+        }
+    table = pd.DataFrame(rows).T
+    table.index.name = "min_run_days"
+    return table
 
 
 def yearly_means(daily: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -522,6 +798,104 @@ def yearly_means(daily: pd.DataFrame, column: str) -> pd.DataFrame:
     """
     year = daily[DATE_COLUMN].dt.year.rename(YEAR_COLUMN)
     return daily.groupby([daily[STATION_COLUMN], year])[column].mean().unstack(YEAR_COLUMN)
+
+
+def yearly_anomalies(daily: pd.DataFrame, columns: Sequence[str]) -> pd.DataFrame:
+    """Network mean, per year, of each station's yearly mean minus its overall mean.
+
+    Args:
+        daily: Daily frame (e.g. clean days only).
+        columns: Daily variables.
+
+    Returns:
+        Years × variables.
+    """
+    year = daily[DATE_COLUMN].dt.year.rename(YEAR_COLUMN)
+    means = daily.groupby([daily[STATION_COLUMN], year])[list(columns)].mean()
+    anomaly = means - means.groupby(level=STATION_COLUMN).transform("mean")
+    return anomaly.groupby(level=YEAR_COLUMN).mean()
+
+
+def ols_residual(daily: pd.DataFrame, predictors: Sequence[str]) -> pd.Series:
+    """Residual of a pooled linear fit ``dh ~ predictors`` (the weather explains part of ``dh``).
+
+    Args:
+        daily: Daily frame.
+        predictors: Daily inputs of the fit.
+
+    Returns:
+        ``dh`` − fit, aligned with ``daily`` (NaN where an input or ``dh`` is missing);
+        ``attrs["coefficients"]`` holds the fit.
+    """
+    data = daily[[*predictors, DAILY_TARGET]].dropna()
+    design = np.c_[np.ones(len(data)), data[list(predictors)].to_numpy()]
+    coefficients, *_ = np.linalg.lstsq(design, data[DAILY_TARGET].to_numpy(), rcond=None)
+    residual = pd.Series(np.nan, index=daily.index, name="residual")
+    residual.loc[data.index] = data[DAILY_TARGET].to_numpy() - design @ coefficients
+    residual.attrs["coefficients"] = dict(
+        zip(["intercept", *predictors], coefficients.round(4).tolist(), strict=True)
+    )
+    return residual
+
+
+def period_anomaly(daily: pd.DataFrame, values: pd.Series, freq: str) -> pd.Series:
+    """Network mean, per period, of each station's period mean of ``values`` minus its mean.
+
+    Args:
+        daily: Daily frame giving the station and date of each value.
+        values: Values aligned with ``daily`` (e.g. a residual).
+        freq: Pandas period frequency (``"Y"`` for years, ``"Q"`` for quarters).
+
+    Returns:
+        Mean anomaly per period.
+    """
+    period = daily[DATE_COLUMN].dt.to_period(freq).rename("period")
+    means = values.groupby([daily[STATION_COLUMN], period]).mean()
+    anomaly = means - means.groupby(level=STATION_COLUMN).transform("mean")
+    return anomaly.groupby(level="period").mean()
+
+
+def regime_shift_by_station(
+    daily: pd.DataFrame, values: pd.Series, start: pd.Timestamp = REGIME_START
+) -> pd.Series:
+    """Per station: mean of ``values`` from ``start`` on minus the mean before.
+
+    Args:
+        daily: Daily frame giving the station and date of each value.
+        values: Values aligned with ``daily`` (e.g. a residual).
+        start: First day of the new regime.
+
+    Returns:
+        Shift (after − before) of each station with data on both sides.
+    """
+    after = (daily[DATE_COLUMN] >= start).rename("after")
+    means = values.groupby([daily[STATION_COLUMN], after]).mean().unstack("after")
+    if True not in means or False not in means:
+        return pd.Series(dtype=float, name="shift")
+    return (means[True] - means[False]).dropna().rename("shift")
+
+
+def hourly_target_resolution(hourly: pd.DataFrame) -> pd.DataFrame:
+    """Resolution of the hourly wetness per year (did the sensor or its processing change?).
+
+    Args:
+        hourly: Hourly frame.
+
+    Returns:
+        One row per year: % of fractional ``h`` (0 < h < 1), number of distinct fractional
+        values and % of hours with ``h`` = 1.
+    """
+    data = hourly[[DATE_COLUMN, HOURLY_TARGET]].dropna()
+    year = data[DATE_COLUMN].dt.year.rename(YEAR_COLUMN)
+    value = data[HOURLY_TARGET]
+    fractional = (value > 0) & (value < 1)
+    return pd.DataFrame(
+        {
+            "pct_fractional": 100 * fractional.groupby(year).mean(),
+            "n_distinct_fractions": value[fractional].round(4).groupby(year[fractional]).nunique(),
+            "pct_h_equal_1": 100 * (value == 1).groupby(year).mean(),
+        }
+    )
 
 
 # --------------------------------------------------------------------------------------------
@@ -572,6 +946,92 @@ def station_bias(daily: pd.DataFrame, predictor: str = "u9") -> pd.DataFrame:
     table.columns = ["mean_residual", "std_residual"]
     table.attrs["fit"] = {"intercept": intercept, "slope": slope, "predictor": predictor}
     return table
+
+
+def explained_by_means(
+    values: pd.Series, groupings: Mapping[str, Sequence[pd.Series]]
+) -> pd.Series:
+    """Share of the variance of ``values`` explained by the means of each grouping.
+
+    Args:
+        values: Values (target or residual).
+        groupings: Name → key series aligned with ``values`` (e.g. ``[station]`` or
+            ``[station, year]``).
+
+    Returns:
+        Explained share (0–1) per grouping.
+    """
+    known = values.notna()
+    total = values[known].var()
+    shares = {}
+    for name, keys in groupings.items():
+        means = values[known].groupby([key[known] for key in keys]).transform("mean")
+        shares[name] = float(means.var() / total)
+    return pd.Series(shares)
+
+
+def linear_fit_by_group(daily: pd.DataFrame, x: str, y: str, group: pd.Series) -> pd.DataFrame:
+    """Least-squares line ``y = intercept + slope · x`` inside each group.
+
+    Args:
+        daily: Daily frame.
+        x: Predictor column.
+        y: Response column.
+        group: Group of each row (aligned with ``daily``).
+
+    Returns:
+        One row per group: intercept, slope and number of rows.
+    """
+    data = pd.DataFrame({"x": daily[x], "y": daily[y], "group": group}).dropna()
+    rows = {}
+    for name, part in data.groupby("group"):
+        slope, intercept = np.polyfit(part["x"], part["y"], 1)
+        rows[name] = {"intercept": intercept, "slope": slope, "n": len(part)}
+    return pd.DataFrame(rows).T
+
+
+def _distance_km(latitude: np.ndarray, longitude: np.ndarray) -> np.ndarray:
+    """Great-circle distances between all pairs of points.
+
+    Args:
+        latitude: Latitudes in degrees.
+        longitude: Longitudes in degrees.
+
+    Returns:
+        Square matrix of distances in km.
+    """
+    lat, lon = np.radians(latitude), np.radians(longitude)
+    cosine = np.sin(lat[:, None]) * np.sin(lat) + np.cos(lat[:, None]) * np.cos(lat) * np.cos(
+        lon[:, None] - lon
+    )
+    return EARTH_RADIUS_KM * np.arccos(np.clip(cosine, -1, 1))
+
+
+def bias_spatial_correlation(bias: pd.Series, stations: pd.DataFrame) -> dict[str, float]:
+    """Is a station's bias predictable from the other stations' biases (spatial structure)?
+
+    Args:
+        bias: Mean residual per station (index = station).
+        stations: Station frame with latitude and longitude.
+
+    Returns:
+        Number of stations, median nearest-neighbour distance (km) and the Spearman correlation of
+        each bias with the nearest neighbour's and with the inverse-squared-distance average of
+        all the others.
+    """
+    coords = stations.set_index(STATION_COLUMN).loc[bias.index]
+    distance = _distance_km(coords["latitude"].to_numpy(), coords["longitude"].to_numpy())
+    np.fill_diagonal(distance, np.inf)
+    values = bias.to_numpy()
+    nearest = distance.argmin(axis=1)
+    weights = 1 / distance**2
+    weighted = weights @ values / weights.sum(axis=1)
+    return {
+        "n_stations": len(values),
+        "median_nearest_km": float(np.median(distance.min(axis=1))),
+        "spearman_nearest": float(spearmanr(values, values[nearest]).statistic),
+        "spearman_idw": float(spearmanr(values, weighted).statistic),
+    }
 
 
 # --------------------------------------------------------------------------------------------
@@ -732,6 +1192,100 @@ def station_acf(daily: pd.DataFrame, column: str, n_lags: int = 30) -> pd.DataFr
         {"acf": np.mean(acfs, axis=0), "pacf": np.mean(pacfs, axis=0)},
         index=pd.RangeIndex(n_lags + 1, name="lag_days"),
     )
+
+
+def _lagged_correlation_on_grid(
+    frame: pd.DataFrame,
+    time_column: str,
+    freq: str,
+    target: str,
+    drivers: Sequence[str],
+    lags: Sequence[int],
+) -> pd.DataFrame:
+    """Correlation of ``target`` with each driver ``k`` steps earlier, pooled over stations.
+
+    Each station is put on a complete time grid first, so a shift never jumps over a gap.
+
+    Args:
+        frame: Frame with ``station_id``, ``time_column``, ``target`` and the drivers.
+        time_column: Time column.
+        freq: Grid frequency (``"h"`` or ``"D"``).
+        target: Response column.
+        drivers: Driver columns.
+        lags: Lags in grid steps.
+
+    Returns:
+        Lags × drivers.
+    """
+    columns = [target, *drivers]
+    grids = []
+    for station, rows in frame.groupby(STATION_COLUMN):
+        grid = rows.set_index(time_column)[columns]
+        grid = grid.reindex(pd.date_range(grid.index.min(), grid.index.max(), freq=freq))
+        grids.append(grid.assign(**{STATION_COLUMN: station}))
+    data = pd.concat(grids, ignore_index=True)
+    by_station = data.groupby(STATION_COLUMN, sort=False)
+    table = {}
+    for lag in lags:
+        shifted = by_station[list(drivers)].shift(lag)
+        table[lag] = {driver: data[target].corr(shifted[driver]) for driver in drivers}
+    result = pd.DataFrame(table).T
+    result.index.name = "lag"
+    return result
+
+
+def hourly_anomaly_correlation(
+    hourly: pd.DataFrame,
+    drivers: Sequence[str] = ("u", "dpd", "rr"),
+    lags: Sequence[int] = HOURLY_ANOMALY_LAGS,
+) -> pd.DataFrame:
+    """Lagged correlation of hourly wetness with drivers, after removing the mean cycles.
+
+    Every series (``h`` clipped to [0, 1], drivers, dew-point depression ``dpd``) has its station
+    × month × hour mean removed, so the seasonal and diurnal cycles do not create memory.
+
+    Args:
+        hourly: Hourly frame.
+        drivers: Hourly drivers (``"dpd"`` is computed from ``t`` and ``u``).
+        lags: Lags in hours.
+
+    Returns:
+        Lags (hours) × drivers.
+    """
+    frame = hourly[[STATION_COLUMN, DATE_COLUMN, HOUR_COLUMN, HOUR_START_COLUMN]].copy()
+    frame[HOURLY_TARGET] = hourly[HOURLY_TARGET].clip(0, 1)
+    for driver in drivers:
+        if driver == "dpd":
+            t, u = hourly["t"].to_numpy(), hourly["u"].to_numpy()
+            frame["dpd"] = t - dew_point(t, u)
+        else:
+            frame[driver] = hourly[driver]
+    columns = [HOURLY_TARGET, *drivers]
+    keys = [frame[STATION_COLUMN], frame[DATE_COLUMN].dt.month, frame[HOUR_COLUMN]]
+    frame[columns] = frame[columns] - frame.groupby(keys)[columns].transform("mean")
+    return _lagged_correlation_on_grid(frame, HOUR_START_COLUMN, "h", HOURLY_TARGET, drivers, lags)
+
+
+def daily_anomaly_correlation(
+    daily: pd.DataFrame,
+    drivers: Sequence[str] = ("u9", "um", "rr"),
+    lags: Sequence[int] = DAILY_ANOMALY_LAGS,
+) -> pd.DataFrame:
+    """Lagged correlation of ``dh`` with daily drivers, after removing station × month means.
+
+    Args:
+        daily: Daily frame.
+        drivers: Daily drivers.
+        lags: Lags in days.
+
+    Returns:
+        Lags (days) × drivers.
+    """
+    columns = [DAILY_TARGET, *drivers]
+    frame = daily[[STATION_COLUMN, DATE_COLUMN, *columns]].copy()
+    keys = [frame[STATION_COLUMN], frame[DATE_COLUMN].dt.month]
+    frame[columns] = frame[columns] - frame.groupby(keys)[columns].transform("mean")
+    return _lagged_correlation_on_grid(frame, DATE_COLUMN, "D", DAILY_TARGET, drivers, lags)
 
 
 # --------------------------------------------------------------------------------------------
@@ -1024,3 +1578,112 @@ def with_hourly_aggregates(bundle: DataBundle, base: pd.DataFrame) -> pd.DataFra
         .merge(hourly_aggregates(bundle.hourly), on=keys, how="left", validate="1:1")
     )
     return pd.concat([base.reset_index(drop=True), aggregates.drop(columns=keys)], axis=1)
+
+
+def regime_indicator(dates: pd.Series, start: pd.Timestamp = REGIME_START) -> pd.Series:
+    """Post-2018 regime indicator (D-years): 1 from ``start`` on, 0 before.
+
+    Args:
+        dates: Dates.
+        start: First day of the new regime.
+
+    Returns:
+        Integer indicator aligned with ``dates``.
+    """
+    return (dates >= start).astype(int).rename("post_2018")
+
+
+def restrict_rows(
+    bundle: DataBundle, features: pd.DataFrame, keep: np.ndarray
+) -> tuple[DataBundle, pd.DataFrame]:
+    """Keep some daily rows for training and evaluation (features were built on all rows).
+
+    Args:
+        bundle: Training bundle.
+        features: Feature table aligned with ``bundle.daily``.
+        keep: Boolean mask over the daily rows.
+
+    Returns:
+        The bundle with the kept daily rows (hourly and stations unchanged) and the matching
+        feature rows, both re-indexed.
+    """
+    daily = bundle.daily.reset_index(drop=True)[keep].reset_index(drop=True)
+    kept = features.reset_index(drop=True)[keep].reset_index(drop=True)
+    return DataBundle(daily, bundle.hourly, bundle.stations), kept
+
+
+def score_table(
+    results: Mapping[str, Mapping[str, object]],
+    flags: pd.DataFrame,
+    groups: Mapping[str, str],
+    min_year: int = MAIN_METRIC_MIN_YEAR,
+) -> pd.DataFrame:
+    """Climate-balanced MAE of quick-CV results on all days, clean days and the main subset.
+
+    The main subset (D-years) is the clean days of years ≥ ``min_year``: the same days for every
+    variant, including variants trained on fewer years.
+
+    Args:
+        results: Name → :func:`quick_cv` result.
+        flags: Output of :func:`sensor_flags`.
+        groups: Station → climate group.
+        min_year: First year of the main subset.
+
+    Returns:
+        One row per result: climate-balanced MAE on all scored days, on clean days and on the main
+        subset, plus the bias and the outside-typology MAE on the main subset.
+    """
+    keys = [STATION_COLUMN, DATE_COLUMN]
+    clean_keys = flags.loc[~flags["any_flag"], keys]
+    rows = {}
+    for name, result in results.items():
+        oof = result["oof"]
+        clean = oof.merge(clean_keys, on=keys)
+        main = clean[pd.to_datetime(clean[DATE_COLUMN]).dt.year >= min_year]
+        main_summary = summarise(main, groups)
+        rows[name] = {
+            "cb_mae_all": summarise(oof, groups)["climate_balanced_mae"],
+            "cb_mae_clean": summarise(clean, groups)["climate_balanced_mae"],
+            "cb_mae_main": main_summary["climate_balanced_mae"],
+            "bias_main": main_summary["bias"],
+            "outside_mae_main": main_summary["outside_mae"],
+        }
+    return pd.DataFrame(rows).T.astype(float)
+
+
+def clean_residuals(oof: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFrame:
+    """OOF rows of clean days with their residual (true − pred) and year.
+
+    Args:
+        oof: OOF frame.
+        flags: Output of :func:`sensor_flags`.
+
+    Returns:
+        The clean OOF rows with ``residual`` and ``year`` columns.
+    """
+    keys = [STATION_COLUMN, DATE_COLUMN]
+    clean = oof.merge(flags.loc[~flags["any_flag"], keys], on=keys)
+    return clean.assign(
+        residual=clean[TRUE_COLUMN] - clean[PRED_COLUMN],
+        year=pd.to_datetime(clean[DATE_COLUMN]).dt.year,
+    )
+
+
+def yearly_residual_slopes(oof: pd.DataFrame, min_year: int = MAIN_METRIC_MIN_YEAR) -> pd.Series:
+    """Per station: slope (h/year) of the yearly mean OOF residual (true − pred) from ``min_year``.
+
+    Args:
+        oof: OOF frame.
+        min_year: First year used.
+
+    Returns:
+        Slope of each station with at least :data:`MIN_YEARS_FOR_SLOPE` years.
+    """
+    year = pd.to_datetime(oof[DATE_COLUMN]).dt.year.rename(YEAR_COLUMN)
+    residual = (oof[TRUE_COLUMN] - oof[PRED_COLUMN])[year >= min_year]
+    means = residual.groupby([oof[STATION_COLUMN], year]).mean().rename("residual").reset_index()
+    slopes = {}
+    for station, rows in means.groupby(STATION_COLUMN):
+        if len(rows) >= MIN_YEARS_FOR_SLOPE:
+            slopes[station] = float(np.polyfit(rows[YEAR_COLUMN], rows["residual"], 1)[0])
+    return pd.Series(slopes, name="slope_h_per_year")
