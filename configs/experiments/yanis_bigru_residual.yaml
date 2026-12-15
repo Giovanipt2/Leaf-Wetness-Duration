@@ -1,0 +1,6 @@
+# Bidirectional GRU predicting the deterministic simulator's residual:
+# `uv run lw train --experiment yanis_bigru_residual`.
+name: yanis_bigru_residual
+model: yanis_bigru_residual
+seeds: [0]
+view: spatial
