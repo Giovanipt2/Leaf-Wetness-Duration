@@ -1,0 +1,8 @@
+# Greedy stage 0a follow-up: CatBoost seed noise came from early stopping at ~180 trees on one
+# fold for one seed (patience 100); same default with patience 300, 3 seeds.
+name: giovani_gbdt_catboost_s0_patience300
+model: giovani_gbdt_catboost
+seeds: [0, 1, 2]
+view: spatial
+overrides:
+  params: {early_stopping_rounds: 300}

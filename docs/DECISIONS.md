@@ -714,3 +714,34 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - Spatio-temporal view: `cb_mae_main` = `cb_mae_clean` by construction (validation years 2023
     and 2025 are all ≥ 2019); documented in the team guide.
 - **Reason**: an impartial review of steps 3.0–3.1 before spending compute on the greedy stages.
+
+## DEC-056 — Seed-averaged comparisons, CatBoost anchor, prediction and submission tools
+- **Date**: 2026-12-15 (step 3.2)
+- **Decision**:
+  - **Comparison protocol** (replaces single-seed comparisons): every greedy candidate runs 3
+    seeds; `lw compare --a EXP --b EXP` compares the **mean of the seeds' OOF predictions**
+    (`experiment:seed` still compares one seed). The rule of DEC-055 (whole 90 % interval below
+    0) applies to these means.
+  - **CatBoost anchor**: `early_stopping_rounds` 300 and `iterations` 6000 (cap only). With
+    patience 100 one seed stopped at 181 trees on one fold and the seed spread was 0.043 h, an
+    interval [+0.026, +0.061] for two seeds of the same configuration; patience 300 gives
+    0.010 h and better scores for every seed, but hit the 3,000 cap on several folds.
+  - **Shortened greedy plan for the first day of submissions** (team lead, 2026-12-15): stage 0
+    and stages 1–3 for both GBDT libraries; stage 4 only the aligned-night windows and the extra
+    physics; the other stage-4 options, the fine tuning and the re-check go to the overnight
+    queue. Remaining time goes to the other model families (sequence models first: a teammate's
+    LSTM reaches ~2.5 h on the harness).
+  - **`lw predict --experiment X`** (`leafwet.inference`): for every completed seed run, reload
+    its exact `config.yaml`, set the training length to the run's CV median
+    (`median_best_iteration` → `num_boost_round` / `iterations`; `median_best_epoch` →
+    `max_epochs`), train on all training stations under the common contract without validation,
+    predict the 14 test stations read from `test/` (inputs only, prediction only) prepared with
+    `prepare_inputs`, average the seeds, clip, write `submissions/<experiment>.csv` in the
+    sample's order and validate it (columns, ids and order, 9,898 rows, range, no missing).
+  - **`lw submit --file F --message M --confirm`**: validates again, submits with the official
+    `kaggle` CLI (dev dependency `kaggle==2.2.5`; `kagglehub` cannot submit) using the token of
+    `.env`, and appends the submission to `submissions/log.csv` (committed). Without `--confirm`
+    it only validates. Each submission needs the team lead's explicit approval (3 per day).
+- **Reason**: the station bootstrap does not cover training randomness; a real public-LB
+  measurement is needed before choosing between families, and each daily submission must not be
+  wasted.

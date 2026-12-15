@@ -1,5 +1,5 @@
 # Default configuration of giovani_gbdt_lgbm (greedy starting point, DEC-046).
 name: giovani_gbdt_lgbm_default
 model: giovani_gbdt_lgbm
-seeds: [0]
+seeds: [0, 1, 2]
 view: spatial

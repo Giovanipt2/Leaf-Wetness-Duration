@@ -1,0 +1,20 @@
+experiment: giovani_gbdt_lgbm_s0_tune
+metric: cb_mae_main
+best_value: 2.7114910812334005
+best_trial: 12
+n_trials: 25
+best_params:
+  params.learning_rate: 0.037800233279588105
+  params.num_leaves: 114
+  params.min_data_in_leaf: 307
+  params.feature_fraction: 0.6816339866340793
+  params.bagging_fraction: 0.8227705815493925
+  params.lambda_l2: 0.04391812548480057
+overrides:
+  params:
+    learning_rate: 0.037800233279588105
+    num_leaves: 114
+    min_data_in_leaf: 307
+    feature_fraction: 0.6816339866340793
+    bagging_fraction: 0.8227705815493925
+    lambda_l2: 0.04391812548480057
