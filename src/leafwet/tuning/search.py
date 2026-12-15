@@ -60,9 +60,6 @@ BEST_FILE = "best.yaml"
 PARAMS_PREFIX = "params."
 """Only model parameters may be searched."""
 
-PRUNER_STARTUP_TRIALS = 5
-"""Trials completed before the pruner may stop any trial."""
-
 PRUNER_WARMUP_FOLDS = 1
 """Folds a trial always runs before it can be pruned."""
 
@@ -293,7 +290,7 @@ def tune_experiment(
     seed = experiment.seeds[0]
     pruner = (
         optuna.pruners.MedianPruner(
-            n_startup_trials=PRUNER_STARTUP_TRIALS, n_warmup_steps=PRUNER_WARMUP_FOLDS
+            n_startup_trials=options.startup_trials, n_warmup_steps=PRUNER_WARMUP_FOLDS
         )
         if options.prune
         else optuna.pruners.NopPruner()

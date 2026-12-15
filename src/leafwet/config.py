@@ -153,12 +153,15 @@ class TuneOptions:
         timeout_minutes: Stop starting new trials after this time; 0 means no limit.
         prune: Stop unpromising trials after a fold (median pruner).
         seed: Seed of the TPE sampler.
+        startup_trials: Complete trials before the pruner may stop a trial (lower it for slow
+            models with few trials).
     """
 
     trials: int = 30
     timeout_minutes: float = 0.0
     prune: bool = True
     seed: int = 0
+    startup_trials: int = 5
 
 
 @dataclass(frozen=True)

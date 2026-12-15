@@ -250,8 +250,9 @@ def _load_oof(spec: str) -> Any:
     """OOF predictions of ``experiment`` (mean over its seeds) or ``experiment:seed``.
 
     Args:
-        spec: E.g. ``"giovani_gbdt_lgbm_default"`` (every seed averaged, DEC-056) or
-            ``"giovani_gbdt_lgbm_default:1"`` (one seed).
+        spec: E.g. ``"giovani_gbdt_lgbm_default"`` (every seed averaged, DEC-056),
+            ``"giovani_gbdt_lgbm_default:1"`` (one seed), or several joined by ``+`` (mean of
+            all their runs, e.g. a configuration split over two experiments, or an ensemble).
 
     Returns:
         OOF frame; with several seeds ``dh_pred`` is their mean on the common days.
@@ -265,14 +266,20 @@ def _load_oof(spec: str) -> Any:
     from leafwet.registry.run import RUNS_ROOT, SEED_PREFIX
     from leafwet.utils.paths import resolve_repo_path
 
-    experiment, _, seed = spec.partition(":")
-    pattern = f"*/{SEED_PREFIX}{seed}" if seed else f"*/{SEED_PREFIX}*"
-    files = sorted(
-        folder / "oof" / "predictions.parquet"
-        for folder in resolve_repo_path(RUNS_ROOT / experiment).glob(pattern)
-    )
-    files = [file for file in files if file.is_file()]
-    if not files or (seed and len(files) != 1):
+    files = []
+    for part in spec.split("+"):
+        experiment, _, seed = part.partition(":")
+        pattern = f"*/{SEED_PREFIX}{seed}" if seed else f"*/{SEED_PREFIX}*"
+        found = sorted(
+            folder / "oof" / "predictions.parquet"
+            for folder in resolve_repo_path(RUNS_ROOT / experiment).glob(pattern)
+        )
+        found = [file for file in found if file.is_file()]
+        if not found or (seed and len(found) != 1):
+            files = []
+            break
+        files += found
+    if not files:
         raise ValueError(
             f"{spec}: found {len(files)} runs with OOF predictions "
             "(OOF files are not committed: compare runs trained on this machine)"

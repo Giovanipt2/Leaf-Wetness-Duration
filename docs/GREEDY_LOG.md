@@ -34,7 +34,7 @@ edited.
 | Model | Study | Best trial (seed 0) | 3-seed mean vs default (mean of 3 seeds) | Decision |
 |---|---|---|---|---|
 | LightGBM | 25 trials | 2.7115 | 2.7451 → **2.7103**, −0.035 [−0.042, −0.027] | **adopted** (`giovani_gbdt_lgbm_s0_best`) |
-| CatBoost | 20 trials, anchor patience 300 / cap 6,000 | running | | |
+| CatBoost | 20 trials, anchor patience 300 / cap 6,000 | 2.7430 (anchor seed 0: 2.7477) | not run: gain ≈ 0.005, within seed noise | **kept the anchor** (`giovani_gbdt_catboost_s0_anchor`, 3-seed mean ≈ 2.754) |
 
 LightGBM best parameters: `learning_rate` 0.0378, `num_leaves` 114, `min_data_in_leaf` 307,
 `feature_fraction` 0.682, `bagging_fraction` 0.823, `lambda_l2` 0.0439.

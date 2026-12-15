@@ -1,0 +1,5 @@
+# Default configuration of giovani_seq_gru (family E).
+name: giovani_seq_gru_default
+model: giovani_seq_gru
+seeds: [0]
+view: spatial

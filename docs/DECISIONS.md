@@ -745,3 +745,41 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 - **Reason**: the station bootstrap does not cover training randomness; a real public-LB
   measurement is needed before choosing between families, and each daily submission must not be
   wasted.
+
+## DEC-057 — Family E (hourly sequence models) and the first overnight queue
+- **Date**: 2026-12-15 (step 3.3)
+- **Decision**:
+  - **Priority** (team lead): the sequence models get the night; family B's remaining stages,
+    family C (hourly GBDT, expected close to B) and family D (bucket, little expected for a
+    model that already sees the hourly series) wait. CatBoost keeps its anchor (tuned gain
+    0.005 h, within noise).
+  - **Data** (`leafwet.data.sequences`, NumPy only): one sample per station-day D; window =
+    `window_hours` (48–96) before D + the 24 hours of D on a padded per-station hourly grid
+    (gaps → NaN + mask, windows never read another station, batches gathered by index); value
+    channels `t`, `u`, `log1p(rr)`, `rg`, wind, `i5`, `u8`, `u9`, dew-point depression, VPD;
+    time channels hour sine/cosine and night; context = raw daily inputs + site + calendar
+    (`basic`) or the family-B feature table (`full`), aligned on the training columns;
+    standardisation and context imputation learned in `fit`.
+  - **Models** (`models/sequence_base.py` + `giovani_seq_gru` bidirectional GRU,
+    `giovani_seq_transformer` pre-norm encoder with learned positions): per-hour sigmoid of the
+    24 hours of D, `dh` = their sum; loss L1 on the daily sum + `aux_weight` × masked hourly
+    cross-entropy (D-loss); AdamW, gradient clipping, early stopping on the climate-balanced
+    validation MAE, checkpoints per fold, MPS. Final model: CV median best epoch.
+  - **Measured on one fold** (regime b): GRU 128 × 2, batch 512, lr 2e-3: best 2.256 at epoch 8
+    (LightGBM tuned ≈ 2.37 on the same fold), 18.5 s/epoch; Transformer 64 × 2: 2.366 at epoch
+    14, 6.5 s/epoch; batch 1024 2.2× faster than 256 but slower to learn per epoch; CPU 2× slower
+    than MPS.
+  - **Overnight studies in regime (a)** (`indicator`, all years: ~1.5× more training days, which
+    networks are expected to use better; hyperparameters tuned for the data volume they will be
+    used with); the best configuration of each study is then checked in regime (b) with the
+    same parameters (slightly favouring (a), acknowledged). Search: GRU — hidden {64, 128, 256},
+    layers {1, 2}, dropout 0–0.4, lr 5e-4–3e-3, window {48, 72, 96}, aux {0, 0.1, 1}, context
+    {basic, full}; Transformer — width {64, 128}, layers {2, 3, 4}, dropout 0–0.3,
+    lr 3e-4–2e-3, same window / aux / context. Fixed: batch 512 (GRU) / 256 (Transformer),
+    weight decay 1e-4, 40 epochs, patience 6. Budgets 3 h (GRU) and 2 h (Transformer), pruner
+    after 3 complete trials (`tune.startup_trials`). Seeds 1 and 2 of the best GRU at the end.
+  - **Tools**: `scripts/run_queue.sh` (sequential commands under `caffeinate`, a failure does
+    not stop the queue, logs in `logs/`, git-ignored); `scripts/experiment_from_best.py`
+    (experiment from a study's `best.yaml` with another regime or seeds); `lw compare` accepts
+    `expA+expB` (mean of all their runs). The whole queue was rehearsed in miniature on the real
+    data before the night.
