@@ -33,6 +33,7 @@ from leafwet.training.loop import train_with_checkpoints
 from leafwet.training.torch_cost import count_parameters, flops_per_sample
 from leafwet.utils.device import resolve_device
 from leafwet.utils.log import get_logger
+from leafwet.utils.paths import resolve_repo_path
 
 logger = get_logger(__name__)
 
@@ -65,6 +66,8 @@ DEFAULT_MAX_GAP_HOURS = 3
 EXCLUDED_HOURLY_COLUMNS = {STATION_COLUMN, DATE_COLUMN, HOUR_START_COLUMN, HOURLY_TARGET}
 STATIC_FEATURES = ("latitude", "longitude", "altitude")
 N_EXPERTS = 3
+CLIMATE_FEATURE_TYPES = tuple(str(value) for value in range(1, 9)) + ("outside",)
+COAST_DISTANCE_PATH = "configs/station_coast_distance.csv"
 
 # The 14 test stations' types are given in the hackathon subject. The 39 training-station types
 # come from the checked-in Joly et al. raster lookup (configs/stations_climate.yaml).
@@ -333,6 +336,32 @@ class LSTMModel(BaseModel):
         if self.flags.get("engineered_context", True):
             context = engineered_features(feature_bundle).reset_index(drop=True)
             context.columns = [f"daily_{column}" for column in context.columns]
+
+        station_ids = daily[STATION_COLUMN].astype(str).to_numpy()
+        if self.flags.get("climate_region_feature", False):
+            climate_types = self._climate_types(station_ids)
+            for climate in CLIMATE_FEATURE_TYPES:
+                context[f"geo_climate_{climate}"] = (
+                    climate_types == climate
+                ).astype(np.float32)
+
+        if self.flags.get("coast_distance_feature", False):
+            coast_path = resolve_repo_path(COAST_DISTANCE_PATH)
+            coast_table = pd.read_csv(coast_path, dtype={STATION_COLUMN: str})
+            if coast_table[STATION_COLUMN].duplicated().any():
+                raise ValueError(f"duplicate station ids in {coast_path}")
+            coast_lookup = coast_table.set_index(STATION_COLUMN)["distance_to_coast_km"]
+            coast_distance = pd.Series(station_ids).map(coast_lookup).to_numpy(dtype=float)
+            if not np.isfinite(coast_distance).all():
+                missing_stations = np.unique(station_ids[~np.isfinite(coast_distance)]).tolist()
+                raise ValueError(
+                    "coast distance is missing for station ids: "
+                    + ", ".join(missing_stations)
+                )
+            context["geo_log_coast_distance"] = np.log1p(coast_distance)
+            context["geo_within_25km_coast"] = (coast_distance <= 25.0).astype(np.float32)
+            context["geo_within_100km_coast"] = (coast_distance <= 100.0).astype(np.float32)
+
         context_names = list(context.columns)
         feature_names = [
             *[f"hourly_{column}" for column in hourly_features],
@@ -398,7 +427,6 @@ class LSTMModel(BaseModel):
                 present[target_row, slots] = True
                 y_hour[target_row, slots] = hourly_y[rows]
 
-        station_ids = daily[STATION_COLUMN].astype(str).to_numpy()
         station_metadata = bundle.stations.set_index(STATION_COLUMN).reindex(station_ids)
         static = station_metadata.reindex(columns=STATIC_FEATURES).to_numpy(dtype=np.float32)
         return x, y_hour, y_daily, present, feature_names, station_ids, static

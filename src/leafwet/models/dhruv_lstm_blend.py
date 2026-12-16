@@ -27,10 +27,15 @@ class LSTMBlend(BaseModel):
         blend_keys = {"moe_weight"}
         params = {key: value for key, value in self.params.items() if key not in blend_keys}
         engineered_context = bool(self.flags.get("engineered_context", True))
+        geography_flags = {
+            key: bool(self.flags.get(key, False))
+            for key in ("climate_region_feature", "coast_distance_feature")
+        }
         self.moe_ = LSTMModel(
             params,
             {
                 "engineered_context": engineered_context,
+                **geography_flags,
                 "use_moe": True,
                 "per_hour_router": True,
                 "climate_balanced_objective": True,
@@ -41,6 +46,7 @@ class LSTMBlend(BaseModel):
             params,
             {
                 "engineered_context": engineered_context,
+                **geography_flags,
                 "use_moe": False,
                 "per_hour_router": False,
                 "climate_balanced_objective": False,

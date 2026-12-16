@@ -639,3 +639,20 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 - **Alternatives**: delete flagged rows (breaks lags and sequences); per-model cleaning (no
   guarantee the tracks match); early stopping on all validation days (optimises another number
   than the ranking metric).
+
+## DEC-053 — Geographic-context feature ablations
+- **Date**: 2026-12-16
+- **Decision**: test two optional geographic feature groups on the same spatio-temporal folds and
+  the smaller 64-unit network: first a one-hot Joly climate region, then the same features plus
+  distance-to-coast. The flags default to false. Keep a feature group only if its paired OOF
+  climate-balanced MAE improves. Latitude, longitude and altitude remain the existing baseline
+  descriptors. This is a research ablation and does not change the submission default.
+- **Sources**: climate labels from the documented Joly et al. (2010) map and hackathon subject;
+  coastline from Natural Earth `ne_10m_coastline` v4.1.0, with URL and checksum in
+  `submission/external_data.md`.
+- **Reason**: wetness persistence and moisture can vary with regional climate and marine exposure;
+  these static features are available deterministically from the known station coordinates. The
+  held-out-region/station results remain the deciding evidence.
+- **Alternatives**: train a separate expert per climate (too little station coverage in several
+  regions); add every terrain variable at once (requires more data and obscures which feature
+  helped).

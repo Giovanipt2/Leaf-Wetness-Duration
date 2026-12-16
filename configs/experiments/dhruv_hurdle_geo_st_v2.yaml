@@ -1,0 +1,10 @@
+name: dhruv_hurdle_geo_st_v2
+model: dhruv_hurdle_blend
+seeds: [0]
+view: spatiotemporal
+overrides:
+  params:
+    hidden_size: 64
+  flags:
+    climate_region_feature: true
+    coast_distance_feature: true

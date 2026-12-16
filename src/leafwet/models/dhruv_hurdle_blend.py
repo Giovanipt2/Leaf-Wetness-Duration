@@ -35,6 +35,10 @@ class HurdleBlend(BaseModel):
             raise ValueError("hurdle_weight must be between 0 and 1")
 
         engineered_context = bool(self.flags.get("engineered_context", True))
+        geography_flags = {
+            key: bool(self.flags.get(key, False))
+            for key in ("climate_region_feature", "coast_distance_feature")
+        }
         root = Path(work_dir) if work_dir is not None else None
         component_params = {
             key: value for key, value in self.params.items() if key != "hurdle_weight"
@@ -43,7 +47,7 @@ class HurdleBlend(BaseModel):
         seed_everything(self.seed)
         self.base_ = LSTMBlend(
             component_params,
-            {"engineered_context": engineered_context},
+            {"engineered_context": engineered_context, **geography_flags},
             self.seed,
         )
         self.base_.fit(
@@ -57,6 +61,7 @@ class HurdleBlend(BaseModel):
             component_params,
             {
                 "engineered_context": engineered_context,
+                **geography_flags,
                 "climate_balanced_objective": bool(
                     self.flags.get("climate_balanced_hurdle", False)
                 ),

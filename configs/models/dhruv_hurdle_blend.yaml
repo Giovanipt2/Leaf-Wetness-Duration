@@ -28,6 +28,8 @@ params:
 flags:
   engineered_context: true
   climate_balanced_hurdle: false
+  climate_region_feature: false
+  coast_distance_feature: false
 data:
   regime: drop_pre
   drop_flagged: true
