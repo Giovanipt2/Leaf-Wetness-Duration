@@ -89,6 +89,18 @@ TEST_STATION_CLIMATES = {
 }
 
 
+def _binary_geographic_feature_indices(feature_names: list[str]) -> np.ndarray:
+    """Return binary climate/coast flag columns that must stay on their 0/1 scale."""
+    return np.asarray(
+        [
+            index
+            for index, name in enumerate(feature_names)
+            if name.startswith("geo_climate_") or name.startswith("geo_within_")
+        ],
+        dtype=int,
+    )
+
+
 def _column_medians(values: np.ndarray, fallback: np.ndarray | None = None) -> np.ndarray:
     """Return a finite median per column, using fallback (then zero) for empty columns."""
     medians = np.zeros(values.shape[1], dtype=np.float32)
@@ -507,6 +519,11 @@ class LSTMModel(BaseModel):
         self.stds_ = np.maximum(
             filled_train.reshape(-1, filled_train.shape[-1]).std(axis=0), MIN_STD
         )
+        # A climate can be completely absent from a spatial training fold. Scaling a
+        # held-out 1 by that column's near-zero training std would create an enormous value.
+        binary_geo = _binary_geographic_feature_indices(self.feature_names_)
+        self.means_[binary_geo] = 0.0
+        self.stds_[binary_geo] = 1.0
         x_train = self._encode(x_train_raw, train_climates)
         station_table = train.stations.reindex(columns=STATIC_FEATURES)
         station_values = station_table.to_numpy(dtype=np.float32)

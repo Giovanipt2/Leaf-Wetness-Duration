@@ -16,6 +16,7 @@ from leafwet.models.dhruv_lstm import (
     STATIC_FEATURES,
     WINDOW_HOURS,
     LSTMModel,
+    _binary_geographic_feature_indices,
     _climate_station_weights,
     _column_medians,
 )
@@ -144,6 +145,9 @@ class ZeroInflatedLSTM(LSTMModel):
         self.stds_ = np.maximum(
             filled_train.reshape(-1, filled_train.shape[-1]).std(axis=0), MIN_STD
         )
+        binary_geo = _binary_geographic_feature_indices(self.feature_names_)
+        self.means_[binary_geo] = 0.0
+        self.stds_[binary_geo] = 1.0
         x_train = self._encode(x_train_raw, train_climates)
 
         station_table = train.stations.reindex(columns=STATIC_FEATURES)
