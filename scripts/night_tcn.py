@@ -30,6 +30,7 @@ import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -72,6 +73,8 @@ SEARCH = {
     "params.dropout": {"type": "float", "low": 0.1, "high": 0.35},
     "params.history_hours": {"type": "categorical", "choices": [12, 24, 36]},
     "params.hidden_channels": {"type": "categorical", "choices": [64, 96]},
+    "params.weight_decay": {"type": "float", "low": 0.00003, "high": 0.0003, "log": True},
+    "params.kernel_size": {"type": "categorical", "choices": [3, 5]},
 }
 """Optuna space: the v2 test (longer, wider) did not help, so the search leans smaller."""
 
@@ -91,10 +94,10 @@ def at(hour: int, minute: int) -> datetime:
     return moment if moment > now - timedelta(hours=12) else moment + timedelta(days=1)
 
 
-TUNE_END = at(2, 40)
+TUNE_END = at(3, 30)
 """The Optuna search stops here (its best configuration then trains, ~20 min)."""
 
-TUNED_SEEDS_LAST_START = at(3, 15)
+TUNED_SEEDS_LAST_START = at(4, 5)
 """Seeds of the tuned configuration only start before this time (~85 min)."""
 
 
@@ -314,22 +317,29 @@ def stage_final(tcn_members: dict[str, tuple[str, ...]]) -> dict[str, tuple[str,
     return best
 
 
+ABLATION = ["bash", "scripts/kit_ablation.sh"]
+"""Kit run with one contribution disabled."""
+
+
 def stage_kit() -> None:
-    """Stage 6: generated hand-in, kit check and the four ablation files."""
-    ok = run(["uv", "run", "python", "scripts/build_submission.py", "--spec", str(SPEC_FILE)],
-             "night_build")  # fmt: skip
-    ok = ok and run(["bash", "scripts/check_submission.sh"], "night_check_submission")
-    if not ok:
-        log("**kit build or check failed: ablation files not produced**")
-        return
-    log("kit built and checked on sample/ (full model and each ablation)")
+    """Stage 6: generated hand-in, kit check and the four ablation files.
+
+    A failed build of the final composition falls back to the e5 hand-in; a failed kit check
+    (e.g. no network for the fresh pip install) is reported but does not block the ablation runs,
+    which use the project environment.
+    """
+    build = ["uv", "run", "python", "scripts/build_submission.py"]
+    if not run([*build, "--spec", str(SPEC_FILE)], "night_build"):
+        log("**final build failed: falling back to the e5 hand-in**")
+        if not run(build, "night_build_e5"):
+            log("**e5 build failed too: ablation files not produced**")
+            return
+    if run(["bash", "scripts/check_submission.sh"], "night_check_submission"):
+        log("kit checked on sample/ (fresh venv; full model and each ablation)")
     for name, command in (
         ("full+nomap", ["uv", "run", "python", "scripts/kit_full_and_nomap.py"]),
-        (
-            "nophysics",
-            ["bash", "scripts/kit_ablation.sh", "nophysics", '{"physics_features": false}'],
-        ),
-        ("nogru", ["bash", "scripts/kit_ablation.sh", "nogru", '{"hourly_sequence_model": false}']),
+        ("nophysics", [*ABLATION, "nophysics", '{"physics_features": false}']),
+        ("nogru", [*ABLATION, "nogru", '{"hourly_sequence_model": false}']),
     ):
         start = time.time()
         if run(command, f"night_kit_{name.replace('+', '_')}"):
@@ -347,21 +357,44 @@ def commit() -> None:
     run(["git", "commit", "-q", "-m", message], "night_git")
 
 
+def guarded(stage: str, function: Any, *args: Any, default: Any = None) -> Any:
+    """Run a stage; on any error, report it and return ``default`` (the night goes on).
+
+    Args:
+        stage: Stage name for the report.
+        function: Stage function.
+        *args: Its arguments.
+        default: Value returned on error.
+
+    Returns:
+        The stage's result, or ``default``.
+    """
+    try:
+        return function(*args)
+    except Exception as error:  # noqa: BLE001 - one failed stage must not stop the kit
+        log(f"**{stage} failed** ({type(error).__name__}: {error}); going on")
+        return default
+
+
 def main() -> None:
-    """Run every stage in order."""
+    """Run every stage in order; the kit stage always runs."""
     REPORT.parent.mkdir(exist_ok=True)
     with REPORT.open("a", encoding="utf-8") as handle:
         handle.write(f"\n## Night run {datetime.now():%Y-%m-%d %H:%M}\n\n")
     log(f"guards: Optuna until {TUNE_END:%H:%M}, tuned seeds start before "
         f"{TUNED_SEEDS_LAST_START:%H:%M}")  # fmt: skip
-    regime, member = stage_regime()
+    regime, member = guarded("regime", stage_regime, default=("drop_pre", TCN_DROP))
     candidates = {"default": member}
-    tuned = stage_tune(regime, member)
+    tuned = guarded("tune", stage_tune, regime, member)
     if tuned:
         candidates["tuned"] = tuned
-    stage_final(candidates)
+    if guarded("final", stage_final, candidates) is None:
+        composition = {"members": {"gru": list(GRU10), "lgbm": list(LGBM)},
+                       "ensemble_run": "giovani_ens_e5"}  # fmt: skip
+        (ROOT / SPEC_FILE).write_text(json.dumps(composition, indent=2) + "\n", encoding="utf-8")
+        log("final decision failed: e5 kept")
     stage_kit()
-    commit()
+    guarded("commit", commit)
     log("night pipeline finished")
 
 
