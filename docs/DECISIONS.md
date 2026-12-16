@@ -914,3 +914,26 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 - **Alternatives**: CDS ERA5 (needs an account: not reproducible by the organisers), satellite
   radiation (shortwave only, redundant with `rg`), CERRA (ends 2021), terrain (station-level error
   is small).
+
+## DEC-063 — Physical leaf-water simulation: built, gated out (negative result)
+- **Date**: 2026-12-16 (step 3.5)
+- **Decision**: `leafwet.data.wetness_sim` (hourly water bucket: rain interception, Penman–Monteith
+  condensation / evaporation of a wet surface, isothermal net radiation with Brutsaert's sky
+  emissivity raised by the cloud fraction, leaf boundary-layer conductance; fixed physical
+  parameters) is kept as a tested module but **not used by any model**: it failed the pre-agreed
+  gate (Spearman correlation of a simulated feature with the residual of the e5 candidate ≥ 0.15
+  overall or on near-saturation days).
+- **Evidence** (training data, main rows): physically plausible fluxes (night dew up to
+  0.05 mm/h, day evaporation 0.2–0.9 mm/h); hourly correlation with the observed `h` 0.51–0.57;
+  daily corr(`sim_dh`, `dh`) up to 0.74 over a 20-point parameter sweep chosen on that
+  correlation (not on the residual), but uncalibrated (MAE 4.3–4.6 h, bias +2.4 to +3.2 h).
+  Residual correlation |ρ| ≤ 0.114 overall and ≤ 0.03 on near-saturation days. ERA5 cloud cover
+  made the simulation *worse* in every configuration (best corr 0.67 vs 0.74 with a constant
+  cloud fraction).
+- **Reason**: the simulation is a fixed function of inputs the GRU already reads; it reproduces
+  the wetness the models already explain and adds nothing on the days they miss. Together with
+  DEC-062 this supports the report's conclusion that the remaining error is an information limit
+  (sensor- and site-specific), not a modelling limit.
+- **Alternatives**: calibrating the parameters in `fit` (a monotone recalibration does not change
+  rank correlations; the sweep bounds the gain), simulation channels in the GRU (no information
+  beyond its inputs, per the gate).
