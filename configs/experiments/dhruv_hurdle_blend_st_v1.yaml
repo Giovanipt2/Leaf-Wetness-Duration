@@ -1,0 +1,4 @@
+name: dhruv_hurdle_blend_st_v1
+model: dhruv_hurdle_blend
+seeds: [0]
+view: spatiotemporal
