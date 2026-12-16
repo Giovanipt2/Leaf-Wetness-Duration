@@ -1,0 +1,41 @@
+{
+  "cost": {
+    "fit_time_s": 95.41641,
+    "flops_per_sample": 23242.0,
+    "model_size_bytes": 10599460.0,
+    "n_parameters": 225638.0,
+    "predict_ms_per_1k_rows": 21.197358,
+    "predict_time_s": 2.913819
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_gbdt_lgbm_s5_seeds39",
+  "finished_at": "2026-12-16T16:52:46+00:00",
+  "fit_time_s": 95.416,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-3.5-ensemble",
+    "commit": "73bbb9c05eb6e6365a79e90ffd048d6839beea42",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": null,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": null,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "median_best_iteration": 994.0,
+  "model": "giovani_gbdt_lgbm",
+  "model_config_hash": "20533df4fc0e",
+  "resumed": 0,
+  "run_hash": "1970e102a380",
+  "seed": 3,
+  "started_at": "2026-12-16T16:51:03+00:00",
+  "status": "completed",
+  "view": "spatial"
+}
