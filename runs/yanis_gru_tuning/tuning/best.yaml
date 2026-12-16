@@ -1,0 +1,28 @@
+experiment: yanis_gru_tuning
+metric: cb_mae_main
+best_value: 2.5422283132222816
+best_trial: 2
+n_trials: 6
+best_params:
+  params.learning_rate: 0.00033965402163917304
+  params.weight_decay: 5.59922365406335e-05
+  params.dropout: 0.34881559796363243
+  params.hidden_size: 96
+  params.num_layers: 2
+  params.static_size: 32
+  params.head_size: 32
+  params.batch_size: 512
+  params.context_days: 2
+overrides:
+  flags:
+    simulator: false
+  params:
+    learning_rate: 0.00033965402163917304
+    weight_decay: 5.59922365406335e-05
+    dropout: 0.34881559796363243
+    hidden_size: 96
+    num_layers: 2
+    static_size: 32
+    head_size: 32
+    batch_size: 512
+    context_days: 2

@@ -1,0 +1,32 @@
+{
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_tcn",
+  "finished_at": null,
+  "fit_time_s": null,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "tcn-architecture",
+    "commit": "21898eba59d7ef0f49c83b390757cdad8fb43d9c",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "model": "yanis_tcn",
+  "model_config_hash": "49f0321978a2",
+  "resumed": 0,
+  "run_hash": "e5e3df915814",
+  "seed": 0,
+  "started_at": "2026-12-16T12:29:45+00:00",
+  "status": "running",
+  "view": "spatial"
+}

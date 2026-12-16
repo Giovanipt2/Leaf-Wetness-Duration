@@ -1,0 +1,22 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags:
+  daily_context: true
+  simulator: true
+name: yanis_bigru
+params:
+  batch_size: 512
+  clip_norm: 1.0
+  context_days: 2
+  device: auto
+  dropout: 0.2
+  head_size: 64
+  hidden_size: 64
+  hourly_weight: 1.0
+  learning_rate: 0.001
+  max_epochs: 60
+  num_layers: 2
+  patience: 8
+  static_size: 32
+  weight_decay: 0.0001

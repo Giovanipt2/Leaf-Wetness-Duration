@@ -1,0 +1,33 @@
+{
+  "data_config_hash": "1c7ea3d6033e",
+  "error": "RuntimeError: Serialization of parametrized modules is only supported through state_dict(). See:\nhttps://pytorch.org/tutorials/beginner/saving_loading_models.html#saving-loading-a-general-checkpoint-for-inference-and-or-resuming-training",
+  "experiment": "yanis_tcn",
+  "finished_at": null,
+  "fit_time_s": null,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "tcn-architecture",
+    "commit": "407356275723c9d454cbb90dbd9c74627f6dc0a0",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "model": "yanis_tcn",
+  "model_config_hash": "49f0321978a2",
+  "resumed": 0,
+  "run_hash": "e5e3df915814",
+  "seed": 0,
+  "started_at": "2026-12-16T12:17:13+00:00",
+  "status": "failed",
+  "view": "spatial"
+}

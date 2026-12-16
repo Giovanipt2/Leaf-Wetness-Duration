@@ -1,0 +1,24 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags:
+  flux_correction: false
+name: yanis_hybrid_sim
+params:
+  batch_size: 512
+  capacity: 0.2
+  clip_norm: 1.0
+  constants_learning_rate: 0.01
+  context_days: 2
+  correction_size: 16
+  device: auto
+  hourly_weight: 1.0
+  learning_rate: 0.001
+  max_cooling: 6.0
+  max_epochs: 60
+  max_heating: 15.0
+  max_log_scale: 1.0
+  max_shift: 2.0
+  min_wind: 0.1
+  patience: 8
+  weight_decay: 0.0001

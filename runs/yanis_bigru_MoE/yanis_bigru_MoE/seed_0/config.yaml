@@ -1,0 +1,25 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags:
+  daily_context: true
+  simulator: false
+name: yanis_bigru_MoE
+params:
+  balance_weight: 0.01
+  batch_size: 512
+  clip_norm: 1.0
+  context_days: 2
+  device: auto
+  dropout: 0.34881559796363243
+  head_size: 32
+  hidden_size: 96
+  hourly_weight: 1.0
+  learning_rate: 0.00033965402163917304
+  max_epochs: 60
+  num_experts: 8
+  num_layers: 2
+  patience: 8
+  static_size: 32
+  top_k: 1
+  weight_decay: 5.59922365406335e-05

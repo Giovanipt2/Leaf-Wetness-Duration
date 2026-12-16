@@ -1,0 +1,32 @@
+{
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_timeFilter",
+  "finished_at": null,
+  "fit_time_s": null,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "timefilter-model",
+    "commit": "50e3b56f1a1c00fc395f82cf6e058286683e75b5",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "model": "yanis_timeFilter",
+  "model_config_hash": "eb3027209168",
+  "resumed": 0,
+  "run_hash": "3e2e4b3232ca",
+  "seed": 0,
+  "started_at": "2026-12-16T14:13:46+00:00",
+  "status": "running",
+  "view": "spatial"
+}

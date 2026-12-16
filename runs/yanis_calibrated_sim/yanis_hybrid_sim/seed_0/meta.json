@@ -1,0 +1,43 @@
+{
+  "cost": {
+    "fit_time_s": 209.648375,
+    "flops_per_sample": 0.0,
+    "model_size_bytes": 12387.0,
+    "n_parameters": 10.0,
+    "predict_ms_per_1k_rows": 14.926946,
+    "predict_time_s": 2.12548
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_calibrated_sim",
+  "finished_at": "2026-12-16T16:28:57+00:00",
+  "fit_time_s": 209.648,
+  "flags": {
+    "flux_correction": false
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "yanis-physical-sim",
+    "commit": "1304e1a529dde031022cc8fd15ac67c38592a89c",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 6.0,
+  "model": "yanis_hybrid_sim",
+  "model_config_hash": "539c1b1653be",
+  "resumed": 1,
+  "run_hash": "28b9b97345da",
+  "seed": 0,
+  "started_at": "2026-12-16T16:23:55+00:00",
+  "status": "completed",
+  "view": "spatial"
+}
