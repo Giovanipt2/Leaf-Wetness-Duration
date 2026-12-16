@@ -15,6 +15,7 @@ the physical direction of wetness formation. Training, loss and prediction are s
 :mod:`leafwet.models.sequence_base`.
 """
 
+import math
 from typing import Any, ClassVar
 
 import torch
@@ -57,6 +58,45 @@ def receptive_field(kernel_size: int, num_layers: int) -> int:
     return 1 + 2 * (kernel_size - 1) * (2**num_layers - 1)
 
 
+class WeightNormConv1d(nn.Module):
+    """1D convolution with manual weight normalisation.
+
+    The weight is reparameterised as ``g * v / ||v||`` per output channel. This is implemented
+    without :mod:`torch.nn.utils.parametrizations`, whose modules refuse :func:`pickle.dumps`
+    (needed by the cost contract and model persistence).
+    """
+
+    def __init__(self, channels: int, kernel_size: int, dilation: int) -> None:
+        """Build the convolution.
+
+        Args:
+            channels: Input and output channels.
+            kernel_size: Convolution kernel size.
+            dilation: Convolution dilation.
+        """
+        super().__init__()
+        self.dilation = dilation
+        self.weight_v = nn.Parameter(torch.empty(channels, channels, kernel_size))
+        self.weight_g = nn.Parameter(torch.ones(channels, 1, 1))
+        self.bias = nn.Parameter(torch.empty(channels))
+        nn.init.kaiming_uniform_(self.weight_v, a=math.sqrt(5))
+        bound = 1.0 / math.sqrt(channels * kernel_size)
+        nn.init.uniform_(self.bias, -bound, bound)
+
+    def forward(self, values: torch.Tensor) -> torch.Tensor:
+        """Convolve with the normalised weight.
+
+        Args:
+            values: ``(batch, channels, hours)`` input.
+
+        Returns:
+            Convolved tensor.
+        """
+        norm = self.weight_v.pow(2).sum(dim=(1, 2), keepdim=True).sqrt().clamp_min(1e-12)
+        weight = self.weight_g * self.weight_v / norm
+        return functional.conv1d(values, weight, self.bias, dilation=self.dilation)
+
+
 class TemporalBlock(nn.Module):
     """Two dilated weight-normalised convolutions with a residual connection."""
 
@@ -85,12 +125,8 @@ class TemporalBlock(nn.Module):
             raise ValueError("a non-causal TCN requires an odd kernel_size")
         self.causal = causal
         self.padding = (kernel_size - 1) * dilation
-        self.conv1 = torch.nn.utils.parametrizations.weight_norm(
-            nn.Conv1d(channels, channels, kernel_size, dilation=dilation)
-        )
-        self.conv2 = torch.nn.utils.parametrizations.weight_norm(
-            nn.Conv1d(channels, channels, kernel_size, dilation=dilation)
-        )
+        self.conv1 = WeightNormConv1d(channels, kernel_size, dilation)
+        self.conv2 = WeightNormConv1d(channels, kernel_size, dilation)
         self.dropout = nn.Dropout(dropout)
 
     def _pad(self, values: torch.Tensor) -> torch.Tensor:
