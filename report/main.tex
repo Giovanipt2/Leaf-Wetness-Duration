@@ -31,84 +31,138 @@ Abdelbasset el Hamrit}
 \maketitle
 
 \begin{abstract}
-\todo{4--5 sentences: task (nowcast daily $dh$ at 14 unseen stations, 2024 and 2026); approach
-(hourly bidirectional GRU summed to the day + LightGBM on physics features, cross-validated
-ensemble and median map); CV score (climate-balanced MAE 2.517\,h on clean days $\geq$ 2019) and
-public leaderboard; main finding (remaining error is a site/sensor information limit: ERA5 and a
-physical simulation did not help).}
+We nowcast the daily leaf wetness duration $dh$ (0--24\,h) at 14 unseen INRAE stations for 2024
+and 2026 from standard daily and hourly weather inputs. Our final model averages an hourly
+bidirectional GRU, which predicts the 24 hourly wetness fractions and sums them, with a LightGBM
+on physics features derived from our exploratory analysis; cross-validated weights and a monotone
+median map complete it. On a station-wise cross-validation balanced by climate type its MAE is
+2.517\,h (clean days, 2019 onwards), against 2.992\,h for LightGBM on the raw inputs; public
+leaderboard \todo{score}. Two attempts to add the missing night-time information (ERA5 reanalysis,
+a physical leaf-water simulation) did not help: the remaining error is mostly a site and sensor
+information limit.
 \end{abstract}
 
 % ------------------------------------------------------------------------------------------------
 \section{Data and preprocessing}\label{sec:data}
-% Sources: docs/EDA_FINDINGS.md, DEC-012, DEC-034, DEC-037, DEC-040, DEC-052, DEC-021, DEC-025.
+% Sources: docs/EDA_FINDINGS.md, DEC-012, DEC-021, DEC-025, DEC-034, DEC-037, DEC-040, DEC-052.
 
 \paragraph{Data and rules.}
-\todo{39 training stations (2015--2023, 2025), 14 test stations (2024, 2026 to 7 Dec); daily and
-hourly INRAE inputs; target $dh = \sum h$. Leakage guards in the loader (only allowed
-station-years); nothing learned outside \texttt{fit}; no test-year data in training.}
+The 39 training stations cover 2015--2023 and 2025 (daily and hourly inputs, daily target $dh$
+equal to the sum of the hourly wetness $h$ over the civil day); the 14 test stations cover 2024
+and 2026. The loader only accepts allowed station-years, everything learned (scaling, imputation,
+thresholds) is learned inside \texttt{fit}, and test-year inputs only feed \texttt{predict}.
 
-\paragraph{Cleaning (inputs, same in fit and predict).}
-\todo{clipping of rounding overshoots, impossible values $\to$ NaN, corrupted days (DEC-034).}
+\paragraph{Cleaning.}
+Inputs: rounding overshoots are clipped, physically impossible values become missing, and days
+with impossible values in several variables are treated as corrupted; the same rules run in
+\texttt{fit} and \texttt{predict}. Targets: 3.6\,\% of the training days show sensor failures
+(30-day runs of 0\,h in wet seasons, week-long constant non-zero values, 0\,h on rainy days, daily
+and hourly records that disagree). Their targets are \emph{masked, never deleted}: the inputs of
+these days remain available to the history windows of their neighbours. Out of fold, flagged days
+had an MAE of 8.2\,h against 3.0\,h for clean days.
 
-\paragraph{Sensor failures (targets).}
-\todo{flags: stuck-wet runs, dead-sensor zero runs, $dh=0$ on rainy days, $|\sum h - dh|$
-mismatch; flagged targets are \emph{masked, never deleted} (inputs kept for the neighbours'
-windows) (DEC-037, DEC-052). Share of flagged days.}
+\paragraph{A measurement regime change.}
+The relation between $dh$ and humidity shifted during 2018 at 37 of 38 stations (median +2.2\,h of
+residual wetness afterwards, share of fully wet hours from 18--19\,\% to 24--29\,\%), which weather
+does not explain (likely a sensor or processing change). The test years are post-2018, so the
+models receive a \texttt{post\_2018} indicator instead of discarding the early years.
 
-\paragraph{Measurement regime.}
-\todo{post-2018 sensor regime found in the EDA; indicator input instead of dropping the early
-years (DEC-040); CV$\to$LB calibration supports it.}
-
-\paragraph{Validation design.}
-\todo{5 folds of whole stations stratified by climate type (Joly et al. 2010 typology derived for
-the training stations, DEC-021); ranking metric = climate-balanced MAE on clean days $\geq 2019$
-(the test is post-regime and balanced by climate); paired station bootstrap (90\,\% interval) and
-the greedy rule: a change is adopted only if the whole interval is below 0 (DEC-055); 3-seed
-means. First submission: CV 2.710 vs LB 2.690.}
+\paragraph{Validation.}
+Five folds of whole stations, stratified by climate type (Joly et al.~\cite{joly2010typology}
+typology, which we derived for the training stations). The ranking metric is the MAE averaged
+over the climate types of the test, on clean days from 2019 (the test is post-regime and balanced
+by climate). A change is adopted only when the whole 90\,\% interval of a paired station
+bootstrap, stratified by climate, lies below zero, on 3-seed averages. The protocol is
+calibrated: our first submission scored 2.710\,h in CV and 2.690\,h on the public leaderboard.
 
 % ------------------------------------------------------------------------------------------------
 \section{Models}\label{sec:models}
-% Sources: DEC-044, DEC-054, DEC-057, DEC-058, DEC-060; configs/experiments; runs/*/tuning.
+% Sources: DEC-044, DEC-054, DEC-057, DEC-058, DEC-060, DEC-064.
 
-\paragraph{Physics features (daily table).}
-\todo{dew point and depression, VPD, humid hours (RH $\geq$ 90/95\,\%, night/day), longest humid
-run, rain hours, hours since rain, calm night hours, dew-favourable hours, radiative cooling
-$t_n - i_{1n}$; lags and smoothed previous days; astronomically aligned night windows
-(sunset$\to$sunrise\,+4\,h); extra physics (amplitudes, clearness index). Figure: gain
-importance by group (\texttt{figures/models/...importance.pdf}).}
+\paragraph{Physics features.}
+From the hourly records of each civil day: dew point and dew-point depression, vapour-pressure
+deficit, hours with relative humidity $\geq$ 90 and 95\,\% (night and day), the longest humid run,
+rain hours and hours since the last rain, calm night hours, dew-favourable hours (small
+depression, calm, night) and radiative cooling $t_n - i_{1n}$; lags and exponentially smoothed
+previous days; the previous night aligned on the astronomical sunset and sunrise (plus 4\,h of
+drying); clearness index and daily amplitudes.
 
 \paragraph{Daily gradient boosting.}
-\todo{LightGBM, L1 objective, Optuna (25 trials), CV-median number of trees; CatBoost and
-Huber/L2 losses and sample weights tested and rejected.}
+LightGBM~\cite{ke2017lightgbm} with an L1 objective (the metric is an MAE, so the target is the
+conditional median), tuned with Optuna~\cite{akiba2019optuna}; the final model trains the CV
+median number of trees on all stations.
 
 \paragraph{Hourly sequence model.}
-\todo{bidirectional GRU over the 96\,h before the day and its 24\,h (10 station channels incl.
-physics channels, time channels, masks for missing hours, day context); 24 sigmoid outputs =
-hourly wetness fractions, summed to $dh$; loss = L1 on the daily sum + cross-entropy on the
-hourly $h$ (weight 1); Optuna; 10 seeds. Equation of the loss.}
+A bidirectional GRU~\cite{cho2014gru} reads, for day $D$, the 96 hours before it and its 24 hours:
+ten standardised station channels (temperature, humidity, rain, radiation, wind, 50\,cm
+temperature, humid durations, dew-point depression, vapour-pressure deficit), time-of-day and
+night channels, and a mask for missing hours, plus a context vector of the day. It outputs 24
+sigmoids, the hourly wetness fractions $\hat h_k$, and is trained on
+\begin{equation}
+\mathcal{L} = \Big|\, dh - \sum_{k=1}^{24} \hat h_k \Big| \;+\; \lambda\,
+\frac{1}{|K|}\sum_{k \in K} \mathrm{BCE}\big(\hat h_k, h_k\big),\qquad \lambda = 1,
+\end{equation}
+where $K$ are the hours with a valid sensor reading: the daily L1 term matches the metric, the
+hourly term uses the hourly signal of the sensor as auxiliary supervision. Hyperparameters come
+from Optuna; the member averages 10 seeds.
 
 \paragraph{Ensemble and calibration.}
-\todo{non-negative weights summing to 1 minimising the climate-balanced MAE (exact LP), nested by
-fold; monotone weighted-median map (isotonic) of the combined prediction, nested; the Transformer
-was dropped (noise weights).}
+The two members are combined with non-negative weights summing to one that minimise the
+cross-validated metric (an exact linear program; 0.79 GRU, 0.21 LightGBM), then a monotone map
+replaces each prediction by the median of the true values of similar predictions (weighted
+medians over 40 quantile bins made monotone). Both are fitted on out-of-fold predictions and
+evaluated nested by fold.
 
 % ------------------------------------------------------------------------------------------------
 \section{Results}\label{sec:results}
-% Sources: lw aggregate, lw compare, GREEDY_LOG, DEC-060..063; generated tables in tables/.
+% Generated: scripts/report_tables.py -> tables/*.tex, figures/results/error_analysis.pdf.
 
-\todo{Table 1 (generated, \texttt{tables/main\_results.tex}): model progression with CV
-climate-balanced MAE, 90\,\% interval vs previous step, public LB where submitted, fit time.}
+\begin{table}[t]
+\centering\small
+\caption{Model progression: cross-validated MAE (climate-balanced, clean days from 2019;
+seed-averaged predictions) and paired station-bootstrap interval of the change.}
+\label{tab:main}
+\input{tables/main_results.tex}
+\end{table}
+
+Table~\ref{tab:main} shows the progression: the physics features bring the largest gain of the
+daily model ($-0.25$\,h), the hourly GRU the largest overall ($-0.13$\,h), and the ensemble and
+the median map add $-0.02$\,h together.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{results/error_analysis.pdf}
+\caption{Final model, out of fold. (a) Conditionally on the prediction the model is unbiased; the
+compression of the extremes appears only conditionally on the truth, the expected regression to
+the median of an honest estimate. (b) The winter error is larger because the target is more
+dispersed: the model removes about half of the error of a monthly median in every month.}
+\label{fig:error}
+\end{figure}
 
 \paragraph{Error analysis.}
-\todo{predictions calibrated conditionally on the prediction (the compression of extremes is the
-expected regression to the median); constant skill over the year (winter MAE is higher because
-the target is more dispersed); near-saturation days (RH $\geq$ 98\,\% for $\geq$ 3\,h, no rain)
-= 28\,\% of the days and 36\,\% of the error; station-year oracle 2.36\,h.}
+Figure~\ref{fig:error} shows that the remaining error is neither a calibration problem nor a
+seasonal one. It concentrates on near-saturation days (relative humidity $\geq$ 98\,\% for at least
+3\,h without rain): 28\,\% of the days but 36\,\% of the error, MAE 3.2 against 2.2\,h. There,
+whether leaves condense depends on their radiative cooling, which the stations do not measure at
+night. Different model families make the same errors (correlation of errors 0.92 between the GRU
+and LightGBM), and knowing each station-year's median bias would lower the MAE to 2.36\,h.
+
+\begin{table}[t]
+\centering\small
+\caption{Ideas tested and rejected (CV, each against its reference; GRU changes against the
+non-selected seeds).}
+\label{tab:negative}
+\input{tables/negative_results.tex}
+\end{table}
 
 \paragraph{What did not help.}
-\todo{one line each with the interval: next-day inputs, analog k-NN, saturated-day features,
-longer window, larger auxiliary weight, ERA5 reanalysis (LightGBM and GRU), physical leaf-water
-simulation (gated out).}
+Table~\ref{tab:negative} lists rejected changes. To bring in the missing night-time information
+we added hourly ERA5 reanalysis~\cite{hersbach2020era5} at the stations (cloud cover, low cloud,
+boundary-layer height, water vapour, soil moisture), and we built a physical leaf-water model (a
+bucket filled by rain and dew and emptied by evaporation, with a Penman--Monteith energy
+balance~\cite{allen1998fao56,campbell1998environmental}). Neither explained the residual (rank
+correlation below 0.12, below 0.03 on near-saturation days): at 25\,km the reanalysis sees the
+regional cloud regime, not the radiative balance of one sensor.
 
 % ------------------------------------------------------------------------------------------------
 \section{Original contributions}\label{sec:contributions}

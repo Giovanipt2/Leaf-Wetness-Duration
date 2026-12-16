@@ -1,0 +1,30 @@
+# Seeds 10-19 of the best GRU (giovani_seq_gru_tune), for a 20-seed GRU member (DEC-065).
+name: giovani_seq_gru_seeds1019
+model: giovani_seq_gru
+seeds:
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+view: spatial
+overrides:
+  params:
+    batch_size: 512
+    max_epochs: 40
+    patience: 6
+    hidden_size: 128
+    num_layers: 1
+    weight_decay: 0.0001713436419711966
+    dropout: 0.3774992314058497
+    learning_rate: 0.001696404135917009
+    window_hours: 96
+    aux_weight: 1.0
+    context: basic
+  data:
+    regime: indicator
