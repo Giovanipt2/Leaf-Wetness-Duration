@@ -13,8 +13,10 @@ differences. Seed-to-seed comparisons of the same configuration measure the nois
 the greedy decisions (DEC-046).
 """
 
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -22,6 +24,11 @@ import pandas as pd
 from leafwet.data.climate import TEST_CLIMATE_GROUPS
 from leafwet.data.constants import DATE_COLUMN, STATION_COLUMN
 from leafwet.evaluation.metrics import GROUP_COLUMN, PRED_COLUMN, TRUE_COLUMN, main_rows
+from leafwet.registry.run import RUNS_ROOT, SEED_PREFIX
+from leafwet.utils.paths import resolve_repo_path
+
+OOF_RELATIVE = Path("oof") / "predictions.parquet"
+"""OOF file inside a run folder."""
 
 N_BOOTSTRAP = 2000
 """Bootstrap replicates."""
@@ -78,6 +85,39 @@ def average_seed_predictions(frames: list[pd.DataFrame]) -> pd.DataFrame:
     counts = stacked.groupby(keys)[PRED_COLUMN].agg(["mean", "size"]).reset_index()
     common = counts[counts["size"] == len(frames)].rename(columns={"mean": PRED_COLUMN})
     return base.merge(common[[*keys, PRED_COLUMN]], on=keys, how="inner")
+
+
+def load_oof(spec: str, runs_root: str | os.PathLike[str] = RUNS_ROOT) -> pd.DataFrame:
+    """OOF predictions of a configuration, averaged over its seeds.
+
+    Args:
+        spec: ``experiment`` (every seed averaged, DEC-056), ``experiment:seed`` (one seed), or
+            several joined by ``+`` (mean of all their runs: a configuration whose seeds were
+            trained in several experiments, DEC-058).
+        runs_root: Root of the run folders.
+
+    Returns:
+        OOF frame; with several runs ``dh_pred`` is their mean on the common days.
+
+    Raises:
+        ValueError: If a part matches no run with OOF predictions (OOF files are local).
+    """
+    files: list[Path] = []
+    for part in spec.split("+"):
+        experiment, _, seed = part.partition(":")
+        pattern = f"*/{SEED_PREFIX}{seed}" if seed else f"*/{SEED_PREFIX}*"
+        found = sorted(
+            folder / OOF_RELATIVE
+            for folder in resolve_repo_path(Path(runs_root) / experiment).glob(pattern)
+        )
+        found = [file for file in found if file.is_file()]
+        if not found or (seed and len(found) != 1):
+            raise ValueError(
+                f"{part}: found {len(found)} runs with OOF predictions "
+                "(OOF files are not committed: use runs trained on this machine)"
+            )
+        files += found
+    return average_seed_predictions([pd.read_parquet(file) for file in files])
 
 
 def _station_errors(oof_a: pd.DataFrame, oof_b: pd.DataFrame) -> pd.DataFrame:

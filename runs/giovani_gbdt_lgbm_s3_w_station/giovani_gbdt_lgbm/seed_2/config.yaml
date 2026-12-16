@@ -1,0 +1,28 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags: {}
+name: giovani_gbdt_lgbm
+params:
+  bagging_fraction: 0.8227705815493925
+  bagging_freq: 1
+  early_stopping_rounds: 100
+  feature_fraction: 0.6816339866340793
+  features:
+    calendar: true
+    ewm_alpha: 0.5
+    extra_physics: false
+    lag_days: 2
+    night_windows: none
+    physics: true
+    site: true
+    smoothing: true
+  huber_delta: 1.0
+  lambda_l2: 0.04391812548480057
+  learning_rate: 0.037800233279588105
+  loss: l1
+  min_data_in_leaf: 307
+  num_boost_round: 3000
+  num_leaves: 114
+  outside_weight: 1.0
+  weights: station

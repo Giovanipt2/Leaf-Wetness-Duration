@@ -1,0 +1,21 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags: {}
+name: giovani_seq_transformer
+params:
+  aux_weight: 0.0
+  batch_size: 256
+  context: full
+  device: auto
+  dropout: 0.13844380867587955
+  feedforward_factor: 4
+  grad_clip: 1.0
+  hidden_size: 128
+  learning_rate: 0.0013188823782208487
+  max_epochs: 40
+  num_heads: 4
+  num_layers: 4
+  patience: 6
+  weight_decay: 0.00039656750817710094
+  window_hours: 72

@@ -1,0 +1,15 @@
+{
+  "bias": 0.07367584892356353,
+  "bias_main": 0.03454305907282513,
+  "cb_mae_clean": 2.9505372939063137,
+  "cb_mae_main": 2.7410328005485276,
+  "climate_balanced_mae": 3.119770441512273,
+  "mae": 3.113763315765669,
+  "mae_main": 2.743367771115373,
+  "missing_test_climates": [],
+  "n_days": 137356,
+  "n_days_main": 81168,
+  "n_stations": 39,
+  "outside_mae": 3.8443136623032608,
+  "outside_mae_main": 3.3024311849050476
+}

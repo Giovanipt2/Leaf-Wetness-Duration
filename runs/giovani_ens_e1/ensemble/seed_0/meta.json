@@ -1,0 +1,67 @@
+{
+  "cost": {},
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_ens_e1",
+  "final_weights": {
+    "giovani_gbdt_catboost_s5_combined": 0.0,
+    "giovani_gbdt_lgbm_s5_combined": 0.20168970949164938,
+    "giovani_seq_gru_tune+giovani_seq_gru_seeds12+giovani_seq_gru_seeds34": 0.7479341413142317,
+    "giovani_seq_transformer_tune+giovani_seq_transformer_seeds12": 0.05037614919411888
+  },
+  "fit_time_s": 0.0,
+  "fold_weights": {
+    "0": [
+      0.7422036028694031,
+      0.0,
+      0.2577963971305969,
+      0.0
+    ],
+    "1": [
+      0.6765826559213107,
+      0.129048787632998,
+      0.19436855644569137,
+      0.0
+    ],
+    "2": [
+      0.7131375544053238,
+      0.035769801337821934,
+      0.2510926442568543,
+      0.0
+    ],
+    "3": [
+      0.7944186702825558,
+      0.07335549192315702,
+      0.13222583779428723,
+      0.0
+    ],
+    "4": [
+      0.7393513677088407,
+      0.11079297893370599,
+      0.1498556533574533,
+      0.0
+    ]
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": true,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "members": [
+    "giovani_seq_gru_tune+giovani_seq_gru_seeds12+giovani_seq_gru_seeds34",
+    "giovani_seq_transformer_tune+giovani_seq_transformer_seeds12",
+    "giovani_gbdt_lgbm_s5_combined",
+    "giovani_gbdt_catboost_s5_combined"
+  ],
+  "model": "ensemble",
+  "run_hash": "giovani_ens_e1",
+  "seed": 0,
+  "status": "completed",
+  "view": "spatial"
+}

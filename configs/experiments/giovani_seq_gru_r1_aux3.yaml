@@ -1,0 +1,23 @@
+# GRU refinement (DEC-060): best overnight configuration with hourly cross-entropy weight 3 (1.0 was the upper bound); 3 seeds.
+name: giovani_seq_gru_r1_aux3
+model: giovani_seq_gru
+seeds:
+- 0
+- 1
+- 2
+view: spatial
+overrides:
+  params:
+    batch_size: 512
+    max_epochs: 40
+    patience: 6
+    hidden_size: 128
+    num_layers: 1
+    weight_decay: 0.0001713436419711966
+    dropout: 0.3774992314058497
+    learning_rate: 0.001696404135917009
+    window_hours: 96
+    aux_weight: 3.0
+    context: basic
+  data:
+    regime: indicator

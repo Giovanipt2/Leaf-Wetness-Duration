@@ -1,0 +1,29 @@
+experiment: giovani_seq_gru_tune
+metric: cb_mae_main
+best_value: 2.5813667591063045
+best_trial: 2
+n_trials: 8
+best_params:
+  params.hidden_size: 128
+  params.num_layers: 1
+  params.weight_decay: 0.0001713436419711966
+  params.dropout: 0.3774992314058497
+  params.learning_rate: 0.001696404135917009
+  params.window_hours: 96
+  params.aux_weight: 1.0
+  params.context: basic
+overrides:
+  params:
+    batch_size: 512
+    max_epochs: 40
+    patience: 6
+    hidden_size: 128
+    num_layers: 1
+    weight_decay: 0.0001713436419711966
+    dropout: 0.3774992314058497
+    learning_rate: 0.001696404135917009
+    window_hours: 96
+    aux_weight: 1.0
+    context: basic
+  data:
+    regime: indicator

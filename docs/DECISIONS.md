@@ -826,3 +826,31 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - Not pursued: classical time-series models and time-series foundation models (they need
     the past target or forecast the future; this is covariate nowcasting), TabPFN (data size),
     pseudo-labels or per-station normalisation on test-year inputs (forbidden).
+
+## DEC-060 — Ensemble (phase B), MAE post-processing (phase A) and the morning results
+- **Date**: 2026-12-16
+- **Decision**:
+  - **`lw ensemble --name N --members A B …`** (`leafwet.evaluation.ensemble`): members are
+    seed-averaged configurations; non-negative weights summing to 1 minimise the climate-balanced
+    MAE of the main subset, solved exactly as a linear program (row weights make the weighted MAE
+    equal the ranking metric); fold k uses weights learned on the other folds (honest OOF), the
+    final weights (all folds) combine the members' test files. Stored as a derived run
+    (`runs/N/ensemble/seed_0`) that `lw compare` / `lw aggregate` read as any run.
+  - **`lw postprocess --name N --input X --method map|snap|both`** (`leafwet.evaluation.
+    postprocess`): monotone map from a prediction to the weighted conditional median (quantile
+    bins + pool-adjacent-violators), or a snap to 0 h below a threshold; nested fit on the main
+    subset; applied to the source's test file.
+  - **Results (CV, main subset)**: GRU 5 seeds 2.545; ensemble GRU 0.748 / LightGBM combined
+    0.202 / Transformer 0.050 (CatBoost 0) 2.537 (−0.0085 [−0.015, −0.002]); + median map 2.526
+    (−0.011 [−0.015, −0.007]); total vs GRU −0.020 [−0.027, −0.013]. Snap redundant with the map.
+  - **Overnight decisions**: GRU keeps regime (a) (−0.023 vs (b), interval touching 0); LightGBM
+    combined = anchor + regime (a) + night windows + extra physics, 2.669 (−0.042 vs anchor);
+    CatBoost: only the night windows pass; L1 beats Huber / L2 everywhere; no weight scheme
+    helps.
+  - **Error analysis** (final candidate): the error is day-level, not station-level (an oracle
+    knowing each station's median offset gains only 0.025 h); the main weakness is the
+    compression of extremes (24 h days −3.9 h, dry days +1.1 h) and winter (MAE 3.2 vs 1.9 in
+    summer); GRU and LightGBM daily errors correlate at 0.92. Per-climate corrections are not
+    pursued (the type-8 bias comes mostly from one seaside station).
+  - GRU refinements are compared with the 4 non-selected seeds (1–4): seed 0 is the trial chosen
+    by Optuna and is optimistic.
