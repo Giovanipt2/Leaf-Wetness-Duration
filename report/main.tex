@@ -169,13 +169,36 @@ regional cloud regime, not the radiative balance of one sensor.
 % Each item < 150 words; each one is a boolean parameter of submission/model.py (DEC-064).
 
 \paragraph{1. Hourly sequence model summed to the day (\texttt{hourly\_sequence\_model}).}
-\todo{$\leq$ 150 words.}
+Instead of regressing the daily duration only, a bidirectional GRU predicts the wetness of each of
+the 24 hours of the day and sums them, so its output has the structure of the target ($dh = \sum
+h$). It is trained jointly on the daily sum, with the L1 loss of the metric, and on the hourly
+signal of the sensor, used as auxiliary supervision that the daily table cannot exploit. It reads
+the 96 preceding hours, so wet spells carried over from the night or from rain are seen
+directly. Flagged days keep their inputs for the
+windows of their neighbours while their targets are hidden. In cross-validation the GRU alone
+improves on our best daily model by 0.13\,h; it carries 79\,\% of the ensemble weight. Disabled,
+the model is the LightGBM member with its own median map.
 
 \paragraph{2. Physics features and channels (\texttt{physics\_features}).}
-\todo{$\leq$ 150 words.}
+Every feature answers a finding of our exploratory analysis about how leaves get wet: by dew on
+calm clear nights, by rain, and how long they stay wet afterwards. From the hourly records we
+derive the dew-point depression and vapour-pressure deficit, humid hours split into night (dew) and
+day (rain), the longest humid run, hours since the last rain, calm and dew-favourable night hours,
+and radiative cooling ($t_n - i_{1n}$). Nights are aligned on the astronomical sunset and sunrise of
+each station, plus the morning drying hours, instead of the civil day that splits them. The GRU
+receives the dew-point depression and the vapour-pressure deficit as hourly channels. Disabled,
+LightGBM keeps only the raw inputs, site, calendar and lags, and the GRU loses these two channels;
+LightGBM alone then loses 0.15\,h in cross-validation.
 
 \paragraph{3. Cross-validated median map (\texttt{median\_map}).}
-\todo{$\leq$ 150 words.}
+The metric is an MAE, whose optimal prediction is the conditional median. Averaging models trained
+with an L1 loss does not keep that property, and a bounded, zero-inflated target compresses the
+predictions toward the middle. We therefore learn a monotone map from the combined prediction to
+the median of the true values: out-of-fold predictions are grouped in 40 quantile bins, each bin
+takes the weighted median of its true values (weights of the climate-balanced metric), and
+isotonic regression makes the map monotone. The map and the ensemble weights are estimated on
+out-of-fold predictions and evaluated nested by fold, so the gain is not measured on the data
+that fitted them: $-0.013$\,h [$-0.017$, $-0.008$]. Disabled, the model returns the raw ensemble.
 
 \paragraph{Ablation study.}
 \todo{Table 2 (generated, \texttt{tables/ablation.tex}), as required by the organisers: public
