@@ -905,8 +905,11 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - **Pilot result** (training files 2019–2023 only, `LEAFWET_ERA5_DIR` snapshot; pilots are never
     used by `lw predict`): LightGBM + 14 daily ERA5 aggregates −0.0019 [−0.0124, +0.0073]
     (2019–2023 rows only: −0.0010 [−0.013, +0.010]); residual correlation of the ERA5 features
-    with the candidate's error |ρ| ≤ 0.12 even on near-saturation days. GRU with hourly ERA5
-    channels: pending.
+    with the candidate's error |ρ| ≤ 0.12 even on near-saturation days. Full runs (all years):
+    LightGBM −0.0022 [−0.0137, +0.0077]; ensemble with the ERA5 LightGBM −0.0010 [−0.0041,
+    +0.0017]; GRU with hourly ERA5 channels (3 seeds 2.600 / 2.583 / 2.616) +0.0026 [−0.0084,
+    +0.0141] vs the non-selected seeds (the pilot's seed 0 at 2.570 was seed luck). **ERA5 is not
+    adopted**; the final model uses no external data.
   - **Ensemble e5** = GRU (10 seeds) + LightGBM s5_combined + median map: 2.5172, −0.0019
     [−0.0032, −0.0005] vs e4 (the Transformer's nested weights were noise); preferred candidate.
 - **Reason**: the diagnosed gap (near-saturation days, 36 % of the error) needs night radiative

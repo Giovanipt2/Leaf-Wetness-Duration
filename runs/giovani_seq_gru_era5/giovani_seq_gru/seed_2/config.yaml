@@ -1,0 +1,21 @@
+data:
+  drop_flagged: true
+  regime: indicator
+flags: {}
+name: giovani_seq_gru
+params:
+  aux_weight: 1.0
+  batch_size: 512
+  context: basic
+  device: auto
+  dropout: 0.3774992314058497
+  era5: true
+  grad_clip: 1.0
+  hidden_size: 128
+  learning_rate: 0.001696404135917009
+  lookahead_hours: 0
+  max_epochs: 40
+  num_layers: 1
+  patience: 6
+  weight_decay: 0.0001713436419711966
+  window_hours: 96
