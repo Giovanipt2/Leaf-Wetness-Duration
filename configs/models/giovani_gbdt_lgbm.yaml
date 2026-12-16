@@ -28,6 +28,7 @@ params:
     night_windows: none        # none | astronomical | fixed
     extra_physics: false       # tx - tn, ux - un, clearness index
     lead_days: 0               # 1 = inputs of D+1 and the night D->D+1 (DEC-061)
+    era5: false                # daily ERA5 aggregates (external source, DEC-062)
 flags: {}
 data:
   regime: drop_pre             # drop_pre | indicator | drop_2018 | none (DEC-040)

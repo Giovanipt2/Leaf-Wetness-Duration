@@ -13,7 +13,8 @@ Hourly channels (EDA decisions): raw ``t``, ``u``, ``log1p(rr)`` (D-normalisatio
 wind (m/s), ``i5``, ``u8``, ``u9``, and the physics dew-point depression and vapour-pressure
 deficit (D-features); time channels: hour of day (sine, cosine) and night (``rg`` = 0, clock
 fallback). Context (``"basic"``): the day's raw daily inputs, site and calendar; ``"full"``: the
-daily feature table of family B (:func:`~leafwet.data.build.build_features`).
+daily feature table of family B (:func:`~leafwet.data.build.build_features`). With ``era5``, the
+ERA5 reanalysis channels of :data:`ERA5_CHANNELS` follow the value channels (DEC-062).
 """
 
 from dataclasses import dataclass
@@ -37,9 +38,14 @@ from leafwet.data.engineered import (
     dew_point,
     vapour_pressure_deficit,
 )
+from leafwet.data.era5 import ensure_era5
 
 VALUE_CHANNELS = ("t", "u", "rr", "rg", "wind", "i5", "u8", "u9", "dpd", "vpd")
 """Hourly value channels (standardised, NaN → 0 plus a mask channel)."""
+
+ERA5_CHANNELS = ("e5_cc", "e5_ccl", "e5_blh", "e5_tcwv", "e5_ws", "e5_sm", "e5_dpd")
+"""ERA5 value channels (``era5``): total and low cloud cover, ``log1p`` boundary-layer height,
+water vapour, 10 m wind, top-soil moisture and 2 m dew-point depression of the reanalysis."""
 
 TIME_CHANNELS = ("hour_sin", "hour_cos", "night")
 """Hourly time channels (never missing)."""
@@ -65,7 +71,8 @@ class SequenceData:
     """Hourly grid and day index of one bundle.
 
     Attributes:
-        values: Raw value channels on the padded grid, ``[n_hours, len(VALUE_CHANNELS)]``.
+        values: Raw value channels on the padded grid, ``[n_hours, n_channels]``
+            (:data:`VALUE_CHANNELS`, then :data:`ERA5_CHANNELS` with ``era5``).
         time: Time channels on the grid, ``[n_hours, len(TIME_CHANNELS)]``.
         hourly_target: ``h`` on the grid (NaN when unknown or masked), ``[n_hours]``.
         day_end: Grid index of the last hour (``heure`` 24) of each day, aligned with
@@ -84,14 +91,27 @@ class SequenceData:
     context_names: tuple[str, ...]
 
 
-def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
+def channel_names(era5: bool = False) -> tuple[str, ...]:
+    """Names of the value channels.
+
+    Args:
+        era5: Whether the ERA5 channels follow the station channels.
+
+    Returns:
+        :data:`VALUE_CHANNELS`, plus :data:`ERA5_CHANNELS` with ``era5``.
+    """
+    return VALUE_CHANNELS + ERA5_CHANNELS if era5 else VALUE_CHANNELS
+
+
+def _hourly_channels(hourly: pd.DataFrame, era5: bool = False) -> pd.DataFrame:
     """Value channels of each hourly row.
 
     Args:
-        hourly: Hourly frame (cleaned inputs).
+        hourly: Hourly frame (cleaned inputs; with the ERA5 columns when ``era5``).
+        era5: Add the :data:`ERA5_CHANNELS`.
 
     Returns:
-        Frame aligned with ``hourly`` with :data:`VALUE_CHANNELS` (NaN where an input is absent).
+        Frame aligned with ``hourly`` with :func:`channel_names` (NaN where an input is absent).
     """
 
     def column(name: str) -> np.ndarray:
@@ -100,7 +120,7 @@ def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
         )
 
     t, u = column("t"), column("u")
-    return pd.DataFrame(
+    channels = pd.DataFrame(
         {
             "t": t,
             "u": u,
@@ -114,6 +134,17 @@ def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
             "vpd": vapour_pressure_deficit(t, u),
         }
     )
+    if era5:
+        channels = channels.assign(
+            e5_cc=column("e5_cc"),
+            e5_ccl=column("e5_ccl"),
+            e5_blh=np.log1p(np.clip(column("e5_blh"), 0, None)),
+            e5_tcwv=column("e5_tcwv"),
+            e5_ws=column("e5_ws"),
+            e5_sm=column("e5_sm"),
+            e5_dpd=column("e5_t") - column("e5_td"),
+        )
+    return channels
 
 
 def _context(bundle: DataBundle, mode: str) -> pd.DataFrame:
@@ -138,7 +169,10 @@ def _context(bundle: DataBundle, mode: str) -> pd.DataFrame:
 
 
 def build_sequence_data(
-    bundle: DataBundle, context: str = "full", context_names: tuple[str, ...] | None = None
+    bundle: DataBundle,
+    context: str = "full",
+    context_names: tuple[str, ...] | None = None,
+    era5: bool = False,
 ) -> SequenceData:
     """Lay a bundle on padded hourly grids and index its days.
 
@@ -147,12 +181,16 @@ def build_sequence_data(
         context: Context mode.
         context_names: Context columns learned in ``fit`` (validation and test data are aligned
             on them; missing ones are NaN); None keeps the columns of this bundle.
+        era5: Add the ERA5 channels (attached from the external folder if missing, DEC-062).
 
     Returns:
         The sequence data.
     """
+    if era5:
+        bundle = ensure_era5(bundle)
+    names = list(channel_names(era5))
     hourly = bundle.hourly.sort_values([STATION_COLUMN, HOUR_START_COLUMN])
-    channels = _hourly_channels(hourly).set_index(
+    channels = _hourly_channels(hourly, era5).set_index(
         pd.MultiIndex.from_arrays(
             [hourly[STATION_COLUMN].to_numpy(), hourly[HOUR_START_COLUMN].to_numpy()]
         )
@@ -173,9 +211,9 @@ def build_sequence_data(
         frame = (
             station_rows.reindex(grid_index)
             if station_rows is not None
-            else pd.DataFrame(index=grid_index, columns=[*VALUE_CHANNELS, HOURLY_TARGET])
+            else pd.DataFrame(index=grid_index, columns=[*names, HOURLY_TARGET])
         )
-        value_parts.append(frame[list(VALUE_CHANNELS)].to_numpy(dtype=np.float32))
+        value_parts.append(frame[names].to_numpy(dtype=np.float32))
         target_parts.append(frame[HOURLY_TARGET].to_numpy(dtype=np.float32))
         heure = grid_index.hour.to_numpy() + 1
         angle = 2 * np.pi * heure / HOURS_PER_DAY

@@ -883,3 +883,34 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     4-seed average). Defaults stay at 0, so every model only reads inputs up to the end of
     day D: an end-of-day estimate, usable in operation without waiting for the next day.
   - Seeds 5–9 of the best GRU (10-seed average for the submissions).
+
+## DEC-062 — External source ERA5 (Open-Meteo), Météo-France observations excluded, ensemble e5
+- **Date**: 2026-12-16 (step 3.5)
+- **Decision**:
+  - **Source**: hourly ERA5 (0.25°) from the Open-Meteo archive API at the station coordinates
+    (`scripts/download_era5_openmeteo.py`, one CSV per station and period, exact URLs in
+    `data/external/era5_openmeteo/manifest.csv`): total and low cloud cover, boundary-layer
+    height, total column water vapour, 10 m wind, top-soil moisture, 2 m temperature and dew
+    point. Public, no account, CC BY 4.0. Training stations 2017–2023 and 2025 (2015–2016 left
+    out for the free daily quota), the 14 test stations only for their test years (predict only).
+  - **Integration** (`leafwet.data.era5`): instant `T` → station hour ending at `T`
+    (`hour_start = T − 1 h`; checked on real data: the station/ERA5 temperature correlation peaks
+    at this alignment, 0.97–0.99 on the mainland, 0.90 in French Guiana; Guadeloupe's 0.25° cell is
+    mostly sea, r ≈ 0.6, outside the metric). Left join on the bundle's own rows, reading only its
+    stations' files. Switched on by **model parameters** (`params.features.era5`, `params.era5`),
+    not by the data options, whose hash defines every completed run.
+  - **Météo-France "données climatologiques de base" excluded**: their files contain `DHUMEC`
+    (leaf wetness duration), forbidden by the rules even if the column is dropped; their station
+    numbering also matches the INRAE ids (risk of data measured at the test stations).
+  - **Pilot result** (training files 2019–2023 only, `LEAFWET_ERA5_DIR` snapshot; pilots are never
+    used by `lw predict`): LightGBM + 14 daily ERA5 aggregates −0.0019 [−0.0124, +0.0073]
+    (2019–2023 rows only: −0.0010 [−0.013, +0.010]); residual correlation of the ERA5 features
+    with the candidate's error |ρ| ≤ 0.12 even on near-saturation days. GRU with hourly ERA5
+    channels: pending.
+  - **Ensemble e5** = GRU (10 seeds) + LightGBM s5_combined + median map: 2.5172, −0.0019
+    [−0.0032, −0.0005] vs e4 (the Transformer's nested weights were noise); preferred candidate.
+- **Reason**: the diagnosed gap (near-saturation days, 36 % of the error) needs night radiative
+  cooling, which the stations do not measure; ERA5 is the only allowed, reproducible source of it.
+- **Alternatives**: CDS ERA5 (needs an account: not reproducible by the organisers), satellite
+  radiation (shortwave only, redundant with `rg`), CERRA (ends 2021), terrain (station-level error
+  is small).

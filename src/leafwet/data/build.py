@@ -15,7 +15,9 @@
   limits (solar noon ≈ 12 − longitude / 15 h UTC ± day length / 2; overseas stations, whose clock
   is local, use 12 h) or fixed clock limits (18 h → 12 h, 18 h → 24 h);
 * ``extra_physics``: ``tx − tn``, ``ux − un`` and the clearness index ``rg`` / extraterrestrial
-  radiation.
+  radiation;
+* ``era5``: daily aggregates of the ERA5 reanalysis at the station (external source, DEC-062;
+  :func:`~leafwet.data.era5.era5_daily_features`).
 
 Every feature is a deterministic function of the inputs of the station (nothing is learned, no
 target is read), so the same call serves ``fit`` and ``predict``; :mod:`leafwet.data.cache`
@@ -44,6 +46,7 @@ from leafwet.data.engineered import (
     hourly_to_daily,
     smoothed_previous_days,
 )
+from leafwet.data.era5 import era5_daily_features
 from leafwet.data.features import STATION_FEATURES, daily_features
 
 MIN_VALID_HOURS = 20
@@ -112,6 +115,8 @@ class FeatureOptions:
             ``rain_hours``) and, with night windows, the previous-night features of D+1, i.e.
             the whole night D→D+1 that ends the wet spells of D (DEC-061). Inputs only; the test
             provides every input of its years, so this is nowcasting, not forecasting.
+        era5: Daily ERA5 aggregates (cloud cover, low cloud, boundary layer, water vapour, wind,
+            soil moisture, dew-point depression) read from the external folder (DEC-062).
     """
 
     physics: bool = True
@@ -123,6 +128,7 @@ class FeatureOptions:
     night_windows: str = "none"
     extra_physics: bool = False
     lead_days: int = 0
+    era5: bool = False
 
     @classmethod
     def from_params(cls, params: Mapping[str, Any] | None) -> Self:
@@ -408,4 +414,6 @@ def build_features(bundle: DataBundle, options: FeatureOptions) -> pd.DataFrame:
         parts.append(_next_day(lag_source, lagged, nights))
     if options.extra_physics:
         parts.append(_extra_physics(daily, latitude))
+    if options.era5:
+        parts.append(era5_daily_features(bundle))
     return pd.concat([part.reset_index(drop=True) for part in parts], axis=1)
