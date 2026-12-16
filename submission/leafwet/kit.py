@@ -23,6 +23,10 @@ one at a time by the organisers' ablation):
 The competition folders are read by :func:`read_folder_bundle`, an unguarded reader used only
 here (DEC-019): the harness keeps its guarded training loader.
 
+Every run is seeded after its model module (and PyTorch) is imported, with PyTorch's
+deterministic kernels, so that repeated fits of the kit (the organisers' full run and its ablation
+runs) are identical on CUDA; Apple's MPS backend has no deterministic mode.
+
 The LightGBM member runs in a **separate process** (``spawn``): it reads the folder, prepares the
 data, trains or predicts there, and the main process only keeps its pickled models. On macOS the
 LightGBM and PyTorch wheels each carry an OpenMP runtime, and one process using both aborts or
@@ -195,6 +199,11 @@ def _data_key(run: MemberRun) -> str:
     return json.dumps(run.data, sort_keys=True)
 
 
+CUBLAS_WORKSPACE = ("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+"""cuBLAS setting needed by PyTorch's deterministic algorithms on CUDA (set before CUDA starts)."""
+
+os.environ.setdefault(*CUBLAS_WORKSPACE)
+
 ISOLATED_MEMBERS = (GBDT_MEMBER,)
 """Members trained and applied in a child process (OpenMP isolation from PyTorch)."""
 
@@ -267,8 +276,11 @@ def fit_member(
     prepared = _prepared_training(read_folder_bundle(train_dir), runs)
     models = []
     for run in runs:
-        seed_everything(run.seed)
-        model = get_model_class(run.model)(member_params(member, run.params, physics), {}, run.seed)
+        # Import the model module (and PyTorch) before seeding, so the first run is seeded too;
+        # deterministic kernels make repeated fits identical on CUDA (the organisers' T4).
+        model_class = get_model_class(run.model)
+        seed_everything(run.seed, deterministic=True)
+        model = model_class(member_params(member, run.params, physics), {}, run.seed)
         model.fit(prepared[_data_key(run)], None, work_dir=None)
         models.append(model)
     return models

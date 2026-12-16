@@ -174,8 +174,9 @@ def predict_experiment(
         prepared = prepare_training(raw_train, data_config, config.data)
         train = mask_targets(prepared.bundle, days_in(prepared.bundle.daily, prepared.hidden))
         test = strip_targets(prepare_inputs(raw_test, data_config, config.data))
+        model_class = get_model_class(config.name)  # imports PyTorch before seeding it
         seed_everything(seed)
-        model = get_model_class(config.name)(config.params, config.flags, seed)
+        model = model_class(config.params, config.flags, seed)
         model.fit(train, None, work_dir=None)
         values = np.asarray(model.predict(test), dtype=float)
         if len(values) != len(test.daily) or np.isnan(values).any():

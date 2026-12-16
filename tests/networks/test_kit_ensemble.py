@@ -59,3 +59,15 @@ def test_kit_ensemble_and_ablations(tmp_path: Path, switches: dict) -> None:
     if switches.get("median_map", True):
         assert predictions["dh"].between(1.0, 20.0).all()
     assert (SEQUENCE_MEMBER in model.models_) == switches.get("hourly_sequence_model", True)
+
+
+def test_repeated_fits_are_identical(tmp_path: Path) -> None:
+    """Same seed, same data: two fits of the GRU member give the same predictions (CPU)."""
+    from leafwet.kit import fit_member, predict_member
+
+    train = write_station_folder(tmp_path / "train", TRAIN_STATIONS, [2022], 12)
+    test = write_station_folder(tmp_path / "test", ["44026001"], [2023], 12)
+    runs = make_spec().members[SEQUENCE_MEMBER]
+    first = predict_member(runs, fit_member(SEQUENCE_MEMBER, runs, train, True), test)
+    second = predict_member(runs, fit_member(SEQUENCE_MEMBER, runs, train, True), test)
+    np.testing.assert_array_equal(first, second)

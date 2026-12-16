@@ -522,8 +522,8 @@
     ]
   },
   "provenance": {
-    "built_utc": "2026-12-16T15:48:22+00:00",
-    "commit": "f46730e3f454b681e347f7192b1fd548d5ba01c5",
+    "built_utc": "2026-12-16T17:30:31+00:00",
+    "commit": "5fbbdfe44ead8268f8f5f814cc1d45200ee89a3d",
     "ensemble_run": "giovani_ens_e5",
     "frozen_candidate": "submissions/candidate_2026-12-16_ens_e5_pp_map.csv",
     "members": {
