@@ -711,3 +711,19 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   replaced: more constants without physical meaning); constants fitted per fold (kept as a next
   step if the ablation shows a gain); full Penman–Monteith balance (needs longwave radiation);
   leaf at shelter temperature (3.148 h: almost the same MAE, but ρ 0.749 instead of 0.769).
+
+## DEC-056 — Simulator replaced by the published SMLW model
+- **Date**: 2026-12-16
+- **Decision**: `leafwet.data.simulation` now implements the SMLW_DPD model (variant M2) of Dhakar
+  et al. (2025, doi:10.1016/j.agrformet.2025.110399) with the parameters of its Table 2, instead of
+  our own film model (DEC-055). The printed equations are applied as is unless they are incomplete
+  or inconsistent in units; every such point is listed in `docs/sim.md`. `i5` is no longer used.
+  Runs made with the previous simulator (`yanis_bigru_sim`, `yanis_compare_bigru_sim`) keep their
+  names; new runs use `yanis_smlw_*`, because the run identity does not include the code and
+  `lw train` would otherwise skip them as already completed.
+- **Reason**: a published, citable model for the report. It is **not** more accurate on our data:
+  used alone, 3.491 h against 3.135 h for the previous simulator. Its effect inside a network is
+  not measured yet.
+- **Alternatives**: water carried over between steps (`accumulate=True`, 9.681 h: the leaf dries
+  far too slowly); keeping the previous simulator (better alone, but not a published model).
+- **Not changed**: `yanis_leafgru` contains its own copy of the previous film equations.

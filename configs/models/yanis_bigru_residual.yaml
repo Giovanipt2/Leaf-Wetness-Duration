@@ -17,7 +17,7 @@ params:
   patience: 8
   device: auto           # CUDA, then MPS, then CPU; compare runs of the same device only (DEC-051)
 flags:
-  simulator: true        # hourly sim_water, sim_flux, sim_wet (docs/sim.md)
+  simulator: true        # SMLW model: hourly sim_water, sim_flux, sim_wet (docs/sim.md)
   daily_context: true    # daily inputs, site and season next to the sequence
 data:
   regime: drop_pre

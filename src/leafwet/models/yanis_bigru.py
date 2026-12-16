@@ -71,7 +71,7 @@ DEFAULTS: dict[str, Any] = {
 """Default hyperparameters (overridden by ``configs/models/yanis_bigru.yaml``)."""
 
 SIMULATOR_FLAG = "simulator"
-"""Flag adding the simulated film, flux and wet fraction to the hourly inputs."""
+"""Flag adding the LW, net flux and wet fraction simulated by the SMLW model (docs/sim.md)."""
 
 DAILY_CONTEXT_FLAG = "daily_context"
 """Flag adding the daily inputs, site and season."""

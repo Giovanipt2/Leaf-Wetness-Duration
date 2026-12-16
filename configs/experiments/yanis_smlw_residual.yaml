@@ -1,0 +1,5 @@
+# yanis_bigru_residual with the SMLW simulator of Dhakar et al. 2025 (DEC-056): `uv run lw train --experiment yanis_smlw_residual`.
+name: yanis_smlw_residual
+model: yanis_bigru_residual
+seeds: [0, 1, 2]
+view: spatial
