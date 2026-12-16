@@ -12,6 +12,7 @@ Usage::
 """
 
 import importlib.util
+import os
 import subprocess
 import sys
 import time
@@ -45,18 +46,24 @@ def load_hand_in_model() -> type:
 
 def main() -> None:
     """Fit once, predict twice, convert both outputs to Kaggle files."""
+    # Resolve every repository path first: importing the hand-in sets LEAFWET_ROOT to submission/.
+    train, test = resolve_repo_path(TRAIN_DIR), resolve_repo_path(TEST_DIR)
+    converter = resolve_repo_path("scripts/kit_to_kaggle.py")
+    outputs = {name: resolve_repo_path(f"submissions/kit_{name}") for name in OUTPUTS}
+    root = resolve_repo_path(".")
     model = load_hand_in_model()()
     start = time.time()
-    model.fit(str(resolve_repo_path(TRAIN_DIR)))
+    model.fit(str(train))
     print(f"fit: {time.time() - start:.0f} s", flush=True)
+    environment = {key: value for key, value in os.environ.items() if key != "LEAFWET_ROOT"}
     for name, mapped in OUTPUTS.items():
         model.model_.median_map = mapped
-        raw = resolve_repo_path(f"submissions/kit_{name}_raw.csv")
-        model.predict(str(resolve_repo_path(TEST_DIR))).to_csv(raw, index=False)
+        raw = outputs[name].with_name(outputs[name].name + "_raw.csv")
+        model.predict(str(test)).to_csv(raw, index=False)
         subprocess.run(
-            [sys.executable, str(resolve_repo_path("scripts/kit_to_kaggle.py")),
-             "--input", str(raw), "--output", f"submissions/kit_{name}.csv"],
-            check=True,
+            [sys.executable, str(converter), "--input", str(raw),
+             "--output", str(outputs[name].with_suffix(".csv"))],
+            check=True, cwd=root, env=environment,
         )  # fmt: skip
 
 
