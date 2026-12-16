@@ -47,3 +47,26 @@ LightGBM best parameters: `learning_rate` 0.0378, `num_leaves` 114, `min_data_in
 
 The CV tracks the public leaderboard closely (gap within the noise of 7 stations), which also
 supports the post-2018 regime hypothesis for the test stations (DEC-040 item 5).
+
+## Submission candidates (frozen, ready to submit)
+
+Each candidate's test file was produced by final models trained on **all** training stations
+(training length = CV median, `lw predict`); the CV value is the cross-validated estimate of the
+same configuration. Files are git-ignored; the SHA-256 identifies the exact file. Submitting needs
+no retraining, only the command below (after the validator and Giovani's approval).
+
+| Date | Candidate | Composition | CV `cb_mae_main` | File (read-only copy) | SHA-256 |
+|---|---|---|---|---|---|
+| 2026-12-16 | `giovani_ens_e4_pp_map` | weights 0.775 GRU (10 seeds: `giovani_seq_gru_tune`, `_seeds12`, `_seeds34`, `_seeds59`) / 0.195 `giovani_gbdt_lgbm_s5_combined` / 0.030 Transformer (5 seeds) + median map | 2.5191 | `submissions/candidate_2026-12-16_ens_e4_pp_map.csv` | `34e638c6…eee76260c` |
+
+| 2026-12-16 | **`giovani_ens_e5_pp_map`** (preferred) | weights 0.795 GRU (the same 10 seeds) / 0.205 `giovani_gbdt_lgbm_s5_combined` + median map; the Transformer is dropped: −0.0019 [−0.0032, −0.0005] vs e4 (its nested weights were noise, 0–0.085), and 5 fewer models in the kit | 2.5172 | `submissions/candidate_2026-12-16_ens_e5_pp_map.csv` | `c082fc5e…350951a3` |
+
+```bash
+uv run lw submit --file submissions/candidate_2026-12-16_ens_e5_pp_map.csv \
+  --message "Ensemble e5 (GRU 10 seeds + LightGBM) + median map, CV 2.5172" --confirm
+uv run lw submit --file submissions/candidate_2026-12-16_ens_e4_pp_map.csv \
+  --message "Ensemble e4 (GRU 10 seeds + LightGBM + Transformer) + median map, CV 2.5191" --confirm
+```
+
+The 10-seed GRU test file is the mean of the two 5-seed files (`…seeds34.csv`, `giovani_seq_gru_seeds59.csv`),
+which equals the 10-seed mean exactly (each seed's prediction already lies in [0, 24]).

@@ -1,0 +1,5 @@
+# Analog k-NN, default configuration (deterministic: one seed).
+name: giovani_analog_knn_default
+model: giovani_analog_knn
+seeds: [0]
+view: spatial

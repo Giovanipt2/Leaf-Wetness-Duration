@@ -1,0 +1,25 @@
+experiment: giovani_analog_knn_tune
+metric: cb_mae_main
+best_value: 2.960101918852561
+best_trial: 128
+n_trials: 200
+best_params:
+  params.n_neighbors: 60
+  params.weighting: distance
+  params.metric: manhattan
+  params.group_weights.humidity: 0.29238680436101605
+  params.group_weights.rain: 0.8343450700291245
+  params.group_weights.night: 0.1262781058343931
+  params.group_weights.calendar: 0.11284895926972366
+  params.group_weights.site: 0.18295074239927184
+overrides:
+  params:
+    n_neighbors: 60
+    weighting: distance
+    metric: manhattan
+    group_weights:
+      humidity: 0.29238680436101605
+      rain: 0.8343450700291245
+      night: 0.1262781058343931
+      calendar: 0.11284895926972366
+      site: 0.18295074239927184

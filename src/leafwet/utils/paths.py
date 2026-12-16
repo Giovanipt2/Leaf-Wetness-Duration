@@ -8,6 +8,9 @@ root, whatever the current working directory (e.g. running ``lw`` from ``noteboo
 import os
 from pathlib import Path
 
+ROOT_ENV = "LEAFWET_ROOT"
+"""Environment variable fixing the root (the hand-in folder, which ships its ``configs/``)."""
+
 ROOT_MARKER = "pyproject.toml"
 """File that marks the repository root."""
 
@@ -22,9 +25,12 @@ def repo_root(start: str | os.PathLike[str] | None = None) -> Path:
         start: Folder to start from. Defaults to the current working directory.
 
     Returns:
-        The first folder (``start`` or a parent) containing ``pyproject.toml`` and
+        ``$LEAFWET_ROOT`` when it is set and ``start`` is not given (the code kit); otherwise
+        the first folder (``start`` or a parent) containing ``pyproject.toml`` and
         ``src/leafwet``; ``start`` itself if none is found (e.g. outside the repository).
     """
+    if start is None and os.environ.get(ROOT_ENV):
+        return Path(os.environ[ROOT_ENV]).resolve()
     origin = Path(start if start is not None else Path.cwd()).resolve()
     for folder in (origin, *origin.parents):
         if (folder / ROOT_MARKER).is_file() and (folder / PACKAGE_MARKER).is_dir():

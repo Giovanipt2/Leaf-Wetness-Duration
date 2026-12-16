@@ -21,7 +21,11 @@ FAST = {"max_epochs": 2, "patience": 1, "batch_size": 32, "device": "cpu", "wind
 
 @pytest.mark.parametrize(
     ("model", "size"),
-    [("giovani_seq_gru", {"hidden_size": 8}), ("giovani_seq_transformer", {"hidden_size": 8})],
+    [
+        ("giovani_seq_gru", {"hidden_size": 8}),
+        ("giovani_seq_gru", {"hidden_size": 8, "lookahead_hours": 6}),
+        ("giovani_seq_transformer", {"hidden_size": 8, "lookahead_hours": 6}),
+    ],
 )
 def test_sequence_models_run_end_to_end(tmp_path: Path, model: str, size: dict) -> None:
     """Both models train and predict through the runner; predictions are in [0, 24]."""

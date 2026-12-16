@@ -13,7 +13,8 @@ Hourly channels (EDA decisions): raw ``t``, ``u``, ``log1p(rr)`` (D-normalisatio
 wind (m/s), ``i5``, ``u8``, ``u9``, and the physics dew-point depression and vapour-pressure
 deficit (D-features); time channels: hour of day (sine, cosine) and night (``rg`` = 0, clock
 fallback). Context (``"basic"``): the day's raw daily inputs, site and calendar; ``"full"``: the
-daily feature table of family B (:func:`~leafwet.data.build.build_features`).
+daily feature table of family B (:func:`~leafwet.data.build.build_features`). With ``era5``, the
+ERA5 reanalysis channels of :data:`ERA5_CHANNELS` follow the value channels (DEC-062).
 """
 
 from dataclasses import dataclass
@@ -37,15 +38,27 @@ from leafwet.data.engineered import (
     dew_point,
     vapour_pressure_deficit,
 )
+from leafwet.data.era5 import ensure_era5
 
 VALUE_CHANNELS = ("t", "u", "rr", "rg", "wind", "i5", "u8", "u9", "dpd", "vpd")
 """Hourly value channels (standardised, NaN → 0 plus a mask channel)."""
+
+PHYSICS_CHANNELS = ("dpd", "vpd")
+"""Physics channels (dew-point depression, vapour-pressure deficit), removed with
+``physics=False`` (ablation of the physics contribution in the code kit)."""
+
+ERA5_CHANNELS = ("e5_cc", "e5_ccl", "e5_blh", "e5_tcwv", "e5_ws", "e5_sm", "e5_dpd")
+"""ERA5 value channels (``era5``): total and low cloud cover, ``log1p`` boundary-layer height,
+water vapour, 10 m wind, top-soil moisture and 2 m dew-point depression of the reanalysis."""
 
 TIME_CHANNELS = ("hour_sin", "hour_cos", "night")
 """Hourly time channels (never missing)."""
 
 HOURS_PER_DAY = 24
 """Hours of the predicted day."""
+
+MAX_LOOKAHEAD_HOURS = 24
+"""Longest look-ahead after the day (inputs of D+1 only; nowcasting, DEC-061)."""
 
 MAX_WINDOW_HOURS = 168
 """Longest look-back before the day (hours; 96 h was the upper bound of the overnight study)."""
@@ -62,7 +75,8 @@ class SequenceData:
     """Hourly grid and day index of one bundle.
 
     Attributes:
-        values: Raw value channels on the padded grid, ``[n_hours, len(VALUE_CHANNELS)]``.
+        values: Raw value channels on the padded grid, ``[n_hours, n_channels]``
+            (:data:`VALUE_CHANNELS`, then :data:`ERA5_CHANNELS` with ``era5``).
         time: Time channels on the grid, ``[n_hours, len(TIME_CHANNELS)]``.
         hourly_target: ``h`` on the grid (NaN when unknown or masked), ``[n_hours]``.
         day_end: Grid index of the last hour (``heure`` 24) of each day, aligned with
@@ -81,14 +95,34 @@ class SequenceData:
     context_names: tuple[str, ...]
 
 
-def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
+def channel_names(era5: bool = False, physics: bool = True) -> tuple[str, ...]:
+    """Names of the value channels.
+
+    Args:
+        era5: Whether the ERA5 channels follow the station channels.
+        physics: Whether the :data:`PHYSICS_CHANNELS` are kept.
+
+    Returns:
+        :data:`VALUE_CHANNELS` (without the physics channels when ``physics`` is False), plus
+        :data:`ERA5_CHANNELS` with ``era5``.
+    """
+    station = (
+        VALUE_CHANNELS
+        if physics
+        else tuple(name for name in VALUE_CHANNELS if name not in PHYSICS_CHANNELS)
+    )
+    return station + ERA5_CHANNELS if era5 else station
+
+
+def _hourly_channels(hourly: pd.DataFrame, era5: bool = False) -> pd.DataFrame:
     """Value channels of each hourly row.
 
     Args:
-        hourly: Hourly frame (cleaned inputs).
+        hourly: Hourly frame (cleaned inputs; with the ERA5 columns when ``era5``).
+        era5: Add the :data:`ERA5_CHANNELS`.
 
     Returns:
-        Frame aligned with ``hourly`` with :data:`VALUE_CHANNELS` (NaN where an input is absent).
+        Frame aligned with ``hourly`` with :func:`channel_names` (NaN where an input is absent).
     """
 
     def column(name: str) -> np.ndarray:
@@ -97,7 +131,7 @@ def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
         )
 
     t, u = column("t"), column("u")
-    return pd.DataFrame(
+    channels = pd.DataFrame(
         {
             "t": t,
             "u": u,
@@ -111,6 +145,17 @@ def _hourly_channels(hourly: pd.DataFrame) -> pd.DataFrame:
             "vpd": vapour_pressure_deficit(t, u),
         }
     )
+    if era5:
+        channels = channels.assign(
+            e5_cc=column("e5_cc"),
+            e5_ccl=column("e5_ccl"),
+            e5_blh=np.log1p(np.clip(column("e5_blh"), 0, None)),
+            e5_tcwv=column("e5_tcwv"),
+            e5_ws=column("e5_ws"),
+            e5_sm=column("e5_sm"),
+            e5_dpd=column("e5_t") - column("e5_td"),
+        )
+    return channels
 
 
 def _context(bundle: DataBundle, mode: str) -> pd.DataFrame:
@@ -135,7 +180,11 @@ def _context(bundle: DataBundle, mode: str) -> pd.DataFrame:
 
 
 def build_sequence_data(
-    bundle: DataBundle, context: str = "full", context_names: tuple[str, ...] | None = None
+    bundle: DataBundle,
+    context: str = "full",
+    context_names: tuple[str, ...] | None = None,
+    era5: bool = False,
+    physics: bool = True,
 ) -> SequenceData:
     """Lay a bundle on padded hourly grids and index its days.
 
@@ -144,12 +193,17 @@ def build_sequence_data(
         context: Context mode.
         context_names: Context columns learned in ``fit`` (validation and test data are aligned
             on them; missing ones are NaN); None keeps the columns of this bundle.
+        era5: Add the ERA5 channels (attached from the external folder if missing, DEC-062).
+        physics: Keep the physics channels (False for the ablation of the code kit).
 
     Returns:
         The sequence data.
     """
+    if era5:
+        bundle = ensure_era5(bundle)
+    names = list(channel_names(era5, physics))
     hourly = bundle.hourly.sort_values([STATION_COLUMN, HOUR_START_COLUMN])
-    channels = _hourly_channels(hourly).set_index(
+    channels = _hourly_channels(hourly, era5).set_index(
         pd.MultiIndex.from_arrays(
             [hourly[STATION_COLUMN].to_numpy(), hourly[HOUR_START_COLUMN].to_numpy()]
         )
@@ -162,16 +216,17 @@ def build_sequence_data(
     for station in sorted(daily[STATION_COLUMN].unique()):
         days = daily.loc[daily[STATION_COLUMN] == station, DATE_COLUMN]
         start = days.min() - pd.Timedelta(hours=MAX_WINDOW_HOURS)
-        grid_index = pd.date_range(start, days.max() + pd.Timedelta(hours=23), freq="h")
+        end = days.max() + pd.Timedelta(hours=23 + MAX_LOOKAHEAD_HOURS)
+        grid_index = pd.date_range(start, end, freq="h")
         station_rows = (
             channels.loc[station] if station in channels.index.get_level_values(0) else None
         )
         frame = (
             station_rows.reindex(grid_index)
             if station_rows is not None
-            else pd.DataFrame(index=grid_index, columns=[*VALUE_CHANNELS, HOURLY_TARGET])
+            else pd.DataFrame(index=grid_index, columns=[*names, HOURLY_TARGET])
         )
-        value_parts.append(frame[list(VALUE_CHANNELS)].to_numpy(dtype=np.float32))
+        value_parts.append(frame[names].to_numpy(dtype=np.float32))
         target_parts.append(frame[HOURLY_TARGET].to_numpy(dtype=np.float32))
         heure = grid_index.hour.to_numpy() + 1
         angle = 2 * np.pi * heure / HOURS_PER_DAY
@@ -196,23 +251,34 @@ def build_sequence_data(
     )
 
 
-def window_indices(day_end: np.ndarray, window_hours: int) -> np.ndarray:
+def window_indices(day_end: np.ndarray, window_hours: int, lookahead_hours: int = 0) -> np.ndarray:
     """Grid indices of the windows of some days.
+
+    The window is ``window_hours`` before day D, the 24 hours of D, then ``lookahead_hours``
+    of D+1. Only **inputs** are read through these indices (targets come from the 24 hours of
+    D); every station grid is padded at both ends, so a window never reads another station, and
+    hours outside the station's data are NaN (masked).
 
     Args:
         day_end: Grid index of the last hour of each day.
         window_hours: Look-back before the day (≤ :data:`MAX_WINDOW_HOURS`).
+        lookahead_hours: Look-ahead after the day (≤ :data:`MAX_LOOKAHEAD_HOURS`).
 
     Returns:
-        ``[n_days, window_hours + 24]`` indices, oldest hour first; the last 24 are the day.
+        ``[n_days, window_hours + 24 + lookahead_hours]`` indices, oldest hour first; the day
+        occupies positions ``window_hours`` to ``window_hours + 23``.
 
     Raises:
-        ValueError: If the look-back exceeds the grid padding.
+        ValueError: If the look-back or look-ahead exceeds the grid padding.
     """
     if not 0 <= window_hours <= MAX_WINDOW_HOURS:
         raise ValueError(f"window_hours must be in [0, {MAX_WINDOW_HOURS}], got {window_hours}")
-    length = window_hours + HOURS_PER_DAY
-    return day_end[:, None] + np.arange(1 - length, 1)[None, :]
+    if not 0 <= lookahead_hours <= MAX_LOOKAHEAD_HOURS:
+        raise ValueError(
+            f"lookahead_hours must be in [0, {MAX_LOOKAHEAD_HOURS}], got {lookahead_hours}"
+        )
+    offsets = np.arange(1 - window_hours - HOURS_PER_DAY, lookahead_hours + 1)
+    return day_end[:, None] + offsets[None, :]
 
 
 @dataclass(frozen=True)

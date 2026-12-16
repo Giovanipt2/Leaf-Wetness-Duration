@@ -1,0 +1,6 @@
+# Seeds 1-2 of Dhruv's TCN (dhruv_tcn_spatial_v1 configuration) on the spatial view, for the
+# 3-seed comparison with our models and the ensemble test (DEC-065).
+name: dhruv_tcn_spatial_seeds12
+model: dhruv_tcn
+seeds: [1, 2]
+view: spatial

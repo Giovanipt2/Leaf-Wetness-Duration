@@ -2,9 +2,11 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from leafwet.data.bundle import DataBundle
 from leafwet.data.sequences import (
+    MAX_LOOKAHEAD_HOURS,
     MAX_WINDOW_HOURS,
     VALUE_CHANNELS,
     build_sequence_data,
@@ -95,3 +97,28 @@ def test_context_is_aligned_on_training_names() -> None:
     names = ("u9", "latitude", "not_a_column")
     data = build_sequence_data(bundle, "basic", context_names=names)
     assert data.context_names == names and np.isnan(data.context[:, 2]).all()
+
+
+def test_lookahead_reads_the_next_day_inputs_and_never_another_station() -> None:
+    """The look-ahead steps are the first hours of D+1 of the same station, NaN after its last day.
+
+    Station s1's last day is followed in the concatenated grids by station s2: its look-ahead
+    must be padding, not s2's first hours.
+    """
+    days = pd.date_range("2020-01-01", periods=3)
+    data = build_sequence_data(make_bundle(days), context="basic")
+    t = data.values[:, VALUE_CHANNELS.index("t")]
+    windows = window_indices(data.day_end, 24, lookahead_hours=6)
+    assert windows.shape == (6, 24 + 24 + 6)
+    first_day_s1 = 0
+    assert t[windows[first_day_s1, 24:48]].tolist() == [float(h) for h in range(1, 25)]
+    assert t[windows[first_day_s1, 48:]].tolist() == [100.0 + h for h in range(1, 7)]
+    last_day_s1 = 2
+    assert np.isnan(t[windows[last_day_s1, 48:]]).all()  # padding, not station s2
+    assert window_indices(data.day_end, MAX_WINDOW_HOURS, MAX_LOOKAHEAD_HOURS).max() < len(t)
+
+
+def test_lookahead_is_bounded() -> None:
+    """A look-ahead longer than the grid padding is refused."""
+    with pytest.raises(ValueError, match="lookahead"):
+        window_indices(np.array([100]), 24, MAX_LOOKAHEAD_HOURS + 1)

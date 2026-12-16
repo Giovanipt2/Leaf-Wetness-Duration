@@ -1,0 +1,51 @@
+{
+  "cost": {
+    "fit_time_s": 1924.206691,
+    "flops_per_sample": 25163328.0,
+    "model_size_bytes": 1621797.0,
+    "n_parameters": 391300.0,
+    "predict_ms_per_1k_rows": 53.77254,
+    "predict_time_s": 7.567879
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "dhruv_tcn_spatial_ind",
+  "finished_at": "2026-12-16T21:07:37+00:00",
+  "fit_time_s": 1924.207,
+  "flags": {
+    "climate_balanced_objective": false,
+    "daily_context": true,
+    "engineered_context": true,
+    "hourly_diffs": true,
+    "hourly_physics": true,
+    "log_transforms": true,
+    "use_daily_calibration": true,
+    "use_daily_hurdle": true,
+    "use_hourly_hurdle": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-3.5-ensemble",
+    "commit": "cc0e85113e5df3a92f06e798d4585e33662e6ebc",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": true,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 13.0,
+  "model": "dhruv_tcn",
+  "model_config_hash": "e6f02607f376",
+  "resumed": 0,
+  "run_hash": "1b9b73e4a8fc",
+  "seed": 2,
+  "started_at": "2026-12-16T20:35:24+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

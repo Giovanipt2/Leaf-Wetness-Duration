@@ -1,0 +1,40 @@
+{
+  "cost": {
+    "fit_time_s": 2.259249,
+    "flops_per_sample": 1259154.0,
+    "model_size_bytes": 10637226.0,
+    "n_parameters": 1259154.0,
+    "predict_ms_per_1k_rows": 25.008529,
+    "predict_time_s": 3.402451
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_analog_knn_default",
+  "finished_at": "2026-12-16T09:50:06+00:00",
+  "fit_time_s": 2.259,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-3.5-ensemble",
+    "commit": "a2c678e467db98b3ca59a4772d6791e57f5db428",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": null,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": null,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "model": "giovani_analog_knn",
+  "model_config_hash": "dd3cf4098a3e",
+  "resumed": 0,
+  "run_hash": "3762b2788979",
+  "seed": 0,
+  "started_at": "2026-12-16T09:49:58+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

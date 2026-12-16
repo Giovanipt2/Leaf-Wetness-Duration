@@ -1,0 +1,14 @@
+\begin{tabular}{lccc}
+\toprule
+Model & CV MAE (h) & $\Delta$ vs previous row [90\,\% CI] & Public LB \\
+\midrule
+Climate $\times$ month median & 6.003 & --- & --- \\
+LightGBM, raw daily inputs & 2.992 & $-3.011$ [$-3.204$, $-2.820$] & --- \\
+LightGBM + physics features & 2.745 & $-0.247$ [$-0.271$, $-0.226$] & --- \\
+\quad + Optuna (25 trials) & 2.710 & $-0.035$ [$-0.042$, $-0.027$] & 2.690 \\
+\quad + regime indicator, aligned nights, extra physics & 2.669 & $-0.042$ [$-0.052$, $-0.031$] & --- \\
+Hourly bidirectional GRU (10 seeds) & 2.538 & $-0.130$ [$-0.159$, $-0.101$] & --- \\
+Ensemble GRU + LightGBM (CV weights) & 2.530 & $-0.009$ [$-0.014$, $-0.003$] & --- \\
+\quad + median map (final model) & 2.517 & $-0.013$ [$-0.017$, $-0.008$] & --- \\
+\bottomrule
+\end{tabular}

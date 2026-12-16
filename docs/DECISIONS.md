@@ -854,3 +854,119 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     pursued (the type-8 bias comes mostly from one seaside station).
   - GRU refinements are compared with the 4 non-selected seeds (1–4): seed 0 is the trial chosen
     by Optuna and is optimistic.
+
+## DEC-061 — Analog k-NN (negative result), dynamic weights rejected, look-ahead inputs
+- **Date**: 2026-12-16
+- **Decision**:
+  - **Analog k-NN** (`giovani_analog_knn`, TEAM_GUIDE §8 implemented here): neighbours are
+    always days of other stations — forced by the problem (test stations have no target) and
+    mirrored by the spatial CV; legitimate "local" information enters through the site group
+    weight. Default 3.117, tuned (200 trials, 9 s per CV) 2.960; ensemble weight 0 despite
+    lower error correlation with the GRU (0.85). Kept as a documented negative result.
+  - **Dynamic (context-dependent) ensemble weights rejected after a diagnostic**: the GRU is the
+    best member in every season, every predicted-level band and every disagreement quartile
+    (other members win only by ~0.02 h on easy days). Station descriptors and climate types
+    were excluded as gating context beforehand (they would learn per-station weights).
+  - **"Saturated whole day" features rejected after a diagnostic**: they correlate with `dh`
+    (0.55) but barely with the candidate's residual (−0.12, wrong direction: saturated days are
+    already over-predicted).
+  - **GRU refinements rejected** (fair comparison with the 4 non-selected seeds): window 144 h
+    +0.007, aux weight 3 +0.022.
+  - **Look-ahead inputs** (nowcasting: the test provides every input of its years): GRU
+    `lookahead_hours` (inputs of the first hours of D+1 after the 24 hours of D; station grids
+    padded at both ends so a window never reads another station; NaN + mask after the last
+    day) and feature-builder `lead_days` (D+1's inputs and the previous-night features of D+1,
+    i.e. the night D→D+1). Targets are never read ahead. Tested: GRU look-ahead 12 h (3 seeds),
+    LightGBM combined + lead 1. **Rejected**: LightGBM +0.0030 [+0.0005, +0.0051] vs
+    s5_combined; GRU single seeds 2.601 / 2.611 / 2.595 vs 2.612 / 2.596 / 2.601 / 2.590 for
+    the non-selected seeds (no gain; the 3-seed average is +0.0125 [+0.0033, +0.0215] vs the
+    4-seed average). Defaults stay at 0, so every model only reads inputs up to the end of
+    day D: an end-of-day estimate, usable in operation without waiting for the next day.
+  - Seeds 5–9 of the best GRU (10-seed average for the submissions).
+
+## DEC-062 — External source ERA5 (Open-Meteo), Météo-France observations excluded, ensemble e5
+- **Date**: 2026-12-16 (step 3.5)
+- **Decision**:
+  - **Source**: hourly ERA5 (0.25°) from the Open-Meteo archive API at the station coordinates
+    (`scripts/download_era5_openmeteo.py`, one CSV per station and period, exact URLs in
+    `data/external/era5_openmeteo/manifest.csv`): total and low cloud cover, boundary-layer
+    height, total column water vapour, 10 m wind, top-soil moisture, 2 m temperature and dew
+    point. Public, no account, CC BY 4.0. Training stations 2017–2023 and 2025 (2015–2016 left
+    out for the free daily quota), the 14 test stations only for their test years (predict only).
+  - **Integration** (`leafwet.data.era5`): instant `T` → station hour ending at `T`
+    (`hour_start = T − 1 h`; checked on real data: the station/ERA5 temperature correlation peaks
+    at this alignment, 0.97–0.99 on the mainland, 0.90 in French Guiana; Guadeloupe's 0.25° cell is
+    mostly sea, r ≈ 0.6, outside the metric). Left join on the bundle's own rows, reading only its
+    stations' files. Switched on by **model parameters** (`params.features.era5`, `params.era5`),
+    not by the data options, whose hash defines every completed run.
+  - **Météo-France "données climatologiques de base" excluded**: their files contain `DHUMEC`
+    (leaf wetness duration), forbidden by the rules even if the column is dropped; their station
+    numbering also matches the INRAE ids (risk of data measured at the test stations).
+  - **Pilot result** (training files 2019–2023 only, `LEAFWET_ERA5_DIR` snapshot; pilots are never
+    used by `lw predict`): LightGBM + 14 daily ERA5 aggregates −0.0019 [−0.0124, +0.0073]
+    (2019–2023 rows only: −0.0010 [−0.013, +0.010]); residual correlation of the ERA5 features
+    with the candidate's error |ρ| ≤ 0.12 even on near-saturation days. Full runs (all years):
+    LightGBM −0.0022 [−0.0137, +0.0077]; ensemble with the ERA5 LightGBM −0.0010 [−0.0041,
+    +0.0017]; GRU with hourly ERA5 channels (3 seeds 2.600 / 2.583 / 2.616) +0.0026 [−0.0084,
+    +0.0141] vs the non-selected seeds (the pilot's seed 0 at 2.570 was seed luck). **ERA5 is not
+    adopted**; the final model uses no external data.
+  - **Ensemble e5** = GRU (10 seeds) + LightGBM s5_combined + median map: 2.5172, −0.0019
+    [−0.0032, −0.0005] vs e4 (the Transformer's nested weights were noise); preferred candidate.
+- **Reason**: the diagnosed gap (near-saturation days, 36 % of the error) needs night radiative
+  cooling, which the stations do not measure; ERA5 is the only allowed, reproducible source of it.
+- **Alternatives**: CDS ERA5 (needs an account: not reproducible by the organisers), satellite
+  radiation (shortwave only, redundant with `rg`), CERRA (ends 2021), terrain (station-level error
+  is small).
+
+## DEC-063 — Physical leaf-water simulation: built, gated out (negative result)
+- **Date**: 2026-12-16 (step 3.5)
+- **Decision**: `leafwet.data.wetness_sim` (hourly water bucket: rain interception, Penman–Monteith
+  condensation / evaporation of a wet surface, isothermal net radiation with Brutsaert's sky
+  emissivity raised by the cloud fraction, leaf boundary-layer conductance; fixed physical
+  parameters) is kept as a tested module but **not used by any model**: it failed the pre-agreed
+  gate (Spearman correlation of a simulated feature with the residual of the e5 candidate ≥ 0.15
+  overall or on near-saturation days).
+- **Evidence** (training data, main rows): physically plausible fluxes (night dew up to
+  0.05 mm/h, day evaporation 0.2–0.9 mm/h); hourly correlation with the observed `h` 0.51–0.57;
+  daily corr(`sim_dh`, `dh`) up to 0.74 over a 20-point parameter sweep chosen on that
+  correlation (not on the residual), but uncalibrated (MAE 4.3–4.6 h, bias +2.4 to +3.2 h).
+  Residual correlation |ρ| ≤ 0.114 overall and ≤ 0.03 on near-saturation days. ERA5 cloud cover
+  made the simulation *worse* in every configuration (best corr 0.67 vs 0.74 with a constant
+  cloud fraction).
+- **Reason**: the simulation is a fixed function of inputs the GRU already reads; it reproduces
+  the wetness the models already explain and adds nothing on the days they miss. Together with
+  DEC-062 this supports the report's conclusion that the remaining error is an information limit
+  (sensor- and site-specific), not a modelling limit.
+- **Alternatives**: calibrating the parameters in `fit` (a monotone recalibration does not change
+  rank correlations; the sweep bounds the gain), simulation channels in the GRU (no information
+  beyond its inputs, per the gate).
+
+## DEC-064 — Code kit (Phase 5 skeleton) for the ensemble e5
+- **Date**: 2026-12-16 (step 3.5)
+- **Decision**:
+  - `submission/` hands in the e5 ensemble: the GRU's 10 seed runs and LightGBM s5_combined's 3
+    seed runs, each with its saved configuration and the CV median training length (the same
+    final models as `lw predict`), combined with the CV ensemble weights (0.795 / 0.205) and the
+    monotone median map. Weights and map are **hyperparameters selected by cross-validation on
+    the training data** (like the number of boosting rounds), stored in the generated
+    `submission/final_config.json`; recomputing them inside `fit` would need the full CV
+    (50 GRU fits), beyond the 6-hour budget.
+  - **Contributions** (boolean constructor parameters, True by default): `hourly_sequence_model`
+    (off: LightGBM alone, with its own median map), `physics_features` (off: LightGBM without
+    the hourly-derived physics, night windows and extra physics; GRU without the dew-point
+    depression and VPD channels), `median_map` (off: raw ensemble).
+  - **One code base**: the model code is `leafwet.kit` (tested in the harness); `submission/`
+    holds a generated copy of `src/leafwet`, `configs/data.yaml`, `configs/stations_climate.yaml`,
+    `final_config.json` and exact pins (`scripts/build_submission.py`, never edited by hand;
+    `tests/test_submission_sync.py` fails when the copy is stale). `submission/model.py` (hand
+    written) sets `LEAFWET_ROOT` to the hand-in folder, so the shipped configs resolve whatever
+    the working directory. The competition folders are read by an unguarded reader used only
+    by the kit (`read_folder_bundle`, DEC-019).
+  - **OpenMP isolation**: the LightGBM member trains and predicts in a `spawn` child process. On
+    macOS, LightGBM (Homebrew `libomp`) and PyTorch (bundled `libomp`) in one process abort or
+    deadlock whatever the import order (checked); harmless on Linux.
+  - **Checks**: the kit's map reproduces the frozen e5 candidate to 5e-5 h (CSV rounding);
+    `scripts/check_submission.sh` (fresh pip venv, Python 3.12, kit `run.py` on `sample/`) passes
+    for the full model and each ablation.
+- **Pending (Phase 5)**: run the kit on the full training data (fit time vs the 6-hour budget;
+    its test predictions must match the frozen candidate up to GPU nondeterminism).

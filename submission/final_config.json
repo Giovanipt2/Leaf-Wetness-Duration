@@ -1,0 +1,568 @@
+{
+  "maps": {
+    "ensemble": {
+      "centres": [
+        0.003975714943108895,
+        0.008175535302083715,
+        0.01496674522832641,
+        0.026782891430053465,
+        0.04726465749869941,
+        0.08029384153843319,
+        0.1385351239427218,
+        0.23522254899664563,
+        0.3769768337857571,
+        0.5926152843913521,
+        0.891858433877327,
+        1.3029973281628418,
+        1.7766899583374705,
+        2.299774944220558,
+        2.867091212147531,
+        3.4515405712578824,
+        4.054691346415845,
+        4.654334303405577,
+        5.248076807445012,
+        5.837193694882301,
+        6.352005110956572,
+        6.817782194876769,
+        7.281586725989559,
+        7.7680103987431295,
+        8.239865051035133,
+        8.723251902974873,
+        9.218388057073312,
+        9.765212875668801,
+        10.318160435882046,
+        10.923434260280008,
+        11.608804418267741,
+        12.286123873835589,
+        13.083174937030172,
+        13.943216569848879,
+        14.95624830228877,
+        16.105847637918842,
+        17.456852223265663,
+        19.14023216845422,
+        21.176208673068764,
+        23.09925014737161
+      ],
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6,
+        0.9,
+        1.7,
+        1.8,
+        2.5,
+        3.2,
+        3.8,
+        4.5,
+        5.3,
+        5.9,
+        6.2,
+        6.8,
+        7.3,
+        7.8,
+        8.1,
+        8.8,
+        9.4,
+        9.7,
+        10.4,
+        11.1,
+        11.7,
+        12.3,
+        13.0,
+        14.1,
+        14.9,
+        16.0,
+        17.5,
+        19.6,
+        21.7,
+        24.0
+      ]
+    },
+    "lgbm_only": {
+      "centres": [
+        0.0,
+        0.0018515818329362139,
+        0.005579169667314157,
+        0.010151783585026976,
+        0.022070437629381757,
+        0.04902389118236937,
+        0.10004495677460756,
+        0.1973699852819989,
+        0.37205288883010146,
+        0.6482531477946044,
+        1.024824401669419,
+        1.4759441446088553,
+        1.9824481736293318,
+        2.532080279625928,
+        3.1155061195825517,
+        3.6667965188061573,
+        4.266163213323426,
+        4.863108714993595,
+        5.43835540718771,
+        5.9502743777324945,
+        6.434616490785397,
+        6.877862072331731,
+        7.3340363672670685,
+        7.779414275243297,
+        8.226548948889429,
+        8.720185374898914,
+        9.234081501369706,
+        9.770537575110325,
+        10.322296573259937,
+        10.930276542255505,
+        11.579068174877838,
+        12.290798582435897,
+        13.05223822006459,
+        13.915292747693234,
+        14.832054796338344,
+        15.900247493874394,
+        17.13475246196084,
+        18.65076202506765,
+        20.56843400654194,
+        23.02549349165776
+      ],
+      "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        1.0,
+        1.6,
+        2.0,
+        2.5,
+        3.5,
+        3.9,
+        4.5,
+        5.6,
+        5.8,
+        6.3,
+        6.7,
+        7.2,
+        7.7,
+        8.1,
+        8.9,
+        9.2,
+        9.8,
+        10.6,
+        10.9,
+        11.6,
+        12.1,
+        13.0,
+        13.8,
+        14.9,
+        15.7,
+        17.2,
+        19.0,
+        21.1,
+        23.9
+      ]
+    }
+  },
+  "members": {
+    "gru": [
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 7,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 0,
+        "source": "runs/giovani_seq_gru_tune/giovani_seq_gru/seed_0"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 9,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 1,
+        "source": "runs/giovani_seq_gru_seeds12/giovani_seq_gru/seed_1"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 9,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 2,
+        "source": "runs/giovani_seq_gru_seeds12/giovani_seq_gru/seed_2"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 8,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 3,
+        "source": "runs/giovani_seq_gru_seeds34/giovani_seq_gru/seed_3"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 7,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 4,
+        "source": "runs/giovani_seq_gru_seeds34/giovani_seq_gru/seed_4"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 8,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 5,
+        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_5"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 12,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 6,
+        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_6"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 11,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 7,
+        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_7"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 11,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 8,
+        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_8"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_seq_gru",
+        "params": {
+          "aux_weight": 1.0,
+          "batch_size": 512,
+          "context": "basic",
+          "cv_max_epochs": 40,
+          "device": "auto",
+          "dropout": 0.3774992314058497,
+          "grad_clip": 1.0,
+          "hidden_size": 128,
+          "learning_rate": 0.001696404135917009,
+          "max_epochs": 5,
+          "num_layers": 1,
+          "patience": 6,
+          "weight_decay": 0.0001713436419711966,
+          "window_hours": 96
+        },
+        "seed": 9,
+        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_9"
+      }
+    ],
+    "lgbm": [
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_gbdt_lgbm",
+        "params": {
+          "bagging_fraction": 0.8227705815493925,
+          "bagging_freq": 1,
+          "early_stopping_rounds": 100,
+          "feature_fraction": 0.6816339866340793,
+          "features": {
+            "calendar": true,
+            "ewm_alpha": 0.5,
+            "extra_physics": true,
+            "lag_days": 2,
+            "night_windows": "astronomical",
+            "physics": true,
+            "site": true,
+            "smoothing": true
+          },
+          "huber_delta": 1.0,
+          "lambda_l2": 0.04391812548480057,
+          "learning_rate": 0.037800233279588105,
+          "loss": "l1",
+          "min_data_in_leaf": 307,
+          "num_boost_round": 783,
+          "num_leaves": 114,
+          "outside_weight": 1.0,
+          "weights": "none"
+        },
+        "seed": 0,
+        "source": "runs/giovani_gbdt_lgbm_s5_combined/giovani_gbdt_lgbm/seed_0"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_gbdt_lgbm",
+        "params": {
+          "bagging_fraction": 0.8227705815493925,
+          "bagging_freq": 1,
+          "early_stopping_rounds": 100,
+          "feature_fraction": 0.6816339866340793,
+          "features": {
+            "calendar": true,
+            "ewm_alpha": 0.5,
+            "extra_physics": true,
+            "lag_days": 2,
+            "night_windows": "astronomical",
+            "physics": true,
+            "site": true,
+            "smoothing": true
+          },
+          "huber_delta": 1.0,
+          "lambda_l2": 0.04391812548480057,
+          "learning_rate": 0.037800233279588105,
+          "loss": "l1",
+          "min_data_in_leaf": 307,
+          "num_boost_round": 903,
+          "num_leaves": 114,
+          "outside_weight": 1.0,
+          "weights": "none"
+        },
+        "seed": 1,
+        "source": "runs/giovani_gbdt_lgbm_s5_combined/giovani_gbdt_lgbm/seed_1"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "indicator"
+        },
+        "flags": {},
+        "model": "giovani_gbdt_lgbm",
+        "params": {
+          "bagging_fraction": 0.8227705815493925,
+          "bagging_freq": 1,
+          "early_stopping_rounds": 100,
+          "feature_fraction": 0.6816339866340793,
+          "features": {
+            "calendar": true,
+            "ewm_alpha": 0.5,
+            "extra_physics": true,
+            "lag_days": 2,
+            "night_windows": "astronomical",
+            "physics": true,
+            "site": true,
+            "smoothing": true
+          },
+          "huber_delta": 1.0,
+          "lambda_l2": 0.04391812548480057,
+          "learning_rate": 0.037800233279588105,
+          "loss": "l1",
+          "min_data_in_leaf": 307,
+          "num_boost_round": 658,
+          "num_leaves": 114,
+          "outside_weight": 1.0,
+          "weights": "none"
+        },
+        "seed": 2,
+        "source": "runs/giovani_gbdt_lgbm_s5_combined/giovani_gbdt_lgbm/seed_2"
+      }
+    ]
+  },
+  "provenance": {
+    "built_utc": "2026-12-16T18:32:50+00:00",
+    "commit": "e4931b8ac3d7d4c75c81fcb26961e3687c4dcbdf",
+    "ensemble_run": "giovani_ens_e5",
+    "frozen_candidate": "submissions/candidate_2026-12-16_ens_e5_pp_map.csv",
+    "members": {
+      "gru": [
+        "giovani_seq_gru_tune",
+        "giovani_seq_gru_seeds12",
+        "giovani_seq_gru_seeds34",
+        "giovani_seq_gru_seeds59"
+      ],
+      "lgbm": [
+        "giovani_gbdt_lgbm_s5_combined"
+      ]
+    }
+  },
+  "weights": {
+    "gru": 0.79475111152955,
+    "lgbm": 0.20524888847044995
+  }
+}

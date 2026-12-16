@@ -60,6 +60,14 @@ LENGTH_PARAMETERS = {
 }
 """``meta.json`` median → model parameters that set the training length of the final model."""
 
+EPOCHS_PARAMETER = "max_epochs"
+"""Epoch budget of the neural models."""
+
+CV_EPOCHS_PARAMETER = "cv_max_epochs"
+"""Epoch budget of the CV runs, kept for the final model when ``max_epochs`` becomes the CV
+median: a learning-rate schedule tied to the budget (the TCN's cosine annealing) then follows
+the same curve as in cross-validation instead of being compressed into fewer epochs."""
+
 
 def load_prediction_bundle(
     raw_dir: str | os.PathLike[str], stations: Iterable[str] = TEST_STATION_IDS
@@ -124,7 +132,8 @@ def final_config(paths: RunPaths) -> ModelConfig:
 
     Returns:
         The run's configuration, with ``num_boost_round`` / ``iterations`` / ``max_epochs``
-        replaced by the median best value of its folds.
+        replaced by the median best value of its folds (and ``cv_max_epochs`` holding the CV
+        ``max_epochs``).
 
     Raises:
         ValueError: If the run recorded no median best iteration / epoch while the model has a
@@ -138,6 +147,8 @@ def final_config(paths: RunPaths) -> ModelConfig:
         if median_key in meta:
             for name in names:
                 if name in params:
+                    if name == EPOCHS_PARAMETER:
+                        params[CV_EPOCHS_PARAMETER] = params[name]
                     params[name] = max(int(round(float(meta[median_key]))), 1)
                     lengths.remove(name)
     if lengths:
@@ -174,8 +185,9 @@ def predict_experiment(
         prepared = prepare_training(raw_train, data_config, config.data)
         train = mask_targets(prepared.bundle, days_in(prepared.bundle.daily, prepared.hidden))
         test = strip_targets(prepare_inputs(raw_test, data_config, config.data))
+        model_class = get_model_class(config.name)  # imports PyTorch before seeding it
         seed_everything(seed)
-        model = get_model_class(config.name)(config.params, config.flags, seed)
+        model = model_class(config.params, config.flags, seed)
         model.fit(train, None, work_dir=None)
         values = np.asarray(model.predict(test), dtype=float)
         if len(values) != len(test.daily) or np.isnan(values).any():
