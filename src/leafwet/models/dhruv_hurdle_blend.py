@@ -57,7 +57,9 @@ class HurdleBlend(BaseModel):
             component_params,
             {
                 "engineered_context": engineered_context,
-                "climate_balanced_objective": False,
+                "climate_balanced_objective": bool(
+                    self.flags.get("climate_balanced_hurdle", False)
+                ),
             },
             self.seed,
         )
@@ -82,6 +84,9 @@ class HurdleBlend(BaseModel):
         """Expose component training details in the normal run metadata."""
         info: dict[str, Any] = {
             "hurdle_weight": self.hurdle_weight_,
+            "hurdle_climate_balanced": bool(
+                self.flags.get("climate_balanced_hurdle", False)
+            ),
             "base_best_epoch": self.base_.fit_info().get("moe_best_epoch"),
             "hurdle_best_epoch": self.hurdle_.fit_info().get("best_epoch"),
             "hurdle_probability_threshold": self.hurdle_.wet_threshold_,

@@ -27,6 +27,7 @@ params:
   conditional_loss_weight: 0.1
 flags:
   engineered_context: true
+  climate_balanced_hurdle: false
 data:
   regime: drop_pre
   drop_flagged: true
