@@ -1,0 +1,4 @@
+name: dhruv_tcn_hybrid_st_v1
+model: dhruv_tcn_hybrid
+seeds: [0]
+view: spatiotemporal
