@@ -1,9 +1,9 @@
 """Shared training code of the sequence models (family E, DEC-057); infrastructure, not a model.
 
-A subclass only builds its encoder (:meth:`SequenceModel.build_encoder`); everything else is
-common: hourly windows (:mod:`leafwet.data.sequences`), standardisation learned in ``fit``, a
-network ``input projection → encoder → per-hour head``, a sigmoid per hour of day D and
-``dh`` = the sum of the 24 hours (bounded to [0, 24] by construction), the D-loss objective (L1
+A subclass usually builds only its encoder (:meth:`SequenceModel.build_encoder`) and inherits the
+default network; a model with a different input layout (e.g. raw channels for a graph) can
+override :meth:`SequenceModel.build_network` instead. Everything else is common: hourly windows
+(:mod:`leafwet.data.sequences`), standardisation learned in ``fit``, the D-loss objective (L1
 on the daily sum + ``aux_weight`` × cross-entropy on the hourly ``h``, both masked), AdamW with
 gradient clipping, early stopping on the climate-balanced validation MAE (DEC-055), checkpoints
 per fold, MPS / CUDA / CPU automatically, float32.
@@ -14,7 +14,6 @@ sets to the CV median best epoch (DEC-025, DEC-056).
 
 import os
 import tempfile
-from abc import abstractmethod
 from typing import Any, ClassVar, Self
 
 import numpy as np
@@ -115,9 +114,8 @@ class SequenceModel(BaseModel):
         """
         return self.params.get(name, self.DEFAULTS[name])
 
-    @abstractmethod
     def build_encoder(self, hidden: int, length: int) -> tuple[nn.Module, int]:
-        """Build the sequence encoder.
+        """Build the sequence encoder of the default network.
 
         Args:
             hidden: Width of the projected inputs.
@@ -125,7 +123,30 @@ class SequenceModel(BaseModel):
 
         Returns:
             The encoder and its output width.
+
+        Raises:
+            NotImplementedError: If the subclass overrides :meth:`build_network` instead.
         """
+        raise NotImplementedError("subclasses provide build_encoder or override build_network")
+
+    def build_network(self, n_channels: int, n_context: int, hidden: int, length: int) -> nn.Module:
+        """Build the network mapping raw hourly steps and daily context to 24 fractions.
+
+        The default network projects ``[steps, context]`` at every step, runs the encoder and
+        reads the last 24 encoded steps. Subclasses may override this to consume the hourly
+        channels and the daily context separately.
+
+        Args:
+            n_channels: Hourly input channels of ``steps``.
+            n_context: Daily context features.
+            hidden: Width of the projected inputs.
+            length: Window length (steps).
+
+        Returns:
+            A module with ``forward(steps, context) -> [B, 24]`` hourly fractions.
+        """
+        encoder, encoder_out = self.build_encoder(hidden, length)
+        return SequenceNet(n_channels + n_context, hidden, encoder, encoder_out)
 
     def _tensors(
         self, bundle: DataBundle, data: SequenceData | None = None
@@ -216,9 +237,12 @@ class SequenceModel(BaseModel):
             raise ValueError("no training day with a known target")
         hidden = int(self._param("hidden_size"))
         length = int(self._param("window_hours")) + HOURS_PER_DAY
-        encoder, encoder_out = self.build_encoder(hidden, length)
-        n_inputs = train_t["grid"].shape[1] + train_t["context"].shape[1]
-        self.net_ = SequenceNet(n_inputs, hidden, encoder, encoder_out).to(self.device_)
+        self.net_ = self.build_network(
+            int(train_t["grid"].shape[1]),
+            int(train_t["context"].shape[1]),
+            hidden,
+            length,
+        ).to(self.device_)
         optimizer = torch.optim.AdamW(
             self.net_.parameters(),
             lr=float(self._param("learning_rate")),

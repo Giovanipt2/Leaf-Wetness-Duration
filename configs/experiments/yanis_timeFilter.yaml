@@ -1,0 +1,5 @@
+# TimeFilter graph model: `uv run lw train --experiment yanis_timeFilter`.
+name: yanis_timeFilter
+model: yanis_timeFilter
+seeds: [0]
+view: spatial
