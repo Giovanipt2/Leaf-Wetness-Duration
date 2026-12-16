@@ -32,6 +32,8 @@ logger = get_logger(__name__)
 ZERO_INFLATED_DEFAULTS: dict[str, Any] = {
     "wet_epsilon": 0.05,
     "wet_probability_threshold": 0.35,
+    "tune_wet_probability_threshold": False,
+    "threshold_grid_step": 0.025,
     "classifier_loss_weight": 0.25,
     "conditional_loss_weight": 0.1,
 }
@@ -215,6 +217,13 @@ class ZeroInflatedLSTM(LSTMModel):
         probability_threshold = float(self._param("wet_probability_threshold"))
         if not 0.0 <= probability_threshold <= 1.0:
             raise ValueError("wet_probability_threshold must be between 0 and 1")
+        tune_threshold = bool(self._param("tune_wet_probability_threshold"))
+        threshold_step = float(self._param("threshold_grid_step"))
+        if threshold_step <= 0.0 or threshold_step > 1.0:
+            raise ValueError("threshold_grid_step must be in (0, 1]")
+        if tune_threshold and valid is None:
+            raise ValueError("threshold tuning requires a validation bundle")
+        selected_threshold = {"value": probability_threshold}
         last_loss = {"value": float("inf")}
 
         def weighted_mean(values: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
@@ -270,6 +279,29 @@ class ZeroInflatedLSTM(LSTMModel):
             with torch.no_grad():
                 logits, duration = self.net_(x_valid, static_valid)
                 probability = torch.sigmoid(logits)
+                if tune_threshold:
+                    # Select a probability cutoff for daily MAE. The cutoff is a model
+                    # parameter, so choose it using the same climate-balanced objective as
+                    # validation rather than inheriting an arbitrary default such as 0.35.
+                    thresholds = torch.arange(
+                        0.0,
+                        1.0 + threshold_step / 2.0,
+                        threshold_step,
+                        dtype=probability.dtype,
+                        device=self.device_,
+                    ).clamp_max(1.0)
+                    predictions = torch.where(
+                        probability.unsqueeze(0) >= thresholds.unsqueeze(1),
+                        probability.unsqueeze(0) * duration.unsqueeze(0),
+                        torch.zeros_like(duration).unsqueeze(0),
+                    ).clamp(0.0, 24.0)
+                    errors = (predictions - y_valid.unsqueeze(0)).abs()
+                    scores = (errors * valid_weights.unsqueeze(0)).sum(dim=1)
+                    scores = scores / valid_weights.sum().clamp_min(MIN_STD)
+                    best = int(torch.argmin(scores).item())
+                    selected_threshold["value"] = float(thresholds[best].item())
+                    return float(scores[best].item())
+
                 prediction = torch.where(
                     probability >= probability_threshold,
                     probability * duration,
@@ -295,7 +327,11 @@ class ZeroInflatedLSTM(LSTMModel):
             )
         self.best_epoch_ = result.best_epoch + 1
         self.epochs_run_ = result.epochs_run
-        self.wet_threshold_ = probability_threshold
+        # The loop restores the best epoch's weights. Re-evaluate that checkpoint so the
+        # stored threshold corresponds to the model that will actually be used at prediction.
+        if valid is not None and tune_threshold:
+            evaluate()
+        self.wet_threshold_ = selected_threshold["value"]
         self.train_wet_fraction_ = float(train_is_wet.mean())
         if valid is not None:
             self.validation_wet_fraction_ = float(valid_is_wet.float().mean().item())

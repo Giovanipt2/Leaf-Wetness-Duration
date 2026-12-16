@@ -1,0 +1,8 @@
+name: dhruv_zero_inflated_lstm_st_v2
+model: dhruv_zero_inflated
+seeds: [0]
+view: spatiotemporal
+overrides:
+  params:
+    tune_wet_probability_threshold: true
+    threshold_grid_step: 0.025

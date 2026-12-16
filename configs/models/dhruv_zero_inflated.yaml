@@ -10,6 +10,8 @@ params:
   conditional_loss_weight: 0.1
   wet_epsilon: 0.05
   wet_probability_threshold: 0.35
+  tune_wet_probability_threshold: false
+  threshold_grid_step: 0.025
   batch_size: 128
   max_epochs: 50
   patience: 6
