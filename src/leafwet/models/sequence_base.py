@@ -47,6 +47,7 @@ logger = get_logger(__name__)
 
 COMMON_DEFAULTS: dict[str, Any] = {
     "window_hours": 72,
+    "lookahead_hours": 0,
     "context": "full",
     "hidden_size": 128,
     "num_layers": 2,
@@ -69,7 +70,14 @@ PREDICT_BATCH = 2048
 class SequenceNet(nn.Module):
     """Input projection → encoder → per-hour head → 24 hourly fractions of day D."""
 
-    def __init__(self, n_inputs: int, hidden: int, encoder: nn.Module, encoder_out: int) -> None:
+    def __init__(
+        self,
+        n_inputs: int,
+        hidden: int,
+        encoder: nn.Module,
+        encoder_out: int,
+        lookahead_hours: int = 0,
+    ) -> None:
         """Assemble the network.
 
         Args:
@@ -77,14 +85,16 @@ class SequenceNet(nn.Module):
             hidden: Width of the projection.
             encoder: Sequence encoder mapping ``[B, L, hidden]`` to ``[B, L, encoder_out]``.
             encoder_out: Output width of the encoder.
+            lookahead_hours: Steps of D+1 after the day at the end of the window.
         """
         super().__init__()
+        self.lookahead_hours = lookahead_hours
         self.projection = nn.Sequential(nn.Linear(n_inputs, hidden), nn.GELU())
         self.encoder = encoder
         self.head = nn.Linear(encoder_out, 1)
 
     def forward(self, steps: torch.Tensor, context: torch.Tensor) -> torch.Tensor:
-        """Hourly wetness fractions of the last 24 steps.
+        """Hourly wetness fractions of the 24 hours of day D (before the look-ahead steps).
 
         Args:
             steps: ``[B, L, channels]`` hourly inputs.
@@ -96,7 +106,9 @@ class SequenceNet(nn.Module):
         repeated = context.unsqueeze(1).expand(-1, steps.shape[1], -1)
         hidden = self.projection(torch.cat([steps, repeated], dim=2))
         encoded = self.encoder(hidden)
-        return torch.sigmoid(self.head(encoded[:, -HOURS_PER_DAY:, :]).squeeze(2))
+        end = encoded.shape[1] - self.lookahead_hours
+        day = encoded[:, end - HOURS_PER_DAY : end, :]
+        return torch.sigmoid(self.head(day).squeeze(2))
 
 
 class SequenceModel(BaseModel):
@@ -142,7 +154,9 @@ class SequenceModel(BaseModel):
         if data is None:
             data = build_sequence_data(bundle, self._param("context"), self.context_names_)
         grid, context = normalised_inputs(data, self.normaliser_)
-        windows = window_indices(data.day_end, int(self._param("window_hours")))
+        windows = window_indices(
+            data.day_end, int(self._param("window_hours")), int(self._param("lookahead_hours"))
+        )
         hourly = data.hourly_target[window_indices(data.day_end, 0)]
         return {
             "grid": as_float32_tensor(grid, self.device_),
@@ -215,10 +229,11 @@ class SequenceModel(BaseModel):
         if len(rows) == 0:
             raise ValueError("no training day with a known target")
         hidden = int(self._param("hidden_size"))
-        length = int(self._param("window_hours")) + HOURS_PER_DAY
+        lookahead = int(self._param("lookahead_hours"))
+        length = int(self._param("window_hours")) + HOURS_PER_DAY + lookahead
         encoder, encoder_out = self.build_encoder(hidden, length)
         n_inputs = train_t["grid"].shape[1] + train_t["context"].shape[1]
-        self.net_ = SequenceNet(n_inputs, hidden, encoder, encoder_out).to(self.device_)
+        self.net_ = SequenceNet(n_inputs, hidden, encoder, encoder_out, lookahead).to(self.device_)
         optimizer = torch.optim.AdamW(
             self.net_.parameters(),
             lr=float(self._param("learning_rate")),

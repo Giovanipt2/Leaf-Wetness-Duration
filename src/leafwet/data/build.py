@@ -108,6 +108,10 @@ class FeatureOptions:
         ewm_alpha: Smoothing factor in (0, 1]; larger = shorter memory.
         night_windows: ``"none"``, ``"astronomical"`` or ``"fixed"``.
         extra_physics: ``tx − tn``, ``ux − un`` and the clearness index.
+        lead_days: 0 or 1 — add the **next** day's inputs (``u9``, ``um``, ``rr``,
+            ``rain_hours``) and, with night windows, the previous-night features of D+1, i.e.
+            the whole night D→D+1 that ends the wet spells of D (DEC-061). Inputs only; the test
+            provides every input of its years, so this is nowcasting, not forecasting.
     """
 
     physics: bool = True
@@ -118,6 +122,7 @@ class FeatureOptions:
     ewm_alpha: float = 0.5
     night_windows: str = "none"
     extra_physics: bool = False
+    lead_days: int = 0
 
     @classmethod
     def from_params(cls, params: Mapping[str, Any] | None) -> Self:
@@ -133,6 +138,8 @@ class FeatureOptions:
             ConfigError: If a key is unknown, a type is wrong or a value is out of range.
         """
         options = from_dict(cls, dict(params or {}))
+        if options.lead_days not in (0, 1):
+            raise ConfigError("features.lead_days must be 0 or 1")
         if not 0 <= options.lag_days <= MAX_LAG_DAYS:
             raise ConfigError(f"features.lag_days must be in [0, {MAX_LAG_DAYS}]")
         if not 0 < options.ewm_alpha <= 1:
@@ -321,6 +328,32 @@ def _extra_physics(daily: pd.DataFrame, latitude: np.ndarray) -> pd.DataFrame:
     return out
 
 
+def _next_day(
+    source: pd.DataFrame, columns: list[str], nights: pd.DataFrame | None
+) -> pd.DataFrame:
+    """Inputs of the next day D+1 for each day D (NaN when D+1 is absent).
+
+    Args:
+        source: ``station_id``, ``date`` and the daily columns to lead (aligned with the days).
+        columns: Daily columns to lead.
+        nights: Night-window features aligned with ``source`` (their previous-night features of
+            D+1 describe the night D→D+1), or None.
+
+    Returns:
+        Frame aligned with ``source`` (fresh index), columns ``<name>_lead1``.
+    """
+    keys = [STATION_COLUMN, DATE_COLUMN]
+    frame = source[keys + columns].reset_index(drop=True)
+    if nights is not None:
+        previous = [c for c in nights.columns if c.startswith(WINDOW_PREFIXES[0])]
+        frame = pd.concat([frame, nights[previous].reset_index(drop=True)], axis=1)
+    values = [c for c in frame.columns if c not in keys]
+    later = frame.assign(**{DATE_COLUMN: frame[DATE_COLUMN] - pd.Timedelta(days=1)})
+    later = later.rename(columns={c: f"{c}_lead1" for c in values})
+    merged = frame[keys].merge(later, on=keys, how="left", validate="one_to_one")
+    return merged.drop(columns=keys)
+
+
 def build_features(bundle: DataBundle, options: FeatureOptions) -> pd.DataFrame:
     """Daily feature table of a bundle.
 
@@ -367,8 +400,12 @@ def build_features(bundle: DataBundle, options: FeatureOptions) -> pd.DataFrame:
     if options.smoothing:
         columns = tuple(c for c in SMOOTHED_COLUMNS if c in daily)
         parts.append(smoothed_previous_days(daily, columns, options.ewm_alpha))
+    nights = None
     if options.night_windows != "none":
-        parts.append(night_window_features(bundle, options.night_windows))
+        nights = night_window_features(bundle, options.night_windows)
+        parts.append(nights)
+    if options.lead_days:
+        parts.append(_next_day(lag_source, lagged, nights))
     if options.extra_physics:
         parts.append(_extra_physics(daily, latitude))
     return pd.concat([part.reset_index(drop=True) for part in parts], axis=1)

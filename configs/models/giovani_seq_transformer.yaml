@@ -3,6 +3,7 @@
 name: giovani_seq_transformer
 params:
   window_hours: 72          # look-back before day D (48–96 h, D-window)
+  lookahead_hours: 0        # hours of D+1 read after day D (inputs only, DEC-061)
   context: full             # basic | full (family-B daily feature table as context)
   hidden_size: 64
   num_layers: 2

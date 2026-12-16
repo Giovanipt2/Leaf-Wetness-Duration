@@ -1,0 +1,20 @@
+# Task C (TEAM_GUIDE §8, DEC-061): analog model, k nearest neighbours in weather space
+# (src/leafwet/models/giovani_analog_knn.py). Every option is listed for lw tune.
+name: giovani_analog_knn
+params:
+  n_neighbors: 50
+  weighting: distance          # uniform | distance
+  metric: euclidean            # euclidean | manhattan
+  features: [u9, um, rh90_hours_night, rh90_longest_run, dpd_night_mean, dpd_min, vpd_min,
+             rain_hours, hours_since_rain, rr, calm_night_hours, rad_cooling,
+             doy_sin, doy_cos, day_length, altitude, latitude, longitude]
+  group_weights:               # multiplier of each group of standardised features
+    humidity: 1.0
+    rain: 1.0
+    night: 1.0
+    calendar: 1.0
+    site: 1.0
+flags: {}
+data:
+  regime: drop_pre
+  drop_flagged: true

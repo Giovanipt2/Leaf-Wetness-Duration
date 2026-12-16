@@ -47,6 +47,9 @@ TIME_CHANNELS = ("hour_sin", "hour_cos", "night")
 HOURS_PER_DAY = 24
 """Hours of the predicted day."""
 
+MAX_LOOKAHEAD_HOURS = 24
+"""Longest look-ahead after the day (inputs of D+1 only; nowcasting, DEC-061)."""
+
 MAX_WINDOW_HOURS = 168
 """Longest look-back before the day (hours; 96 h was the upper bound of the overnight study)."""
 
@@ -162,7 +165,8 @@ def build_sequence_data(
     for station in sorted(daily[STATION_COLUMN].unique()):
         days = daily.loc[daily[STATION_COLUMN] == station, DATE_COLUMN]
         start = days.min() - pd.Timedelta(hours=MAX_WINDOW_HOURS)
-        grid_index = pd.date_range(start, days.max() + pd.Timedelta(hours=23), freq="h")
+        end = days.max() + pd.Timedelta(hours=23 + MAX_LOOKAHEAD_HOURS)
+        grid_index = pd.date_range(start, end, freq="h")
         station_rows = (
             channels.loc[station] if station in channels.index.get_level_values(0) else None
         )
@@ -196,23 +200,34 @@ def build_sequence_data(
     )
 
 
-def window_indices(day_end: np.ndarray, window_hours: int) -> np.ndarray:
+def window_indices(day_end: np.ndarray, window_hours: int, lookahead_hours: int = 0) -> np.ndarray:
     """Grid indices of the windows of some days.
+
+    The window is ``window_hours`` before day D, the 24 hours of D, then ``lookahead_hours``
+    of D+1. Only **inputs** are read through these indices (targets come from the 24 hours of
+    D); every station grid is padded at both ends, so a window never reads another station, and
+    hours outside the station's data are NaN (masked).
 
     Args:
         day_end: Grid index of the last hour of each day.
         window_hours: Look-back before the day (≤ :data:`MAX_WINDOW_HOURS`).
+        lookahead_hours: Look-ahead after the day (≤ :data:`MAX_LOOKAHEAD_HOURS`).
 
     Returns:
-        ``[n_days, window_hours + 24]`` indices, oldest hour first; the last 24 are the day.
+        ``[n_days, window_hours + 24 + lookahead_hours]`` indices, oldest hour first; the day
+        occupies positions ``window_hours`` to ``window_hours + 23``.
 
     Raises:
-        ValueError: If the look-back exceeds the grid padding.
+        ValueError: If the look-back or look-ahead exceeds the grid padding.
     """
     if not 0 <= window_hours <= MAX_WINDOW_HOURS:
         raise ValueError(f"window_hours must be in [0, {MAX_WINDOW_HOURS}], got {window_hours}")
-    length = window_hours + HOURS_PER_DAY
-    return day_end[:, None] + np.arange(1 - length, 1)[None, :]
+    if not 0 <= lookahead_hours <= MAX_LOOKAHEAD_HOURS:
+        raise ValueError(
+            f"lookahead_hours must be in [0, {MAX_LOOKAHEAD_HOURS}], got {lookahead_hours}"
+        )
+    offsets = np.arange(1 - window_hours - HOURS_PER_DAY, lookahead_hours + 1)
+    return day_end[:, None] + offsets[None, :]
 
 
 @dataclass(frozen=True)

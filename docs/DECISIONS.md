@@ -854,3 +854,28 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     pursued (the type-8 bias comes mostly from one seaside station).
   - GRU refinements are compared with the 4 non-selected seeds (1–4): seed 0 is the trial chosen
     by Optuna and is optimistic.
+
+## DEC-061 — Analog k-NN (negative result), dynamic weights rejected, look-ahead inputs
+- **Date**: 2026-12-16
+- **Decision**:
+  - **Analog k-NN** (`giovani_analog_knn`, TEAM_GUIDE §8 implemented here): neighbours are
+    always days of other stations — forced by the problem (test stations have no target) and
+    mirrored by the spatial CV; legitimate "local" information enters through the site group
+    weight. Default 3.117, tuned (200 trials, 9 s per CV) 2.960; ensemble weight 0 despite
+    lower error correlation with the GRU (0.85). Kept as a documented negative result.
+  - **Dynamic (context-dependent) ensemble weights rejected after a diagnostic**: the GRU is the
+    best member in every season, every predicted-level band and every disagreement quartile
+    (other members win only by ~0.02 h on easy days). Station descriptors and climate types
+    were excluded as gating context beforehand (they would learn per-station weights).
+  - **"Saturated whole day" features rejected after a diagnostic**: they correlate with `dh`
+    (0.55) but barely with the candidate's residual (−0.12, wrong direction: saturated days are
+    already over-predicted).
+  - **GRU refinements rejected** (fair comparison with the 4 non-selected seeds): window 144 h
+    +0.007, aux weight 3 +0.022.
+  - **Look-ahead inputs** (nowcasting: the test provides every input of its years): GRU
+    `lookahead_hours` (inputs of the first hours of D+1 after the 24 hours of D; station grids
+    padded at both ends so a window never reads another station; NaN + mask after the last
+    day) and feature-builder `lead_days` (D+1's inputs and the previous-night features of D+1,
+    i.e. the night D→D+1). Targets are never read ahead. Tested: GRU look-ahead 12 h (3 seeds),
+    LightGBM combined + lead 1.
+  - Seeds 5–9 of the best GRU (10-seed average for the submissions).

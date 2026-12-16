@@ -141,3 +141,17 @@ def test_features_do_not_read_the_targets() -> None:
         bundle.daily.assign(dh=np.nan), bundle.hourly.assign(h=np.nan), bundle.stations
     )
     pd.testing.assert_frame_equal(build_features(bundle, options), build_features(masked, options))
+
+
+def test_lead_day_reads_the_next_day_of_the_same_station() -> None:
+    """lead_days = 1 adds D+1's inputs (NaN on the last day) and the night D→D+1."""
+    days = pd.date_range("2020-01-01", periods=3)
+    bundle = make_bundle(days)
+    bundle.daily["u9"] = [1.0, 2.0, 3.0]
+    options = FeatureOptions(lead_days=1, night_windows="fixed")
+    table = build_features(bundle, options)
+    assert table["u9_lead1"].tolist()[:2] == [2.0, 3.0] and np.isnan(table.loc[2, "u9_lead1"])
+    nights = night_window_features(bundle, "fixed")
+    assert table.loc[0, "prevnight_rain_lead1"] == nights.loc[1, "prevnight_rain"]
+    with pytest.raises(ConfigError, match="lead_days"):
+        FeatureOptions.from_params({"lead_days": 2})

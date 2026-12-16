@@ -1,0 +1,16 @@
+# Analog k-NN Optuna search (TEAM_GUIDE §8): k, weighting, metric and the group weights
+# (a learned distance). Deterministic model: one seed.
+name: giovani_analog_knn_tune
+model: giovani_analog_knn
+seeds: [0]
+view: spatial
+search:
+  params.n_neighbors: {type: int, low: 5, high: 300, log: true}
+  params.weighting: {type: categorical, choices: [uniform, distance]}
+  params.metric: {type: categorical, choices: [euclidean, manhattan]}
+  params.group_weights.humidity: {type: float, low: 0.25, high: 3.0, log: true}
+  params.group_weights.rain: {type: float, low: 0.25, high: 3.0, log: true}
+  params.group_weights.night: {type: float, low: 0.1, high: 3.0, log: true}
+  params.group_weights.calendar: {type: float, low: 0.1, high: 3.0, log: true}
+  params.group_weights.site: {type: float, low: 0.1, high: 3.0, log: true}
+tune: {trials: 200, timeout_minutes: 45, prune: true, seed: 0, startup_trials: 10}
