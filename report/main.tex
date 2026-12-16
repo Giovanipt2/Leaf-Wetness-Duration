@@ -1,0 +1,139 @@
+% Report of team "Janaqi Fan Club" — Leaf Wetness Duration Hackathon 2026 (IMT Mines Alès / INRAE).
+% Constraints (subject §5): at most 5 pages; preprocessing, models, results; a section named
+% "Original contributions" (at most 3 items, each under 150 words, followed by a short ablation
+% study); a section "Declaration of the use of generative AI".
+% Build: tectonic report/main.tex   (tables/ and figures/ are generated from runs/: never by hand)
+% Page budget: 1 Data & preprocessing 1.0 | 2 Models 1.25 | 3 Results 1.25 |
+%              4 Original contributions 1.0 | 5 GenAI 0.25 | references 0.25
+
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Daily leaf wetness duration at unseen stations:\\
+an hourly sequence model with physics features}
+\author{Team \emph{Janaqi Fan Club} --- \todo{full names of the four members}}
+\date{Hackathon 2026, IMT Mines Alès / INRAE --- 17 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{4--5 sentences: task (nowcast daily $dh$ at 14 unseen stations, 2024 and 2026); approach
+(hourly bidirectional GRU summed to the day + LightGBM on physics features, cross-validated
+ensemble and median map); CV score (climate-balanced MAE 2.517\,h on clean days $\geq$ 2019) and
+public leaderboard; main finding (remaining error is a site/sensor information limit: ERA5 and a
+physical simulation did not help).}
+\end{abstract}
+
+% ------------------------------------------------------------------------------------------------
+\section{Data and preprocessing}\label{sec:data}
+% Sources: docs/EDA_FINDINGS.md, DEC-012, DEC-034, DEC-037, DEC-040, DEC-052, DEC-021, DEC-025.
+
+\paragraph{Data and rules.}
+\todo{39 training stations (2015--2023, 2025), 14 test stations (2024, 2026 to 7 Dec); daily and
+hourly INRAE inputs; target $dh = \sum h$. Leakage guards in the loader (only allowed
+station-years); nothing learned outside \texttt{fit}; no test-year data in training.}
+
+\paragraph{Cleaning (inputs, same in fit and predict).}
+\todo{clipping of rounding overshoots, impossible values $\to$ NaN, corrupted days (DEC-034).}
+
+\paragraph{Sensor failures (targets).}
+\todo{flags: stuck-wet runs, dead-sensor zero runs, $dh=0$ on rainy days, $|\sum h - dh|$
+mismatch; flagged targets are \emph{masked, never deleted} (inputs kept for the neighbours'
+windows) (DEC-037, DEC-052). Share of flagged days.}
+
+\paragraph{Measurement regime.}
+\todo{post-2018 sensor regime found in the EDA; indicator input instead of dropping the early
+years (DEC-040); CV$\to$LB calibration supports it.}
+
+\paragraph{Validation design.}
+\todo{5 folds of whole stations stratified by climate type (Joly et al. 2010 typology derived for
+the training stations, DEC-021); ranking metric = climate-balanced MAE on clean days $\geq 2019$
+(the test is post-regime and balanced by climate); paired station bootstrap (90\,\% interval) and
+the greedy rule: a change is adopted only if the whole interval is below 0 (DEC-055); 3-seed
+means. First submission: CV 2.710 vs LB 2.690.}
+
+% ------------------------------------------------------------------------------------------------
+\section{Models}\label{sec:models}
+% Sources: DEC-044, DEC-054, DEC-057, DEC-058, DEC-060; configs/experiments; runs/*/tuning.
+
+\paragraph{Physics features (daily table).}
+\todo{dew point and depression, VPD, humid hours (RH $\geq$ 90/95\,\%, night/day), longest humid
+run, rain hours, hours since rain, calm night hours, dew-favourable hours, radiative cooling
+$t_n - i_{1n}$; lags and smoothed previous days; astronomically aligned night windows
+(sunset$\to$sunrise\,+4\,h); extra physics (amplitudes, clearness index). Figure: gain
+importance by group (\texttt{figures/models/...importance.pdf}).}
+
+\paragraph{Daily gradient boosting.}
+\todo{LightGBM, L1 objective, Optuna (25 trials), CV-median number of trees; CatBoost and
+Huber/L2 losses and sample weights tested and rejected.}
+
+\paragraph{Hourly sequence model.}
+\todo{bidirectional GRU over the 96\,h before the day and its 24\,h (10 station channels incl.
+physics channels, time channels, masks for missing hours, day context); 24 sigmoid outputs =
+hourly wetness fractions, summed to $dh$; loss = L1 on the daily sum + cross-entropy on the
+hourly $h$ (weight 1); Optuna; 10 seeds. Equation of the loss.}
+
+\paragraph{Ensemble and calibration.}
+\todo{non-negative weights summing to 1 minimising the climate-balanced MAE (exact LP), nested by
+fold; monotone weighted-median map (isotonic) of the combined prediction, nested; the Transformer
+was dropped (noise weights).}
+
+% ------------------------------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+% Sources: lw aggregate, lw compare, GREEDY_LOG, DEC-060..063; generated tables in tables/.
+
+\todo{Table 1 (generated, \texttt{tables/main\_results.tex}): model progression with CV
+climate-balanced MAE, 90\,\% interval vs previous step, public LB where submitted, fit time.}
+
+\paragraph{Error analysis.}
+\todo{predictions calibrated conditionally on the prediction (the compression of extremes is the
+expected regression to the median); constant skill over the year (winter MAE is higher because
+the target is more dispersed); near-saturation days (RH $\geq$ 98\,\% for $\geq$ 3\,h, no rain)
+= 28\,\% of the days and 36\,\% of the error; station-year oracle 2.36\,h.}
+
+\paragraph{What did not help.}
+\todo{one line each with the interval: next-day inputs, analog k-NN, saturated-day features,
+longer window, larger auxiliary weight, ERA5 reanalysis (LightGBM and GRU), physical leaf-water
+simulation (gated out).}
+
+% ------------------------------------------------------------------------------------------------
+\section{Original contributions}\label{sec:contributions}
+% Each item < 150 words; each one is a boolean parameter of submission/model.py (DEC-064).
+
+\paragraph{1. Hourly sequence model summed to the day (\texttt{hourly\_sequence\_model}).}
+\todo{$\leq$ 150 words.}
+
+\paragraph{2. Physics features and channels (\texttt{physics\_features}).}
+\todo{$\leq$ 150 words.}
+
+\paragraph{3. Cross-validated median map (\texttt{median\_map}).}
+\todo{$\leq$ 150 words.}
+
+\paragraph{Ablation study.}
+\todo{Table 2 (generated, \texttt{tables/ablation.tex}): full model and each contribution
+disabled, CV climate-balanced MAE with 90\,\% interval of the difference, and public LB of the
+Thursday ablation submissions.}
+
+% ------------------------------------------------------------------------------------------------
+\section{Declaration of the use of generative AI}\label{sec:genai}
+\todo{tools (e.g. Claude Code) and purposes: code writing and review, experiment orchestration,
+literature and data-source search, drafting; what the team decided and verified itself.}
+
+\nocite{*}  % TODO: remove once the text cites its references
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

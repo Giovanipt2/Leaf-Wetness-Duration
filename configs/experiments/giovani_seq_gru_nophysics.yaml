@@ -1,0 +1,25 @@
+# Ablation of physics_features (DEC-064): best GRU without the dew-point depression and VPD
+# channels; seeds 1-3, compared with the reference seeds 1-3 (giovani_seq_gru_seeds12, _seeds34:3).
+name: giovani_seq_gru_nophysics
+model: giovani_seq_gru
+seeds:
+- 3
+- 1
+- 2
+view: spatial
+overrides:
+  params:
+    batch_size: 512
+    max_epochs: 40
+    patience: 6
+    hidden_size: 128
+    num_layers: 1
+    weight_decay: 0.0001713436419711966
+    dropout: 0.3774992314058497
+    learning_rate: 0.001696404135917009
+    window_hours: 96
+    aux_weight: 1.0
+    context: basic
+    physics_channels: false
+  data:
+    regime: indicator

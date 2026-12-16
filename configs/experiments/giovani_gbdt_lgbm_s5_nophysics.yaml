@@ -1,0 +1,23 @@
+# Ablation of physics_features (DEC-064): s5_combined without the hourly-derived physics, night
+# windows and extra physics; 3 seeds.
+name: giovani_gbdt_lgbm_s5_nophysics
+model: giovani_gbdt_lgbm
+seeds:
+- 0
+- 1
+- 2
+view: spatial
+overrides:
+  params:
+    learning_rate: 0.037800233279588105
+    num_leaves: 114
+    min_data_in_leaf: 307
+    feature_fraction: 0.6816339866340793
+    bagging_fraction: 0.8227705815493925
+    lambda_l2: 0.04391812548480057
+    features:
+      night_windows: none
+      extra_physics: false
+      physics: false
+  data:
+    regime: indicator
