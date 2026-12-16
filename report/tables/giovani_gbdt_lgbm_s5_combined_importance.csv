@@ -1,0 +1,88 @@
+feature,group,share,share_min,share_max
+ux,Raw daily inputs,0.28881,0.28299,0.29328
+u9,Raw daily inputs,0.17150,0.16035,0.18535
+dpd_min,Physics of the hours of D,0.07128,0.06856,0.07324
+hours_since_rain,Physics of the hours of D,0.04599,0.04245,0.04786
+u8,Raw daily inputs,0.04407,0.04276,0.04633
+rh90_hours_night,Physics of the hours of D,0.03417,0.03017,0.03896
+clearness,Extra physics,0.02269,0.02005,0.02509
+rain_hours,Physics of the hours of D,0.01668,0.01570,0.01833
+latitude,Site,0.01584,0.01514,0.01632
+rh90_longest_run,Physics of the hours of D,0.01372,0.00218,0.02275
+dpd_night_mean,Physics of the hours of D,0.01358,0.01295,0.01476
+altitude,Site,0.01355,0.01347,0.01367
+post_2018,Regime indicator,0.01352,0.01333,0.01369
+td_mean,Physics of the hours of D,0.01208,0.01199,0.01220
+longitude,Site,0.01020,0.01007,0.01036
+prevnight_rh90_hours,Previous-night window,0.00959,0.00887,0.01012
+um,Raw daily inputs,0.00736,0.00529,0.00903
+tn,Raw daily inputs,0.00669,0.00636,0.00693
+rad_cooling,Physics of the hours of D,0.00633,0.00612,0.00655
+rr_ewm_prev,Smoothed previous days,0.00623,0.00582,0.00655
+prevnight_rain,Previous-night window,0.00610,0.00562,0.00668
+s1n,Raw daily inputs,0.00593,0.00574,0.00625
+rh95_hours_night,Physics of the hours of D,0.00590,0.00563,0.00628
+s5m,Raw daily inputs,0.00509,0.00453,0.00561
+prevnight_dpd_mean,Previous-night window,0.00499,0.00451,0.00551
+ux_minus_un,Extra physics,0.00480,0.00435,0.00539
+doy_sin,Calendar,0.00439,0.00400,0.00481
+s1x,Raw daily inputs,0.00433,0.00399,0.00467
+nextnight_dpd_mean,Evening window (sunset → 24 h),0.00410,0.00374,0.00472
+doy_cos,Calendar,0.00385,0.00360,0.00406
+day_length,Calendar,0.00374,0.00359,0.00400
+iux,Raw daily inputs,0.00366,0.00352,0.00385
+tx_minus_tn,Extra physics,0.00362,0.00340,0.00387
+vpd_min,Physics of the hours of D,0.00361,0.00340,0.00395
+i1n,Raw daily inputs,0.00360,0.00341,0.00379
+i1x,Raw daily inputs,0.00345,0.00303,0.00369
+par,Raw daily inputs,0.00332,0.00304,0.00355
+i5n,Raw daily inputs,0.00324,0.00278,0.00359
+vswt,Raw daily inputs,0.00321,0.00303,0.00347
+i5m,Raw daily inputs,0.00313,0.00300,0.00324
+prevnight_cooling,Previous-night window,0.00311,0.00291,0.00349
+nextnight_cooling,Evening window (sunset → 24 h),0.00288,0.00251,0.00327
+prevnight_calm_hours,Previous-night window,0.00287,0.00257,0.00310
+vnwt,Raw daily inputs,0.00284,0.00256,0.00298
+vnt,Raw daily inputs,0.00281,0.00245,0.00305
+v,Raw daily inputs,0.00280,0.00272,0.00291
+u9_lag2,"Lags D−1, D−2",0.00280,0.00259,0.00294
+um_ewm_prev,Smoothed previous days,0.00276,0.00255,0.00306
+rr_lag1,"Lags D−1, D−2",0.00275,0.00235,0.00300
+irrx,Raw daily inputs,0.00275,0.00254,0.00296
+rg,Raw daily inputs,0.00274,0.00236,0.00309
+vset,Raw daily inputs,0.00270,0.00235,0.00292
+u9_ewm_prev,Smoothed previous days,0.00269,0.00237,0.00289
+vwt,Raw daily inputs,0.00267,0.00226,0.00300
+tm,Raw daily inputs,0.00259,0.00247,0.00274
+vst,Raw daily inputs,0.00241,0.00210,0.00263
+vpd_mean,Physics of the hours of D,0.00235,0.00220,0.00246
+ivx,Raw daily inputs,0.00235,0.00200,0.00277
+vnet,Raw daily inputs,0.00234,0.00201,0.00268
+itn,Raw daily inputs,0.00217,0.00186,0.00248
+i5x,Raw daily inputs,0.00213,0.00197,0.00229
+u4,Raw daily inputs,0.00212,0.00178,0.00239
+iun,Raw daily inputs,0.00211,0.00170,0.00252
+dew_fav_hours,Physics of the hours of D,0.00211,0.00192,0.00248
+rr,Raw daily inputs,0.00209,0.00200,0.00219
+etpp,Raw daily inputs,0.00205,0.00188,0.00228
+u9_lag1,"Lags D−1, D−2",0.00203,0.00176,0.00219
+itx,Raw daily inputs,0.00191,0.00154,0.00224
+vet,Raw daily inputs,0.00190,0.00154,0.00218
+um_lag2,"Lags D−1, D−2",0.00182,0.00173,0.00197
+tx,Raw daily inputs,0.00180,0.00175,0.00188
+un,Raw daily inputs,0.00177,0.00162,0.00189
+gvx,Raw daily inputs,0.00167,0.00139,0.00188
+um_lag1,"Lags D−1, D−2",0.00160,0.00130,0.00191
+rh90_hours_day,Physics of the hours of D,0.00147,0.00129,0.00168
+rh95_hours_day,Physics of the hours of D,0.00143,0.00140,0.00148
+rrx,Raw daily inputs,0.00137,0.00103,0.00197
+rain_hours_lag1,"Lags D−1, D−2",0.00113,0.00107,0.00121
+calm_night_hours,Physics of the hours of D,0.00108,0.00101,0.00113
+vx,Raw daily inputs,0.00103,0.00082,0.00115
+rr_lag2,"Lags D−1, D−2",0.00095,0.00081,0.00105
+nextnight_rain,Evening window (sunset → 24 h),0.00077,0.00069,0.00083
+nextnight_calm_hours,Evening window (sunset → 24 h),0.00073,0.00063,0.00086
+rain_hours_lag2,"Lags D−1, D−2",0.00061,0.00057,0.00065
+nextnight_rh90_hours,Evening window (sunset → 24 h),0.00052,0.00047,0.00060
+night_hours,Physics of the hours of D,0.00048,0.00043,0.00051
+n_hours,Physics of the hours of D,0.00000,0.00000,0.00000

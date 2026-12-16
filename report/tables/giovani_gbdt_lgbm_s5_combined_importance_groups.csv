@@ -1,0 +1,11 @@
+group,share,share_min,share_max
+Raw daily inputs,0.61050,0.59902,0.62685
+Physics of the hours of D,0.23227,0.21680,0.24234
+Site,0.03959,0.03916,0.04000
+Extra physics,0.03111,0.02811,0.03331
+Previous-night window,0.02666,0.02502,0.02808
+"Lags D−1, D−2",0.01369,0.01281,0.01483
+Regime indicator,0.01352,0.01333,0.01369
+Calendar,0.01197,0.01122,0.01270
+Smoothed previous days,0.01168,0.01074,0.01250
+Evening window (sunset → 24 h),0.00900,0.00850,0.00939

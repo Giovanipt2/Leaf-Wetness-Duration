@@ -877,5 +877,9 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     padded at both ends so a window never reads another station; NaN + mask after the last
     day) and feature-builder `lead_days` (D+1's inputs and the previous-night features of D+1,
     i.e. the night D→D+1). Targets are never read ahead. Tested: GRU look-ahead 12 h (3 seeds),
-    LightGBM combined + lead 1.
+    LightGBM combined + lead 1. **Rejected**: LightGBM +0.0030 [+0.0005, +0.0051] vs
+    s5_combined; GRU single seeds 2.601 / 2.611 / 2.595 vs 2.612 / 2.596 / 2.601 / 2.590 for
+    the non-selected seeds (no gain; the 3-seed average is +0.0125 [+0.0033, +0.0215] vs the
+    4-seed average). Defaults stay at 0, so every model only reads inputs up to the end of
+    day D: an end-of-day estimate, usable in operation without waiting for the next day.
   - Seeds 5–9 of the best GRU (10-seed average for the submissions).
