@@ -1,0 +1,4 @@
+name: dhruv_zero_inflated_lstm_st_v1
+model: dhruv_zero_inflated
+seeds: [0]
+view: spatiotemporal

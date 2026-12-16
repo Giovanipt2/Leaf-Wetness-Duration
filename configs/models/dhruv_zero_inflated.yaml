@@ -1,0 +1,24 @@
+name: dhruv_zero_inflated
+params:
+  hidden_size: 64
+  num_layers: 2
+  dropout: 0.2
+  learning_rate: 0.001
+  weight_decay: 0.0
+  daily_loss_weight: 1.0
+  classifier_loss_weight: 0.25
+  conditional_loss_weight: 0.1
+  wet_epsilon: 0.05
+  wet_probability_threshold: 0.35
+  batch_size: 128
+  max_epochs: 50
+  patience: 6
+  device: auto
+  interpolation_max_gap_hours: 3
+  other_climate_loss_weight: 0.25
+flags:
+  engineered_context: true
+  climate_balanced_objective: false
+data:
+  regime: drop_pre
+  drop_flagged: true
