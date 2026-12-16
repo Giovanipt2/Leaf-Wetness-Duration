@@ -1,0 +1,27 @@
+# Leaf water balance calibrated by gradient descent (src/leafwet/models/yanis_hybrid_sim.py).
+# flux_correction false: calibrated simulator (10 learned constants); true: plus a small
+# per-hour network correcting the leaf temperature and the flux within fixed limits.
+name: yanis_hybrid_sim
+params:
+  context_days: 2                # D-2, D-1, D: 72 hourly steps
+  capacity: 0.2                  # mm, fixed (not identifiable together with the conductance)
+  min_wind: 0.1                  # m/s
+  max_cooling: 6.0               # limits on i5 - t (degC)
+  max_heating: 15.0
+  correction_size: 16            # hidden width of the correction network
+  max_shift: 2.0                 # largest leaf temperature correction (degC)
+  max_log_scale: 1.0             # flux multiplier in [exp(-1), exp(1)]
+  hourly_weight: 1.0             # hourly cross-entropy next to the daily L1 (DEC-035)
+  constants_learning_rate: 0.01  # the few constants need larger steps than network weights
+  learning_rate: 0.001
+  weight_decay: 0.0001           # pulls the constants towards their physical starting values
+  clip_norm: 1.0
+  batch_size: 512
+  max_epochs: 60
+  patience: 8
+  device: auto
+flags:
+  flux_correction: true
+data:
+  regime: drop_pre
+  drop_flagged: true

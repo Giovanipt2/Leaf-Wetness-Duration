@@ -727,3 +727,22 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 - **Alternatives**: water carried over between steps (`accumulate=True`, 9.681 h: the leaf dries
   far too slowly); keeping the previous simulator (better alone, but not a published model).
 - **Not changed**: `yanis_leafgru` contains its own copy of the previous film equations.
+
+## DEC-057 — Simulator calibrated by gradient descent, with an optional neural correction
+- **Date**: 2026-12-16
+- **Decision**: model `yanis_hybrid_sim` rewrites the film model of DEC-055 (hourly water budget
+  with memory, `i5` as a stand-in for the leaf temperature) as a differentiable PyTorch module.
+  Flag `flux_correction` off (`yanis_calibrated_sim`): only 10 constants are learned. On
+  (`yanis_hybrid_sim`): a per-hour network (508 parameters in total) also shifts the leaf
+  temperature (≤ 2 °C) and scales the flux (factor e^±1); it reads weather, hour and season, never
+  the site. Loss: daily L1 + hourly cross-entropy. The constants of each fold are written to
+  `history.csv` (`const_*`).
+- **Choices**: equations of DEC-055 rather than the SMLW model of DEC-056, which has no memory and
+  reduces to a threshold rule; the probability reads the film before clamping, so an hour wrongly
+  simulated as dry keeps a gradient (it has none in `yanis_leafgru`); the capacity is fixed
+  (0.2 mm), because capacity and conductance cannot both be identified from wetness.
+- **Starting point**: 2.989 h on the main subset without any training (3.135 h for DEC-055), from
+  the smooth wetness probability. Slightly optimistic: the starting surface activity (0.95) was
+  chosen on the same days.
+- **Results**: not trained yet. Planned ablation: fixed constants → learned constants → hybrid →
+  BiGRU (2.534 h).
