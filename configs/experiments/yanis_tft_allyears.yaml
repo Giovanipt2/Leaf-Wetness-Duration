@@ -1,0 +1,9 @@
+# TFT trained on every year with the post_2018 input (DEC-040, variant a); compared with yanis_tft,
+# whose targets before 2018-07 are hidden.
+name: yanis_tft_allyears
+model: yanis_tft
+seeds: [0, 1, 2]
+view: spatiotemporal
+overrides:
+  data:
+    regime: indicator
