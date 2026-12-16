@@ -1,0 +1,9 @@
+# Ablation: symmetric (non-causal) TCN that also reads later hours of the window.
+# `uv run lw train --experiment yanis_tcn_noncausal`.
+name: yanis_tcn_noncausal
+model: yanis_tcn
+seeds: [0]
+view: spatial
+overrides:
+  params:
+    causal: false

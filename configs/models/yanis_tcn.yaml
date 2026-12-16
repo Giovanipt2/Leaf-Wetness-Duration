@@ -1,0 +1,25 @@
+# Family E — dilated causal TCN on hourly sequences (src/leafwet/models/yanis_tcn.py, DEC-057).
+# 5 residual blocks x 2 dilated convs (kernel 3, dilations 1..16) give a 125 h receptive
+# field, covering the default 96-step window (72 h before D + 24 h of D). Each hour of D gets
+# a wetness fraction; dh is the sum of their sigmoids.
+name: yanis_tcn
+params:
+  window_hours: 72          # look-back before day D (48–96 h, D-window)
+  context: full             # basic | full (family-B daily feature table as context)
+  hidden_size: 64
+  num_layers: 5             # residual blocks; dilations 1, 2, 4, 8, 16 -> receptive field 125 h
+  kernel_size: 3
+  causal: true              # causal convolutions; false = symmetric padding (ablation)
+  dropout: 0.2
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  batch_size: 256
+  max_epochs: 60            # cap; the final model uses the CV median best epoch
+  patience: 8
+  aux_weight: 0.1           # weight of the hourly cross-entropy (D-loss)
+  grad_clip: 1.0
+  device: auto              # cuda > mps > cpu
+flags: {}
+data:
+  regime: drop_pre
+  drop_flagged: true

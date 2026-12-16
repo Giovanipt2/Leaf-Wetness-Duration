@@ -1,0 +1,5 @@
+# Dilated causal TCN: `uv run lw train --experiment yanis_tcn`.
+name: yanis_tcn
+model: yanis_tcn
+seeds: [0]
+view: spatial
