@@ -1,0 +1,10 @@
+# Output = sum of 24 hourly probabilities only, no daily head (reference: dhruv_tcn_st_v1).
+name: yanis_cnn_hourly_head
+model: yanis_cnn
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  flags:
+    use_hourly_hurdle: false
+    use_daily_hurdle: false
+    use_daily_calibration: false

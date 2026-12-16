@@ -1,0 +1,5 @@
+# Seeds 1 and 2 of the reference CNN, to measure the noise between seeds.
+name: yanis_cnn_ref_seeds12
+model: dhruv_tcn
+seeds: [1, 2]
+view: spatiotemporal

@@ -1,0 +1,5 @@
+# 1D U-Net instead of the dilated blocks (reference: dhruv_tcn_st_v1).
+name: yanis_unet
+model: yanis_unet
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal

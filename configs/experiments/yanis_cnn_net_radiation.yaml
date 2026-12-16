@@ -1,0 +1,8 @@
+# With the estimated net radiation (reference: dhruv_tcn_st_v1).
+name: yanis_cnn_net_radiation
+model: yanis_cnn
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  flags:
+    net_radiation: true

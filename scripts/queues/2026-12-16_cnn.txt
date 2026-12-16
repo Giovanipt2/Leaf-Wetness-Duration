@@ -1,0 +1,29 @@
+# CNN study: scripts/run_queue.sh scripts/queues/2026-12-16_cnn.txt
+# One seed each, same protocol as dhruv_tcn_st_v1 (whose run folder must be in runs/).
+# The table results/cnn_ablation.md is updated after every experiment.
+uv run lw train --experiment yanis_cnn_ref_bigru
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_tcn_bigru
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_history48
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_inception
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_tcn_ensemble
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_unet
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_hourly_head
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_net_radiation
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_ref_seeds12
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_simulator
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_tft
+uv run python scripts/cnn_results.py
+uv run lw train --experiment yanis_cnn_deep48
+uv run python scripts/cnn_results.py
+uv run lw ensemble --name yanis_cnn_ens_all --members dhruv_tcn_st_v1+yanis_cnn_ref_seeds12 yanis_cnn_ref_bigru yanis_cnn_history48 yanis_cnn_deep48 yanis_cnn_inception yanis_cnn_tcn_bigru yanis_tft yanis_tcn_ensemble yanis_unet yanis_cnn_hourly_head yanis_cnn_simulator yanis_cnn_net_radiation
+uv run python scripts/cnn_results.py

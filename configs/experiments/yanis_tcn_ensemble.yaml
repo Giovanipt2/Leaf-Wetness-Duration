@@ -1,0 +1,5 @@
+# Ensemble of 4 TCNs inside one network (reference: dhruv_tcn_st_v1).
+name: yanis_tcn_ensemble
+model: yanis_tcn_ensemble
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal

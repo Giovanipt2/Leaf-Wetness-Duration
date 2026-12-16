@@ -1,0 +1,8 @@
+# With the outputs of the leaf wetness simulator as hourly inputs (reference: dhruv_tcn_st_v1).
+name: yanis_cnn_simulator
+model: yanis_cnn
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  flags:
+    simulator: true

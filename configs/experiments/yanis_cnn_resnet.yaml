@@ -1,0 +1,10 @@
+# ResNet-1D blocks instead of the dilated blocks (reference: dhruv_tcn_st_v1).
+name: yanis_cnn_resnet
+model: yanis_cnn
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  params:
+    backbone: resnet
+    n_blocks: 4
+    block_kernels: [7, 5, 3]

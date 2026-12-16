@@ -1,0 +1,8 @@
+# Our BiGRU under the protocol of the CNNs, without the simulator.
+name: yanis_cnn_ref_bigru
+model: yanis_bigru
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  flags:
+    simulator: false

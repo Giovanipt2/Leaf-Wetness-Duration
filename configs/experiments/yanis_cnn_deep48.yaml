@@ -1,0 +1,9 @@
+# One more dilated block on the 72 h window (reference: yanis_cnn_history48).
+name: yanis_cnn_deep48
+model: yanis_cnn
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  params:
+    history_hours: 48
+    dilations: [1, 2, 4, 8, 16]

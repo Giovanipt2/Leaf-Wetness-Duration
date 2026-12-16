@@ -1,0 +1,10 @@
+# InceptionTime blocks instead of the dilated blocks (reference: dhruv_tcn_st_v1).
+name: yanis_cnn_inception
+model: yanis_cnn
+seeds: [0]  # screening; [0, 1, 2] for the models kept
+view: spatiotemporal
+overrides:
+  params:
+    backbone: inception
+    n_blocks: 6
+    block_kernels: [9, 19, 39]
