@@ -1,5 +1,5 @@
 # Hybrid: calibrated simulator + small neural correction: `uv run lw train --experiment yanis_hybrid_sim`.
 name: yanis_hybrid_sim
 model: yanis_hybrid_sim
-seeds: [0, 1, 2]
+seeds: [0]  # fast prototyping; use [0, 1, 2] for the final comparison
 view: spatial
