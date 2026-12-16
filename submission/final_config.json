@@ -180,11 +180,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -204,11 +206,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -228,11 +232,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -252,11 +258,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -276,11 +284,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -300,11 +310,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -324,11 +336,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -348,11 +362,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -372,11 +388,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -396,11 +414,13 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_seq_gru",
         "params": {
           "aux_weight": 1.0,
           "batch_size": 512,
           "context": "basic",
+          "cv_max_epochs": 40,
           "device": "auto",
           "dropout": 0.3774992314058497,
           "grad_clip": 1.0,
@@ -422,6 +442,7 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_gbdt_lgbm",
         "params": {
           "bagging_fraction": 0.8227705815493925,
@@ -456,6 +477,7 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_gbdt_lgbm",
         "params": {
           "bagging_fraction": 0.8227705815493925,
@@ -490,6 +512,7 @@
           "drop_flagged": true,
           "regime": "indicator"
         },
+        "flags": {},
         "model": "giovani_gbdt_lgbm",
         "params": {
           "bagging_fraction": 0.8227705815493925,
@@ -522,8 +545,8 @@
     ]
   },
   "provenance": {
-    "built_utc": "2026-12-16T17:30:31+00:00",
-    "commit": "5fbbdfe44ead8268f8f5f814cc1d45200ee89a3d",
+    "built_utc": "2026-12-16T18:32:50+00:00",
+    "commit": "e4931b8ac3d7d4c75c81fcb26961e3687c4dcbdf",
     "ensemble_run": "giovani_ens_e5",
     "frozen_candidate": "submissions/candidate_2026-12-16_ens_e5_pp_map.csv",
     "members": {

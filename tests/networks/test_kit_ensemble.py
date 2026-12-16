@@ -71,3 +71,24 @@ def test_repeated_fits_are_identical(tmp_path: Path) -> None:
     first = predict_member(runs, fit_member(SEQUENCE_MEMBER, runs, train, True), test)
     second = predict_member(runs, fit_member(SEQUENCE_MEMBER, runs, train, True), test)
     np.testing.assert_array_equal(first, second)
+
+
+@pytest.mark.parametrize("physics", [True, False])
+def test_kit_with_a_tcn_member(tmp_path: Path, physics: bool) -> None:
+    """A TCN member (final-fit parameters, saved flags) trains and predicts inside the kit."""
+    from leafwet.kit import TCN_MEMBER
+
+    tcn = load_model_config(
+        "dhruv_tcn",
+        overrides={"params": {"hidden_channels": 16, "cond_dim": 8, "daily_hidden_dim": 16,
+                              "dilations": [1, 2], "max_epochs": 1, "batch_size": 32,
+                              "device": "cpu"}},
+    )  # fmt: skip
+    params = {**tcn.params, "cv_max_epochs": 60}
+    spec = make_spec()
+    spec.members[TCN_MEMBER] = [MemberRun("dhruv_tcn", 0, params, DATA, "", dict(tcn.flags))]
+    spec.weights.update({SEQUENCE_MEMBER: 0.4, TCN_MEMBER: 0.4, GBDT_MEMBER: 0.2})
+    train = write_station_folder(tmp_path / "train", TRAIN_STATIONS, [2022], 12)
+    test = write_station_folder(tmp_path / "test", ["44026001"], [2023], 12)
+    predictions = KitModel(spec, physics_features=physics).fit(train).predict(test)
+    assert len(predictions) == 13 and np.isfinite(predictions["dh"]).all()

@@ -1,0 +1,14 @@
+name: dhruv_tcn_st_v2
+model: dhruv_tcn
+seeds: [0]
+view: spatiotemporal
+overrides:
+  params:
+    history_hours: 48
+    hidden_channels: 128
+    daily_hidden_dim: 128
+    dilations: [1, 2, 4, 8, 16]
+    dropout: 0.25
+    weight_decay: 0.0002
+    max_epochs: 70
+    patience: 12

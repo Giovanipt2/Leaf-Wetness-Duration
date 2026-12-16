@@ -13,10 +13,12 @@ from leafwet.kit import (
     GBDT_ONLY_MAP,
     PHYSICS_OFF_FEATURES,
     SEQUENCE_MEMBER,
+    TCN_MEMBER,
     KitModel,
     KitSpec,
     MemberRun,
     load_kit_spec,
+    member_flags,
     member_params,
     read_folder_bundle,
     write_kit_spec,
@@ -94,3 +96,25 @@ def test_lightgbm_kit_fits_and_predicts(tmp_path: Path) -> None:
     assert np.isfinite(predictions["dh"]).all() and predictions["dh"].between(0, 24).all()
     unmapped = KitModel(lgbm_spec(), median_map=False).fit(train).predict(test)
     np.testing.assert_allclose(unmapped["dh"], predictions["dh"])
+
+
+def test_member_flags_physics_switch() -> None:
+    """Physics off turns off the TCN's physics switches only; saved flags are not modified."""
+    flags = {"hourly_physics": True, "engineered_context": True, "daily_context": True}
+    assert member_flags(TCN_MEMBER, flags, physics=True) == flags
+    off = member_flags(TCN_MEMBER, flags, physics=False)
+    assert off == {"hourly_physics": False, "engineered_context": False, "daily_context": True}
+    assert flags["hourly_physics"] is True
+    assert member_flags(SEQUENCE_MEMBER, flags, physics=False) == flags
+
+
+def test_hourly_switch_removes_every_hourly_member() -> None:
+    """hourly_sequence_model off keeps only LightGBM, whatever the hourly members are."""
+    run = lgbm_run(0)
+    spec = KitSpec(
+        members={SEQUENCE_MEMBER: [run], TCN_MEMBER: [run], GBDT_MEMBER: [run]},
+        weights={SEQUENCE_MEMBER: 0.5, TCN_MEMBER: 0.3, GBDT_MEMBER: 0.2},
+        maps={ENSEMBLE_MAP: IDENTITY_MAP, GBDT_ONLY_MAP: IDENTITY_MAP},
+    )
+    assert KitModel(spec).active_members() == [SEQUENCE_MEMBER, TCN_MEMBER, GBDT_MEMBER]
+    assert KitModel(spec, hourly_sequence_model=False).active_members() == [GBDT_MEMBER]

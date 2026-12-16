@@ -14,10 +14,12 @@ specification file ``final_config.json`` (``scripts/build_submission.py``), neve
 Original contributions (boolean constructor parameters of the kit, True by default, switched off
 one at a time by the organisers' ablation):
 
-* ``hourly_sequence_model``: the hourly GRU member. Off: LightGBM only (its own median map).
+* ``hourly_sequence_model``: the hourly members (GRU, and the TCN when the ensemble has one).
+  Off: LightGBM only (its own median map).
 * ``physics_features``: the physics feature blocks of LightGBM (hourly-derived physics, aligned
-  night windows, extra physics) and the physics channels of the GRU (dew-point depression,
-  vapour-pressure deficit). Off: raw inputs, site, calendar, lags and smoothing only.
+  night windows, extra physics), the physics channels of the GRU (dew-point depression,
+  vapour-pressure deficit) and of the TCN (hourly physics and engineered daily features). Off:
+  raw inputs, site, calendar, lags and smoothing only.
 * ``median_map``: the monotone median map applied to the combined prediction. Off: raw ensemble.
 
 The competition folders are read by :func:`read_folder_bundle`, an unguarded reader used only
@@ -72,6 +74,12 @@ SPEC_FILE = "final_config.json"
 SEQUENCE_MEMBER = "gru"
 """Member name of the hourly sequence model."""
 
+TCN_MEMBER = "tcn"
+"""Member name of the hourly temporal convolutional network (DEC-065)."""
+
+HOURLY_MEMBERS = (SEQUENCE_MEMBER, TCN_MEMBER)
+"""Members switched off together by ``hourly_sequence_model``."""
+
 GBDT_MEMBER = "lgbm"
 """Member name of the daily gradient-boosting model."""
 
@@ -82,6 +90,10 @@ GBDT_ONLY_MAP = "lgbm_only"
 """Median map of LightGBM alone (``hourly_sequence_model`` off)."""
 
 PHYSICS_OFF_FEATURES = {"physics": False, "night_windows": "none", "extra_physics": False}
+
+PHYSICS_OFF_TCN_FLAGS = {"hourly_physics": False, "engineered_context": False}
+"""TCN switches without the physics contribution (hourly physics channels and their differences,
+engineered daily physics features)."""
 """Feature options of LightGBM without the physics contribution."""
 
 MIN_DH = 0.0
@@ -111,6 +123,7 @@ class MemberRun:
     params: dict[str, Any]
     data: dict[str, Any]
     source: str = ""
+    flags: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -280,7 +293,8 @@ def fit_member(
         # deterministic kernels make repeated fits identical on CUDA (the organisers' T4).
         model_class = get_model_class(run.model)
         seed_everything(run.seed, deterministic=True)
-        model = model_class(member_params(member, run.params, physics), {}, run.seed)
+        params = member_params(member, run.params, physics)
+        model = model_class(params, member_flags(member, run.flags, physics), run.seed)
         model.fit(prepared[_data_key(run)], None, work_dir=None)
         models.append(model)
     return models
@@ -340,6 +354,23 @@ def predict_member_pickled(
     return predict_member(runs, pickle.loads(models), test_dir)  # noqa: S301 (own file)
 
 
+def member_flags(member: str, flags: dict[str, Any], physics: bool) -> dict[str, Any]:
+    """Model flags of a member run with the physics contribution on or off.
+
+    Args:
+        member: Member name.
+        flags: Saved flags of the run.
+        physics: Whether the physics contribution is on.
+
+    Returns:
+        A copy of the flags, with the TCN physics switches off when ``physics`` is False.
+    """
+    adjusted = dict(flags)
+    if not physics and member == TCN_MEMBER:
+        adjusted.update(PHYSICS_OFF_TCN_FLAGS)
+    return adjusted
+
+
 def member_params(member: str, params: dict[str, Any], physics: bool) -> dict[str, Any]:
     """Parameters of a member run with the physics contribution on or off.
 
@@ -393,7 +424,7 @@ class KitModel:
         return [
             name
             for name in self.spec.members
-            if self.hourly_sequence_model or name != SEQUENCE_MEMBER
+            if self.hourly_sequence_model or name not in HOURLY_MEMBERS
         ]
 
     def fit(self, train_dir: str | os.PathLike[str]) -> Self:
@@ -449,7 +480,8 @@ class KitModel:
             w * self._member_prediction(m, test_dir) for w, m in zip(weights, members, strict=True)
         )
         if self.median_map:
-            name = ENSEMBLE_MAP if self.hourly_sequence_model else GBDT_ONLY_MAP
+            hourly = any(member in HOURLY_MEMBERS for member in self.active_members())
+            name = ENSEMBLE_MAP if hourly else GBDT_ONLY_MAP
             points = self.spec.maps[name]
             centres = np.asarray(points["centres"], dtype=float)
             combined = MedianMap(centres, np.asarray(points["values"], dtype=float)).apply(combined)

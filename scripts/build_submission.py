@@ -17,9 +17,15 @@ file exactly, so the kit's post-processing is the one that was cross-validated.
 
 Usage::
 
-    uv run python scripts/build_submission.py
+    uv run python scripts/build_submission.py [--spec SPEC.json]
+
+``SPEC.json`` (optional; default: the ensemble e5) gives ``members`` (member name → experiments),
+``ensemble_run`` and, optionally, ``frozen_candidate`` and ``ensemble_test_file`` for the map
+check.
 """
 
+import argparse
+import json
 import shutil
 import subprocess
 from dataclasses import asdict
@@ -100,18 +106,22 @@ def member_runs(experiments: tuple[str, ...]) -> list[MemberRun]:
             seed = int((read_meta(paths) or {})["seed"])
             source = str(paths.root.relative_to(resolve_repo_path(".")))
             params, data = dict(config.params), asdict(config.data)
-            runs.append(MemberRun(config.name, seed, params, data, source))
+            runs.append(MemberRun(config.name, seed, params, data, source, dict(config.flags)))
     return runs
 
 
-def median_maps() -> dict[str, dict[str, list[float]]]:
+def median_maps(ensemble_run: str, gbdt: tuple[str, ...]) -> dict[str, dict[str, list[float]]]:
     """Final median maps of the ensemble and of LightGBM alone.
+
+    Args:
+        ensemble_run: Ensemble run whose OOF predictions the ensemble map is fitted on.
+        gbdt: Experiments of the LightGBM member.
 
     Returns:
         Map name → centres and values.
     """
     groups = load_station_groups()
-    sources = {ENSEMBLE_MAP: ENSEMBLE_RUN, GBDT_ONLY_MAP: "+".join(MEMBERS[GBDT_MEMBER])}
+    sources = {ENSEMBLE_MAP: ensemble_run, GBDT_ONLY_MAP: "+".join(gbdt)}
     maps = {}
     for name, spec in sources.items():
         fitted = fit_postprocessor(load_oof(spec), groups, "map").median_map
@@ -119,28 +129,34 @@ def median_maps() -> dict[str, dict[str, list[float]]]:
     return maps
 
 
-def ensemble_weights() -> dict[str, float]:
-    """Final weights of the ensemble run, keyed by member name.
+def ensemble_weights(ensemble_run: str, members: dict[str, tuple[str, ...]]) -> dict[str, float]:
+    """Final weights of an ensemble run, keyed by member name.
+
+    Args:
+        ensemble_run: Ensemble run.
+        members: Member name → experiments.
 
     Returns:
         Member name → weight.
 
     Raises:
-        ValueError: If the ensemble's members differ from :data:`MEMBERS`.
+        ValueError: If the ensemble's members differ from ``members``.
     """
-    meta = read_json(resolve_repo_path("runs") / ENSEMBLE_RUN / "ensemble/seed_0/meta.json")
+    meta = read_json(resolve_repo_path("runs") / ensemble_run / "ensemble/seed_0/meta.json")
     by_spec = meta["final_weights"]
-    weights = {name: by_spec.get("+".join(experiments)) for name, experiments in MEMBERS.items()}
-    if None in weights.values() or len(by_spec) != len(MEMBERS):
-        raise ValueError(f"{ENSEMBLE_RUN} members {sorted(by_spec)} differ from {MEMBERS}")
+    weights = {name: by_spec.get("+".join(experiments)) for name, experiments in members.items()}
+    if None in weights.values() or len(by_spec) != len(members):
+        raise ValueError(f"{ensemble_run} members {sorted(by_spec)} differ from {members}")
     return {name: float(weight) for name, weight in weights.items()}
 
 
-def check_map(spec: KitSpec) -> float:
+def check_map(spec: KitSpec, test_file: Path, frozen: Path) -> float:
     """Largest difference between the kit's post-processing and the frozen candidate.
 
     Args:
         spec: Built specification.
+        test_file: Ensemble test predictions before the map.
+        frozen: Frozen candidate (map applied by ``lw postprocess``).
 
     Returns:
         The largest absolute difference (hours).
@@ -148,8 +164,8 @@ def check_map(spec: KitSpec) -> float:
     Raises:
         ValueError: If it exceeds the CSV rounding of the candidate.
     """
-    raw = pd.read_csv(resolve_repo_path(ENSEMBLE_TEST_FILE))
-    frozen = pd.read_csv(resolve_repo_path(FROZEN_CANDIDATE))
+    raw = pd.read_csv(resolve_repo_path(test_file))
+    frozen = pd.read_csv(resolve_repo_path(frozen))
     points = spec.maps[ENSEMBLE_MAP]
     mapped = np.clip(np.interp(raw["dh"], points["centres"], points["values"]), 0.0, 24.0)
     difference = float(np.max(np.abs(mapped - frozen["dh"].to_numpy())))
@@ -190,29 +206,44 @@ def write_requirements(target: Path) -> None:
 
 def main() -> None:
     """Build the specification, vendor the code and write the requirements."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--spec", help="JSON composition of the ensemble (default: e5)")
+    args = parser.parse_args()
+    if args.spec:
+        composition = json.loads(resolve_repo_path(args.spec).read_text(encoding="utf-8"))
+        member_experiments = {k: tuple(v) for k, v in composition["members"].items()}
+        ensemble_run = composition["ensemble_run"]
+        frozen = composition.get("frozen_candidate")
+        test_file = composition.get("ensemble_test_file")
+    else:
+        member_experiments, ensemble_run = MEMBERS, ENSEMBLE_RUN
+        frozen, test_file = str(FROZEN_CANDIDATE), str(ENSEMBLE_TEST_FILE)
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
-    members = {name: member_runs(experiments) for name, experiments in MEMBERS.items()}
+    members = {name: member_runs(experiments) for name, experiments in member_experiments.items()}
     spec = KitSpec(
         members=members,
-        weights=ensemble_weights(),
-        maps=median_maps(),
+        weights=ensemble_weights(ensemble_run, member_experiments),
+        maps=median_maps(ensemble_run, member_experiments[GBDT_MEMBER]),
         provenance={
-            "ensemble_run": ENSEMBLE_RUN,
-            "members": {name: list(experiments) for name, experiments in MEMBERS.items()},
-            "frozen_candidate": str(FROZEN_CANDIDATE),
+            "ensemble_run": ensemble_run,
+            "members": {
+                name: list(experiments) for name, experiments in member_experiments.items()
+            },
+            "frozen_candidate": frozen,
             "commit": commit,
             "built_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         },
     )
-    difference = check_map(spec)
+    difference = check_map(spec, Path(test_file), Path(frozen)) if frozen and test_file else None
     target = resolve_repo_path(SUBMISSION_DIR)
     write_kit_spec(spec, target / SPEC_FILE)
     vendor(target)
     write_requirements(target)
     counts = {name: len(runs) for name, runs in members.items()}
-    print(f"members {counts}, weights {spec.weights}, map check {difference:.2e} h")
+    check = f"{difference:.2e} h" if difference is not None else "skipped (no frozen candidate)"
+    print(f"members {counts}, weights {spec.weights}, map check {check}")
     print(f"wrote {target / SPEC_FILE}, {target / PACKAGE_SOURCE.name}/, configs, requirements")
 
 
