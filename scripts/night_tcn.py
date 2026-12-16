@@ -8,11 +8,11 @@ change is adopted only if the whole 90 % interval of the paired station bootstra
 Stages (local times are guards: a stage that would end too late is skipped, never the kit):
 
 1. TCN with the regime indicator, seeds 0–2, vs the TCN as delivered (drop_pre), seeds 0–2.
-2. Seeds 3–9 of the winning regime (10-seed TCN member).
+2. Seeds 3–7 of the winning regime (8-seed TCN member; the time goes to Optuna).
 3. Optuna study around the winner (learning rate, dropout, history, width) until ``TUNE_END``,
    then its best configuration (seed 0, trained by ``lw tune``).
-4. If the study's best beats the default's seed 0, seeds 1–5 of the best, compared with the
-   default's seeds 1–5 (the selected seed 0 is optimistic, DEC-056).
+4. If the study's best beats the default's seed 0, seeds 1–3 of the best, compared with the
+   default's seeds 1–3 (the selected seed 0 is optimistic, DEC-056).
 5. Candidate ensembles (GRU + LightGBM + TCN, nested weights and median map) vs e5; the final
    model is the best candidate that passes the rule, else e5.
 6. Kit of the final model (generated hand-in, kit check on sample/), then its public-LB ablation
@@ -94,11 +94,17 @@ def at(hour: int, minute: int) -> datetime:
     return moment if moment > now - timedelta(hours=12) else moment + timedelta(days=1)
 
 
-TUNE_END = at(3, 30)
-"""The Optuna search stops here (its best configuration then trains, ~20 min)."""
+TUNE_END = at(4, 15)
+"""The Optuna search stops here (its best configuration then trains, ~30 min)."""
 
-TUNED_SEEDS_LAST_START = at(4, 5)
-"""Seeds of the tuned configuration only start before this time (~85 min)."""
+TUNED_SEEDS_LAST_START = at(4, 50)
+"""Seeds of the tuned configuration only start before this time (~90 min, ~30 min a seed)."""
+
+DEFAULT_SEEDS = list(range(3, 8))
+"""Seeds added to the default TCN member (with seeds 0–2: 8 seeds)."""
+
+TUNED_SEEDS = (1, 2, 3)
+"""Seeds of the tuned configuration, compared with the same seeds of the default."""
 
 
 def log(message: str) -> None:
@@ -214,19 +220,20 @@ def ensemble(name: str, members: dict[str, str]) -> str | None:
 
 
 def stage_regime() -> tuple[str, tuple[str, ...]]:
-    """Stages 1–2: regime of the TCN and its 10 seeds.
+    """Stages 1–2: regime of the TCN and its 8 seeds.
 
     Returns:
-        ``(regime, experiments of the 10-seed member)``.
+        ``(regime, experiments of the 8-seed member)``.
     """
     write_experiment(TCN_IND, [0, 1, 2], "indicator")
     train(TCN_IND)
     indicator = adopted("+".join(TCN_DROP), TCN_IND, "TCN regime indicator vs drop_pre (3 seeds)")
     regime, first = ("indicator", (TCN_IND,)) if indicator else ("drop_pre", TCN_DROP)
     seeds = f"{first[0]}_seeds39" if indicator else "dhruv_tcn_spatial_seeds39"
-    write_experiment(seeds, list(range(3, 10)), regime)
+    write_experiment(seeds, DEFAULT_SEEDS, regime)
     if train(seeds):
-        log(f"TCN 10 seeds ({regime}): {score('+'.join((*first, seeds))):.4f}")
+        total = 3 + len(DEFAULT_SEEDS)
+        log(f"TCN {total} seeds ({regime}): {score('+'.join((*first, seeds))):.4f}")
         return regime, (*first, seeds)
     return regime, first
 
@@ -236,10 +243,10 @@ def stage_tune(regime: str, member: tuple[str, ...]) -> tuple[str, ...] | None:
 
     Args:
         regime: Winning regime.
-        member: Experiments of the default 10-seed member (first one holds seed 0).
+        member: Experiments of the default 8-seed member (first one holds seed 0).
 
     Returns:
-        Experiments of the tuned member (seeds 0–5), or None if not adopted.
+        Experiments of the tuned member (seeds 0–3), or None if not adopted.
     """
     minutes = int((TUNE_END - datetime.now()).total_seconds() // 60)
     if minutes < 60:
@@ -262,35 +269,35 @@ def stage_tune(regime: str, member: tuple[str, ...]) -> tuple[str, ...] | None:
     if datetime.now() > TUNED_SEEDS_LAST_START:
         log(f"no time for the tuned seeds (after {TUNED_SEEDS_LAST_START:%H:%M})")
         return None
-    seeds = "dhruv_tcn_tuned_seeds15"
+    seeds = "dhruv_tcn_tuned_seeds13"
     run(
         ["uv", "run", "python", "scripts/experiment_from_best.py", name, seeds,
-         "--regime", regime, "--seeds", "1", "2", "3", "4", "5"],
+         "--regime", regime, "--seeds", *map(str, TUNED_SEEDS)],
         seeds,
     )  # fmt: skip
     if not train(seeds):
         return None
-    reference = "+".join(f"{experiment}:{seed}" for experiment, seed in default_seeds_1_5(member))
-    if adopted(reference, seeds, "tuned TCN vs default TCN (seeds 1–5)"):
+    reference = "+".join(f"{experiment}:{seed}" for experiment, seed in default_seeds(member))
+    if adopted(reference, seeds, "tuned TCN vs default TCN (seeds 1–3)"):
         return (name, seeds)
     return None
 
 
-def default_seeds_1_5(member: tuple[str, ...]) -> list[tuple[str, int]]:
-    """(experiment, seed) of seeds 1–5 of the default member.
+def default_seeds(member: tuple[str, ...]) -> list[tuple[str, int]]:
+    """(experiment, seed) of the default member's seeds in ``TUNED_SEEDS``.
 
     Args:
         member: Experiments of the default member.
 
     Returns:
-        Pairs for seeds 1 to 5.
+        Pairs for those seeds.
     """
     pairs = []
     for experiment in member:
         config = yaml.safe_load(
             (ROOT / "configs/experiments" / f"{experiment}.yaml").read_text(encoding="utf-8")
         )
-        pairs += [(experiment, int(seed)) for seed in config["seeds"] if 1 <= int(seed) <= 5]
+        pairs += [(experiment, int(seed)) for seed in config["seeds"] if int(seed) in TUNED_SEEDS]
     return pairs
 
 
