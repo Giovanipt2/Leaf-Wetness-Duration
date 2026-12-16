@@ -43,6 +43,10 @@ from leafwet.data.era5 import ensure_era5
 VALUE_CHANNELS = ("t", "u", "rr", "rg", "wind", "i5", "u8", "u9", "dpd", "vpd")
 """Hourly value channels (standardised, NaN → 0 plus a mask channel)."""
 
+PHYSICS_CHANNELS = ("dpd", "vpd")
+"""Physics channels (dew-point depression, vapour-pressure deficit), removed with
+``physics=False`` (ablation of the physics contribution in the code kit)."""
+
 ERA5_CHANNELS = ("e5_cc", "e5_ccl", "e5_blh", "e5_tcwv", "e5_ws", "e5_sm", "e5_dpd")
 """ERA5 value channels (``era5``): total and low cloud cover, ``log1p`` boundary-layer height,
 water vapour, 10 m wind, top-soil moisture and 2 m dew-point depression of the reanalysis."""
@@ -91,16 +95,23 @@ class SequenceData:
     context_names: tuple[str, ...]
 
 
-def channel_names(era5: bool = False) -> tuple[str, ...]:
+def channel_names(era5: bool = False, physics: bool = True) -> tuple[str, ...]:
     """Names of the value channels.
 
     Args:
         era5: Whether the ERA5 channels follow the station channels.
+        physics: Whether the :data:`PHYSICS_CHANNELS` are kept.
 
     Returns:
-        :data:`VALUE_CHANNELS`, plus :data:`ERA5_CHANNELS` with ``era5``.
+        :data:`VALUE_CHANNELS` (without the physics channels when ``physics`` is False), plus
+        :data:`ERA5_CHANNELS` with ``era5``.
     """
-    return VALUE_CHANNELS + ERA5_CHANNELS if era5 else VALUE_CHANNELS
+    station = (
+        VALUE_CHANNELS
+        if physics
+        else tuple(name for name in VALUE_CHANNELS if name not in PHYSICS_CHANNELS)
+    )
+    return station + ERA5_CHANNELS if era5 else station
 
 
 def _hourly_channels(hourly: pd.DataFrame, era5: bool = False) -> pd.DataFrame:
@@ -173,6 +184,7 @@ def build_sequence_data(
     context: str = "full",
     context_names: tuple[str, ...] | None = None,
     era5: bool = False,
+    physics: bool = True,
 ) -> SequenceData:
     """Lay a bundle on padded hourly grids and index its days.
 
@@ -182,13 +194,14 @@ def build_sequence_data(
         context_names: Context columns learned in ``fit`` (validation and test data are aligned
             on them; missing ones are NaN); None keeps the columns of this bundle.
         era5: Add the ERA5 channels (attached from the external folder if missing, DEC-062).
+        physics: Keep the physics channels (False for the ablation of the code kit).
 
     Returns:
         The sequence data.
     """
     if era5:
         bundle = ensure_era5(bundle)
-    names = list(channel_names(era5))
+    names = list(channel_names(era5, physics))
     hourly = bundle.hourly.sort_values([STATION_COLUMN, HOUR_START_COLUMN])
     channels = _hourly_channels(hourly, era5).set_index(
         pd.MultiIndex.from_arrays(

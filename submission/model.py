@@ -1,137 +1,78 @@
-"""Hand-in model for the organisers' code kit (minimal version, step 1.7).
+"""Hand-in model of team "Janaqi Fan Club" for the organisers' code kit (Phase 5, DEC-064).
 
-Self-contained on purpose: the organisers run only this folder (``run.py --team submission``)
-with ``requirements.txt``, so nothing is imported from the research harness. This first version
-only validates the kit contract early (DEC-019, DEC-027); the final model replaces it in Phase 5.
+Ensemble of an hourly bidirectional GRU (10 seeds) and a daily LightGBM on engineered physics
+features (3 seeds), combined with cross-validated weights and a monotone median map. The model
+code is ``leafwet/`` (a generated copy of the research harness, ``scripts/build_submission.py``);
+``final_config.json`` (generated) holds the members' configurations, the CV median training
+lengths, the ensemble weights and the median maps, all selected by cross-validation on the
+training data. ``fit`` trains every member on ``train_dir``; ``predict`` only reads the inputs of
+``test_dir``. No external data.
 
-Model: LightGBM (L1 objective) on the raw daily inputs plus latitude, longitude and altitude,
-trained on every training station with a fixed number of trees equal to the median best
-iteration of the common cross-validation (DEC-025). ``fit`` learns everything from
-``train_dir``; ``predict`` only reads ``test_dir`` inputs.
+Original contributions (constructor parameters, True by default, for the ablation study):
+
+* ``hourly_sequence_model``: the hourly GRU member (off: LightGBM alone);
+* ``physics_features``: the physics features of LightGBM and the physics channels of the GRU
+  (off: raw inputs, site, calendar, lags and smoothing);
+* ``median_map``: the monotone median map of the combined prediction (off: raw ensemble).
 """
 
-import glob
 import os
-import random
+import sys
 
-import lightgbm as lgb
-import numpy as np
-import pandas as pd
+HERE = os.path.dirname(os.path.abspath(__file__))
+"""Hand-in folder: holds ``leafwet/``, ``configs/`` and ``final_config.json``."""
 
-STATION_COLUMN = "station_id"
-"""Station identifier column."""
+os.environ["LEAFWET_ROOT"] = HERE  # the shipped configs/ resolve here, whatever the cwd
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
-DATE_COLUMN = "date_j"
-"""Day column of the distributed files."""
-
-TARGET_COLUMN = "dh"
-"""Daily leaf wetness duration (hours)."""
-
-STATION_FEATURES = ["latitude", "longitude", "altitude"]
-"""Station descriptors added to the daily inputs."""
-
-NUM_BOOST_ROUND = 701
-"""Median best iteration of `baseline_lightgbm` over the 5 CV folds (runs/, DEC-025)."""
-
-LGB_PARAMS = {
-    "objective": "l1",
-    "learning_rate": 0.05,
-    "num_leaves": 31,
-    "min_data_in_leaf": 50,
-    "feature_fraction": 0.8,
-    "bagging_fraction": 0.8,
-    "bagging_freq": 1,
-    "deterministic": True,
-    "force_col_wise": True,
-    "verbosity": -1,
-}
-"""Same settings as configs/models/baseline_lightgbm.yaml."""
-
-MIN_DH = 0.0
-"""Smallest possible prediction (hours)."""
-
-MAX_DH = 24.0
-"""Largest possible prediction (hours)."""
-
-
-def read_daily(folder: str) -> pd.DataFrame:
-    """Read every daily file of a data folder and add the station descriptors.
-
-    Args:
-        folder: ``train_dir`` or ``test_dir`` (contains ``stations.csv`` and ``daily/``).
-
-    Returns:
-        One row per station-day of ``folder/daily``.
-    """
-    files = sorted(glob.glob(os.path.join(folder, "daily", "*.csv")))
-    daily = pd.concat(
-        [pd.read_csv(path, dtype={STATION_COLUMN: str}) for path in files], ignore_index=True
-    )
-    stations = pd.read_csv(os.path.join(folder, "stations.csv"), dtype={STATION_COLUMN: str})
-    return daily.merge(stations[[STATION_COLUMN, *STATION_FEATURES]], on=STATION_COLUMN, how="left")
+from leafwet.kit import SPEC_FILE, KitModel, load_kit_spec  # noqa: E402
 
 
 class Model:
-    """Model handed in to the organisers (interface of the code kit)."""
+    """Kit interface around :class:`leafwet.kit.KitModel`."""
 
-    def __init__(self, seed: int = 0) -> None:
-        """Create the model.
-
-        Args:
-            seed: Seed of every random generator (Python, NumPy, LightGBM).
-        """
-        self.seed = seed
-
-    def _features(self, daily: pd.DataFrame) -> pd.DataFrame:
-        """Select the input columns learned in ``fit`` (missing ones become NaN).
+    def __init__(
+        self,
+        hourly_sequence_model: bool = True,
+        physics_features: bool = True,
+        median_map: bool = True,
+    ) -> None:
+        """Store the contribution switches.
 
         Args:
-            daily: Rows from :func:`read_daily`.
-
-        Returns:
-            Feature frame.
+            hourly_sequence_model: Keep the hourly GRU member.
+            physics_features: Keep the physics features and channels.
+            median_map: Apply the median map.
         """
-        return daily.reindex(columns=self.features_)
+        self.hourly_sequence_model = hourly_sequence_model
+        self.physics_features = physics_features
+        self.median_map = median_map
 
     def fit(self, train_dir: str, external_dir: str | None = None) -> "Model":
-        """Train on every station-day of ``train_dir`` with a known target.
+        """Train every member on the training folder.
 
         Args:
-            train_dir: Training data folder.
-            external_dir: Unused (no external data yet).
+            train_dir: Competition-format training folder.
+            external_dir: Unused (no external data).
 
         Returns:
             The fitted model.
         """
-        random.seed(self.seed)
-        np.random.seed(self.seed)
-        daily = read_daily(train_dir)
-        daily = daily[daily[TARGET_COLUMN].notna()]
-        excluded = {STATION_COLUMN, DATE_COLUMN, TARGET_COLUMN}
-        numeric = daily.drop(columns=list(excluded)).select_dtypes("number")
-        self.features_ = list(numeric.columns)
-        self.fallback_ = float(daily[TARGET_COLUMN].median())
-        dataset = lgb.Dataset(numeric, daily[TARGET_COLUMN])
-        self.booster_ = lgb.train({**LGB_PARAMS, "seed": self.seed}, dataset, NUM_BOOST_ROUND)
+        spec = load_kit_spec(os.path.join(HERE, SPEC_FILE))
+        self.model_ = KitModel(
+            spec, self.hourly_sequence_model, self.physics_features, self.median_map
+        ).fit(train_dir)
         return self
 
-    def predict(self, test_dir: str, external_dir: str | None = None) -> pd.DataFrame:
-        """Predict every station-day of ``test_dir/daily``.
+    def predict(self, test_dir: str, external_dir: str | None = None):  # noqa: ANN201
+        """Predict every station-day of the test folder.
 
         Args:
-            test_dir: Test data folder (inputs only).
-            external_dir: Unused (no external data yet).
+            test_dir: Competition-format test folder.
+            external_dir: Unused (no external data).
 
         Returns:
-            Columns ``station_id``, ``date``, ``dh``; dh in [0, 24], no NaN.
+            DataFrame with ``station_id``, ``date`` and ``dh`` (hours, 0 to 24).
         """
-        daily = read_daily(test_dir)
-        predictions = self.booster_.predict(self._features(daily))
-        predictions = np.where(np.isfinite(predictions), predictions, self.fallback_)
-        return pd.DataFrame(
-            {
-                STATION_COLUMN: daily[STATION_COLUMN],
-                "date": daily[DATE_COLUMN],
-                TARGET_COLUMN: np.clip(predictions, MIN_DH, MAX_DH),
-            }
-        )
+        return self.model_.predict(test_dir)

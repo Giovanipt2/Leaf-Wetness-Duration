@@ -49,6 +49,7 @@ COMMON_DEFAULTS: dict[str, Any] = {
     "window_hours": 72,
     "lookahead_hours": 0,
     "era5": False,
+    "physics_channels": True,
     "context": "full",
     "hidden_size": 128,
     "num_layers": 2,
@@ -154,7 +155,11 @@ class SequenceModel(BaseModel):
         """
         if data is None:
             data = build_sequence_data(
-                bundle, self._param("context"), self.context_names_, bool(self._param("era5"))
+                bundle,
+                self._param("context"),
+                self.context_names_,
+                bool(self._param("era5")),
+                bool(self._param("physics_channels")),
             )
         grid, context = normalised_inputs(data, self.normaliser_)
         windows = window_indices(
@@ -224,7 +229,12 @@ class SequenceModel(BaseModel):
             ValueError: If no training day has a known target.
         """
         self.device_ = resolve_device(self._param("device"))
-        raw = build_sequence_data(train, self._param("context"), era5=bool(self._param("era5")))
+        raw = build_sequence_data(
+            train,
+            self._param("context"),
+            era5=bool(self._param("era5")),
+            physics=bool(self._param("physics_channels")),
+        )
         self.context_names_ = raw.context_names
         self.normaliser_: Normaliser = fit_normaliser(raw)
         train_t = self._tensors(train, raw)

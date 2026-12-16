@@ -937,3 +937,33 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 - **Alternatives**: calibrating the parameters in `fit` (a monotone recalibration does not change
   rank correlations; the sweep bounds the gain), simulation channels in the GRU (no information
   beyond its inputs, per the gate).
+
+## DEC-064 — Code kit (Phase 5 skeleton) for the ensemble e5
+- **Date**: 2026-12-16 (step 3.5)
+- **Decision**:
+  - `submission/` hands in the e5 ensemble: the GRU's 10 seed runs and LightGBM s5_combined's 3
+    seed runs, each with its saved configuration and the CV median training length (the same
+    final models as `lw predict`), combined with the CV ensemble weights (0.795 / 0.205) and the
+    monotone median map. Weights and map are **hyperparameters selected by cross-validation on
+    the training data** (like the number of boosting rounds), stored in the generated
+    `submission/final_config.json`; recomputing them inside `fit` would need the full CV
+    (50 GRU fits), beyond the 6-hour budget.
+  - **Contributions** (boolean constructor parameters, True by default): `hourly_sequence_model`
+    (off: LightGBM alone, with its own median map), `physics_features` (off: LightGBM without
+    the hourly-derived physics, night windows and extra physics; GRU without the dew-point
+    depression and VPD channels), `median_map` (off: raw ensemble).
+  - **One code base**: the model code is `leafwet.kit` (tested in the harness); `submission/`
+    holds a generated copy of `src/leafwet`, `configs/data.yaml`, `configs/stations_climate.yaml`,
+    `final_config.json` and exact pins (`scripts/build_submission.py`, never edited by hand;
+    `tests/test_submission_sync.py` fails when the copy is stale). `submission/model.py` (hand
+    written) sets `LEAFWET_ROOT` to the hand-in folder, so the shipped configs resolve whatever
+    the working directory. The competition folders are read by an unguarded reader used only
+    by the kit (`read_folder_bundle`, DEC-019).
+  - **OpenMP isolation**: the LightGBM member trains and predicts in a `spawn` child process. On
+    macOS, LightGBM (Homebrew `libomp`) and PyTorch (bundled `libomp`) in one process abort or
+    deadlock whatever the import order (checked); harmless on Linux.
+  - **Checks**: the kit's map reproduces the frozen e5 candidate to 5e-5 h (CSV rounding);
+    `scripts/check_submission.sh` (fresh pip venv, Python 3.12, kit `run.py` on `sample/`) passes
+    for the full model and each ablation.
+- **Pending (Phase 5)**: run the kit on the full training data (fit time vs the 6-hour budget;
+    its test predictions must match the frozen candidate up to GPU nondeterminism).
