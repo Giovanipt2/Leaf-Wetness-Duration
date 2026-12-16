@@ -1,0 +1,9 @@
+name: dhruv_hurdle_blend_st_v2
+model: dhruv_hurdle_blend
+seeds: [0]
+view: spatiotemporal
+overrides:
+  params:
+    hidden_size: 128
+    dropout: 0.3
+    weight_decay: 0.0001
