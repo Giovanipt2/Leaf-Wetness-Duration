@@ -1,0 +1,4 @@
+uv run lw train --experiment giovani_seq_gru_r1_window144
+uv run lw train --experiment giovani_seq_gru_r1_aux3
+uv run lw compare --a giovani_seq_gru_tune+giovani_seq_gru_seeds12 --b giovani_seq_gru_r1_window144
+uv run lw compare --a giovani_seq_gru_tune+giovani_seq_gru_seeds12 --b giovani_seq_gru_r1_aux3

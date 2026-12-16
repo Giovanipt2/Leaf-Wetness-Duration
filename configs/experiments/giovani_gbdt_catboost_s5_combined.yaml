@@ -1,0 +1,16 @@
+# CatBoost anchor + aligned-night windows + regime (a) (overnight winners), 3 seeds.
+name: giovani_gbdt_catboost_s5_combined
+model: giovani_gbdt_catboost
+seeds:
+- 0
+- 1
+- 2
+view: spatial
+overrides:
+  params:
+    early_stopping_rounds: 300
+    iterations: 6000
+    features:
+      night_windows: astronomical
+  data:
+    regime: indicator

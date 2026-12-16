@@ -13,7 +13,6 @@ Example:
 import argparse
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
 
 from leafwet import __version__
 from leafwet.data.constants import DEFAULT_RAW_DIR, MANIFEST_PATH
@@ -99,6 +98,25 @@ def _add_model_commands(commands: argparse._SubParsersAction) -> None:
         "--b", required=True, help="run B: experiment (mean of its seeds) or experiment:seed"
     )
     compare.set_defaults(handler=_run_compare)
+
+    ensemble = commands.add_parser(
+        "ensemble",
+        help="MAE-optimal weights of several configurations (honest nested OOF), as a run",
+    )
+    ensemble.add_argument("--name", required=True, help="experiment name of the ensemble")
+    ensemble.add_argument(
+        "--members", nargs="+", required=True, help="member specs (experiment or expA+expB)"
+    )
+    ensemble.add_argument("--method", default="weights", choices=["weights", "mean"])
+    ensemble.set_defaults(handler=_run_ensemble)
+
+    postprocess = commands.add_parser(
+        "postprocess", help="median map / snap to 0 h on a run's OOF (honest nested fit), as a run"
+    )
+    postprocess.add_argument("--name", required=True, help="experiment name of the result")
+    postprocess.add_argument("--input", required=True, help="source spec (experiment or a+b)")
+    postprocess.add_argument("--method", default="both", choices=["map", "snap", "both"])
+    postprocess.set_defaults(handler=_run_postprocess)
 
     predict = commands.add_parser(
         "predict",
@@ -248,47 +266,6 @@ def _run_tune(args: argparse.Namespace) -> int:
     return 0
 
 
-def _load_oof(spec: str) -> Any:
-    """OOF predictions of ``experiment`` (mean over its seeds) or ``experiment:seed``.
-
-    Args:
-        spec: E.g. ``"giovani_gbdt_lgbm_default"`` (every seed averaged, DEC-056),
-            ``"giovani_gbdt_lgbm_default:1"`` (one seed), or several joined by ``+`` (mean of
-            all their runs, e.g. a configuration split over two experiments, or an ensemble).
-
-    Returns:
-        OOF frame; with several seeds ``dh_pred`` is their mean on the common days.
-
-    Raises:
-        ValueError: If no run with OOF predictions matches.
-    """
-    import pandas as pd
-
-    from leafwet.evaluation.compare import average_seed_predictions
-    from leafwet.registry.run import RUNS_ROOT, SEED_PREFIX
-    from leafwet.utils.paths import resolve_repo_path
-
-    files = []
-    for part in spec.split("+"):
-        experiment, _, seed = part.partition(":")
-        pattern = f"*/{SEED_PREFIX}{seed}" if seed else f"*/{SEED_PREFIX}*"
-        found = sorted(
-            folder / "oof" / "predictions.parquet"
-            for folder in resolve_repo_path(RUNS_ROOT / experiment).glob(pattern)
-        )
-        found = [file for file in found if file.is_file()]
-        if not found or (seed and len(found) != 1):
-            files = []
-            break
-        files += found
-    if not files:
-        raise ValueError(
-            f"{spec}: found {len(files)} runs with OOF predictions "
-            "(OOF files are not committed: compare runs trained on this machine)"
-        )
-    return average_seed_predictions([pd.read_parquet(file) for file in files])
-
-
 def _run_compare(args: argparse.Namespace) -> int:
     """Run ``lw compare``.
 
@@ -299,10 +276,10 @@ def _run_compare(args: argparse.Namespace) -> int:
         Exit code 0, or 1 if the runs cannot be compared.
     """
     from leafwet.data.climate import load_station_groups
-    from leafwet.evaluation.compare import INTERVAL, paired_comparison
+    from leafwet.evaluation.compare import INTERVAL, load_oof, paired_comparison
 
     try:
-        result = paired_comparison(_load_oof(args.a), _load_oof(args.b), load_station_groups())
+        result = paired_comparison(load_oof(args.a), load_oof(args.b), load_station_groups())
     except ValueError as error:
         print(f"error: {error}")
         return 1
@@ -316,6 +293,130 @@ def _run_compare(args: argparse.Namespace) -> int:
     )
     print(result.per_type.round(4).to_string())
     return 0
+
+
+def _run_ensemble(args: argparse.Namespace) -> int:
+    """Run ``lw ensemble``: weights, honest OOF run, and the test file if members have one.
+
+    Args:
+        args: Parsed arguments (``name``, ``members``, ``method``).
+
+    Returns:
+        Exit code 0, or 1 if a member cannot be loaded.
+    """
+    import pandas as pd
+
+    from leafwet.config import load_data_config
+    from leafwet.data.climate import load_station_groups
+    from leafwet.evaluation.compare import load_oof
+    from leafwet.evaluation.ensemble import (
+        align_members,
+        combine_test_predictions,
+        nested_weights,
+        write_virtual_run,
+    )
+    from leafwet.evaluation.submission import (
+        SUBMISSIONS_DIR,
+        read_sample,
+        validate_submission,
+        write_submission,
+    )
+    from leafwet.registry.run import RUNS_ROOT
+    from leafwet.utils.io import read_json
+    from leafwet.utils.paths import resolve_repo_path
+
+    groups = load_station_groups()
+    try:
+        oofs = {member: load_oof(member) for member in args.members}
+    except ValueError as error:
+        print(f"error: {error}")
+        return 1
+    frame = align_members(oofs)
+    result = nested_weights(frame, args.members, groups, args.method)
+    first = args.members[0].split("+")[0].split(":")[0]
+    reference = read_json(next(resolve_repo_path(RUNS_ROOT / first).glob("*/seed_*/meta.json")))
+    paths = write_virtual_run(result, args.name, groups, reference)
+    metrics = read_json(paths.eval / "metrics.json")
+    print(f"{paths.root}: {_headline_text(metrics)}  ({len(frame)} common days)")
+    for member, weight in zip(result.members, result.final_weights, strict=True):
+        print(f"  weight {weight:.3f}  {member}")
+    print(f"  weights per fold (learned on the other folds): {result.fold_weights}")
+    files = [
+        resolve_repo_path(SUBMISSIONS_DIR / f"{member.replace('+', '__')}.csv")
+        for member in args.members
+    ]
+    missing = [file.name for file in files if not file.is_file()]
+    if missing:
+        print(f"no test file yet for {missing}: run `lw predict` for them, then this command")
+        return 0
+    sample = read_sample(load_data_config().raw_dir)
+    path = resolve_repo_path(SUBMISSIONS_DIR / f"{args.name}.csv")
+    write_submission(combine_test_predictions(files, result.final_weights), sample, path)
+    check = validate_submission(pd.read_csv(path, dtype={"id": str}), sample)
+    status = "valid" if check.ok else f"INVALID {list(check.problems)}"
+    print(f"{path}: {status} ({check.n_rows} rows, mean dh {check.mean_dh:.3f} h)")
+    return 0 if check.ok else 1
+
+
+def _run_postprocess(args: argparse.Namespace) -> int:
+    """Run ``lw postprocess``: honest corrected OOF as a run, and the corrected test file.
+
+    Args:
+        args: Parsed arguments (``name``, ``input``, ``method``).
+
+    Returns:
+        Exit code 0, or 1 if the source cannot be loaded or the test file is invalid.
+    """
+    import pandas as pd
+
+    from leafwet.config import load_data_config
+    from leafwet.data.climate import load_station_groups
+    from leafwet.evaluation.compare import load_oof
+    from leafwet.evaluation.ensemble import write_derived_run
+    from leafwet.evaluation.postprocess import nested_postprocess
+    from leafwet.evaluation.submission import (
+        SUBMISSIONS_DIR,
+        read_sample,
+        validate_submission,
+        write_submission,
+    )
+    from leafwet.registry.run import RUNS_ROOT
+    from leafwet.utils.io import read_json
+    from leafwet.utils.paths import resolve_repo_path
+
+    groups = load_station_groups()
+    try:
+        oof = load_oof(args.input)
+    except ValueError as error:
+        print(f"error: {error}")
+        return 1
+    corrected, final, thresholds = nested_postprocess(oof, groups, args.method)
+    first = args.input.split("+")[0].split(":")[0]
+    reference = read_json(next(resolve_repo_path(RUNS_ROOT / first).glob("*/seed_*/meta.json")))
+    extra = {
+        "source": args.input,
+        "method": args.method,
+        "final_threshold": final.threshold,
+        "fold_thresholds": thresholds,
+        "map_points": len(final.median_map.centres) if final.median_map is not None else 0,
+    }
+    paths = write_derived_run(corrected, args.name, "postprocess", groups, reference, extra)
+    metrics = read_json(paths.eval / "metrics.json")
+    print(f"{paths.root}: {_headline_text(metrics)}")
+    print(f"  snap threshold {final.threshold} h (per fold: {thresholds})")
+    source_file = resolve_repo_path(SUBMISSIONS_DIR / f"{args.input.replace('+', '__')}.csv")
+    if not source_file.is_file():
+        print(f"no test file {source_file.name}: run `lw predict` or `lw ensemble` first")
+        return 0
+    raw = pd.read_csv(source_file, dtype={"id": str})
+    corrected_test = raw.assign(dh=final.apply(raw["dh"].to_numpy()))
+    sample = read_sample(load_data_config().raw_dir)
+    path = resolve_repo_path(SUBMISSIONS_DIR / f"{args.name}.csv")
+    write_submission(corrected_test, sample, path)
+    check = validate_submission(pd.read_csv(path, dtype={"id": str}), sample)
+    status = "valid" if check.ok else f"INVALID {list(check.problems)}"
+    print(f"{path}: {status} ({check.n_rows} rows, mean dh {check.mean_dh:.3f} h)")
+    return 0 if check.ok else 1
 
 
 def _run_predict(args: argparse.Namespace) -> int:

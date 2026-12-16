@@ -1,0 +1,41 @@
+{
+  "cost": {
+    "fit_time_s": 2704.824685,
+    "flops_per_sample": null,
+    "model_size_bytes": 3301658.0,
+    "n_parameters": 818049.0,
+    "predict_ms_per_1k_rows": 83.288927,
+    "predict_time_s": 11.607956
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_seq_transformer_tune",
+  "finished_at": "2026-12-16T05:30:07+00:00",
+  "fit_time_s": 2704.825,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-3.4-team-tasks",
+    "commit": "185c2497048c09d8cd0286244eaae6f6e7df7a7d",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": true,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 12.0,
+  "model": "giovani_seq_transformer",
+  "model_config_hash": "325e8a8a6208",
+  "resumed": 0,
+  "run_hash": "6d72723b42f2",
+  "seed": 0,
+  "started_at": "2026-12-16T04:44:49+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

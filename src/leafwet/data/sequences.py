@@ -47,8 +47,8 @@ TIME_CHANNELS = ("hour_sin", "hour_cos", "night")
 HOURS_PER_DAY = 24
 """Hours of the predicted day."""
 
-MAX_WINDOW_HOURS = 96
-"""Longest look-back before the day (D-window: 48–96 h)."""
+MAX_WINDOW_HOURS = 168
+"""Longest look-back before the day (hours; 96 h was the upper bound of the overnight study)."""
 
 CONTEXT_MODES = ("basic", "full")
 """Accepted context modes."""

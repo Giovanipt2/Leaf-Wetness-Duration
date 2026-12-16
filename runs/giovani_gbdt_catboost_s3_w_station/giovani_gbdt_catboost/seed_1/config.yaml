@@ -1,0 +1,24 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags: {}
+name: giovani_gbdt_catboost
+params:
+  depth: 6
+  early_stopping_rounds: 300
+  features:
+    calendar: true
+    ewm_alpha: 0.5
+    extra_physics: false
+    lag_days: 2
+    night_windows: none
+    physics: true
+    site: true
+    smoothing: true
+  huber_delta: 1.0
+  iterations: 6000
+  l2_leaf_reg: 3.0
+  learning_rate: 0.05
+  loss: l1
+  outside_weight: 1.0
+  weights: station
