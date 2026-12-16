@@ -1,0 +1,52 @@
+{
+  "cost": {
+    "fit_time_s": 799.087425,
+    "flops_per_sample": 25670144.0,
+    "model_size_bytes": 2502749.0,
+    "n_parameters": 345588.0,
+    "predict_ms_per_1k_rows": 164.638474,
+    "predict_time_s": 4.689339
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "dhruv_tcn_hybrid_st_v1",
+  "finished_at": "2026-12-16T18:24:56+00:00",
+  "fit_time_s": 799.087,
+  "flags": {
+    "climate_balanced_objective": false,
+    "daily_context": true,
+    "engineered_context": true,
+    "extra_daily_lags": true,
+    "hourly_diffs": true,
+    "hourly_physics": true,
+    "log_transforms": true,
+    "use_bigru_tail": true,
+    "use_daily_calibration": true,
+    "use_daily_hurdle": false,
+    "use_hourly_hurdle": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "feature/hourly-lstm",
+    "commit": "6b526f9ed1df77faf6ce27ed19993a4ed36b518a",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 6.0,
+  "model": "dhruv_tcn_hybrid",
+  "model_config_hash": "84e2bbb47155",
+  "resumed": 0,
+  "run_hash": "f504c985e457",
+  "seed": 0,
+  "started_at": "2026-12-16T18:11:20+00:00",
+  "status": "completed",
+  "view": "spatiotemporal"
+}
