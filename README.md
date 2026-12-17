@@ -73,13 +73,35 @@ An experiment is `configs/experiments/<name>.yaml` (model, seeds, view, override
 On macOS, never load PyTorch and LightGBM in the same process (DEC-026); `uv run pytest` already
 runs the PyTorch tests in a separate process.
 
+## Final model and hand-in
+
+Weighted ensemble of 14 hourly hurdle networks: TCN (6 seeds) 0.20, Temporal Fusion Transformer
+(5 seeds) 0.55, TCN-BiGRU (3 seeds) 0.25 (DEC-066). Cross-validation (`cb_mae_main`, unseen
+stations) 2.378 h; public leaderboard 2.369 h. Original contributions, switchable in the hand-in:
+`physics_features`, `attention_model`, `recurrent_model`. Report: [`report/main.pdf`](report/main.pdf).
+
+```bash
+uv run python scripts/build_submission.py   # regenerate submission/ from src/ and configs/final_ensemble.json
+scripts/check_submission.sh                 # organisers' run.py on the kit sample, full model + each switch
+scripts/kit_ablation.sh <name> '<params>'   # kit fit on the full data -> submissions/<name>.csv
+uv run lw submit --file submissions/<file>.csv --message "..."   # validate (add --confirm to submit)
+```
+
 ## Repository layout
 
 ```
 src/leafwet/    research harness (package) and CLI `lw`
-  data/ models/ training/ tuning/ registry/ evaluation/ viz/ utils/
+  data/ models/ training/ tuning/ registry/ evaluation/ viz/ utils/ kit.py
+submission/     the hand-in folder (organisers' code kit): model.py, requirements.txt and a
+                generated copy of src/leafwet + configs; never edited by hand
+submissions/    Kaggle prediction files (git-ignored) and log.csv of every submission
+configs/        data, folds, station climates, models/, experiments/, final_ensemble.json
+runs/           one folder per experiment/model/seed; only light artefacts are committed
+results/        hand-written result notes (ensembles_spatial.md)
+report/         LaTeX report (main.tex, main.pdf, figures/)
+notebooks/      exploratory data analysis (01_eda.ipynb)
 tests/          pytest suite (synthetic data only)
-scripts/        helper scripts
+scripts/        helper scripts (hand-in build and checks, report figure, overnight pipelines)
 docs/           project definition, decisions, team guide, data dictionary, EDA findings
 data/           raw and external data, caches (git-ignored)
 ```
