@@ -1051,7 +1051,7 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - Architecture diagrams go in `docs/diagrams/` under fixed names (`arch_1_tcn.png`,
     `arch_2_tft.png`, `arch_3_tcn_bigru.png`, `arch_4_ensemble.png`). Final exports
     added in step 4.3, corrected against the code of the models.
-  - The slides of the defence go in `slides/Daily_Leaf_Wetness_Duration.pdf` (placeholder for now).
+  - The slides of the defence go in `slides/Daily_Leaf_Wetness_Duration.pdf`.
   - `quickstart_lightgbm` is the README example: `baseline_lightgbm` has a committed run, which
     `lw train` skips. It must have no committed run.
 - **Checks**: in a fresh clone without data, `uv sync`, `lw aggregate` and the test suite pass;
