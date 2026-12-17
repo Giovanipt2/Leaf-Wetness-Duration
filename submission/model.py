@@ -1,8 +1,8 @@
 """Hand-in model of team "Janaqi Fan Club" for the organisers' code kit (Phase 5, DEC-064).
 
-Weighted average of three hourly networks: a temporal convolutional network (TCN, 20 %, 3 seeds),
-a Temporal Fusion Transformer (TFT, 55 %, 3 seeds) and a TCN followed by a bidirectional GRU
-(TCN-BiGRU, 25 %, 2 seeds). The model code is ``leafwet/`` (a generated copy of the research
+Weighted average of three hourly networks: a temporal convolutional network (TCN, 20 %, 6 seeds),
+a Temporal Fusion Transformer (TFT, 55 %, 5 seeds) and a TCN followed by a bidirectional GRU
+(TCN-BiGRU, 25 %, 3 seeds). The model code is ``leafwet/`` (a generated copy of the research
 harness, ``scripts/build_submission.py``); ``final_config.json`` (generated) holds the members'
 configurations, the CV median training lengths and the ensemble weights, all selected by
 cross-validation on the training data. ``fit`` trains every member on ``train_dir``; ``predict``

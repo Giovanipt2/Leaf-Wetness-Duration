@@ -1,0 +1,5 @@
+# Seeds 3-5 of Dhruv's TCN, to average with dhruv_tcn_spatial_v1 and dhruv_tcn_spatial_seeds12.
+name: yanis_tcn_spatial_seeds345
+model: dhruv_tcn
+seeds: [3, 4, 5]
+view: spatial
