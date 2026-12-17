@@ -1,0 +1,20 @@
+experiment: dhruv_tcn_tune
+metric: cb_mae_main
+best_value: 2.46506839797361
+best_trial: 9
+n_trials: 16
+best_params:
+  params.learning_rate: 0.0007776203638121306
+  params.dropout: 0.2668525949909204
+  params.history_hours: 24
+  params.hidden_channels: 96
+  params.weight_decay: 3.142163655151884e-05
+  params.kernel_size: 3
+overrides:
+  params:
+    learning_rate: 0.0007776203638121306
+    dropout: 0.2668525949909204
+    history_hours: 24
+    hidden_channels: 96
+    weight_decay: 3.142163655151884e-05
+    kernel_size: 3
