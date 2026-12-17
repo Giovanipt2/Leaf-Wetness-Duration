@@ -30,6 +30,9 @@ Predict `dh`, the daily leaf wetness duration (hours, 0–24), for 14 unseen INR
 - After the plan is closed: `docs/TASKS.md` with the task split.
 
 ## 4. Repository layout
+Layout planned at the start of the project. The current one is in `README.md`; some planned files
+(`external_data.md`, `TASKS.md`, `run_ablations.py`) were never needed.
+
 ```
 submission/            handed in: model.py, requirements.txt, external_data.md, modules
 src/leafwet/           research harness (package), CLI `lw`
