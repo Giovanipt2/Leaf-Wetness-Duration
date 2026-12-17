@@ -83,6 +83,7 @@ stations) 2.378 h; public leaderboard 2.369 h. Original contributions, switchabl
 ```bash
 uv run python scripts/build_submission.py   # regenerate submission/ from src/ and configs/final_ensemble.json
 scripts/check_submission.sh                 # organisers' run.py on the kit sample, full model + each switch
+uv run python scripts/package_submission.py   # committed submission/ -> dist/janaqi_fan_club.zip (file to hand in)
 scripts/kit_ablation.sh <name> '<params>'   # kit fit on the full data -> submissions/<name>.csv
 uv run lw submit --file submissions/<file>.csv --message "..."   # validate (add --confirm to submit)
 ```
@@ -93,7 +94,8 @@ uv run lw submit --file submissions/<file>.csv --message "..."   # validate (add
 src/leafwet/    research harness (package) and CLI `lw`
   data/ models/ training/ tuning/ registry/ evaluation/ viz/ utils/ kit.py
 submission/     the hand-in folder (organisers' code kit): model.py, requirements.txt and a
-                generated copy of src/leafwet + configs; never edited by hand
+                generated copy of src/leafwet + configs (only model.py and README.md
+                are written by hand)
 submissions/    Kaggle prediction files (git-ignored) and log.csv of every submission
 configs/        data, folds, station climates, models/, experiments/, final_ensemble.json
 runs/           one folder per experiment/model/seed; only light artefacts are committed
