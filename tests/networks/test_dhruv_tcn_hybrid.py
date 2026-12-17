@@ -81,9 +81,7 @@ def test_predicts_finite_bounded_values(
     assert 1 <= info["best_epoch"] <= info["epochs_run"] <= PARAMS["max_epochs"]
 
 
-def test_best_checkpoint_restored(
-    bundles: tuple[DataBundle, DataBundle], tmp_path: Path
-) -> None:
+def test_best_checkpoint_restored(bundles: tuple[DataBundle, DataBundle], tmp_path: Path) -> None:
     """Fitted network weights match ``best.pt`` restored from disk."""
     model = _fit_hybrid(bundles, tmp_path)
     best = Checkpointer(tmp_path).load_best()["model"]
@@ -122,9 +120,9 @@ def test_past_and_future_windows_respect_calendar_gaps(tmp_path: Path) -> None:
     _, _, _, present, feat_names, *_ = model._raw_arrays(bundle)
     daily = bundle.daily.reset_index(drop=True)
 
-    jan1_2023 = daily.index[
-        (daily["station_id"] == STATIONS[0]) & (daily["date"] == "2023-01-01")
-    ][0]
+    jan1_2023 = daily.index[(daily["station_id"] == STATIONS[0]) & (daily["date"] == "2023-01-01")][
+        0
+    ]
     hist_end = PARAMS["history_hours"]
     target_end = hist_end + 24
     # 2022 is missing: past slots stay absent while 2023-01-02 future slots are present.

@@ -313,9 +313,7 @@ class TCNHybridNet(nn.Module):
         hour_features = self.hour_fuse(target_seq + ctx_bias)
         hour_wet_logit = self.hour_wet_head(hour_features).squeeze(1)
         hour_dur = torch.sigmoid(self.hour_dur_head(hour_features).squeeze(1))
-        h_pred = (
-            torch.sigmoid(hour_wet_logit) * hour_dur if self.use_hourly_hurdle else hour_dur
-        )
+        h_pred = torch.sigmoid(hour_wet_logit) * hour_dur if self.use_hourly_hurdle else hour_dur
         dh_hourly = h_pred.sum(dim=1)
 
         mean_pool = target_seq.mean(dim=-1)
@@ -535,23 +533,21 @@ class TCNHybridModel(BaseModel):
                         ).astype(np.float32)
 
             if {"tx", "tn"} <= set(daily.columns):
-                daily_df["day_tx_minus_tn"] = (
-                    daily["tx"].to_numpy(dtype=np.float32) - daily["tn"].to_numpy(dtype=np.float32)
-                )
+                daily_df["day_tx_minus_tn"] = daily["tx"].to_numpy(dtype=np.float32) - daily[
+                    "tn"
+                ].to_numpy(dtype=np.float32)
             if {"ux", "un"} <= set(daily.columns):
-                daily_df["day_ux_minus_un"] = (
-                    daily["ux"].to_numpy(dtype=np.float32) - daily["un"].to_numpy(dtype=np.float32)
-                )
+                daily_df["day_ux_minus_un"] = daily["ux"].to_numpy(dtype=np.float32) - daily[
+                    "un"
+                ].to_numpy(dtype=np.float32)
             if {"i5n", "tn"} <= set(daily.columns):
-                daily_df["day_i5n_minus_tn"] = (
-                    daily["i5n"].to_numpy(dtype=np.float32)
-                    - daily["tn"].to_numpy(dtype=np.float32)
-                )
+                daily_df["day_i5n_minus_tn"] = daily["i5n"].to_numpy(dtype=np.float32) - daily[
+                    "tn"
+                ].to_numpy(dtype=np.float32)
             if {"s1n", "tn"} <= set(daily.columns):
-                daily_df["day_s1n_minus_tn"] = (
-                    daily["s1n"].to_numpy(dtype=np.float32)
-                    - daily["tn"].to_numpy(dtype=np.float32)
-                )
+                daily_df["day_s1n_minus_tn"] = daily["s1n"].to_numpy(dtype=np.float32) - daily[
+                    "tn"
+                ].to_numpy(dtype=np.float32)
 
             for col in DAILY_MISSING_INDICATORS:
                 if col in daily.columns:
