@@ -143,7 +143,7 @@ same final model differ there by 0.010\,h, so smaller differences are noise.
 \node[box, above=1mm of tft] (tcn) {TCN: Inception stem +\\dilated FiLM blocks};
 \node[contrib, below=1mm of tft] (hyb) {C3 TCN-BiGRU:\\FiLM-SE TCN + BiGRU};
 \node[box, right=8mm of tft] (head) {hourly hurdle\\$\hat h_t=p_t\,d_t$, $\sum_{t\in D}\hat h_t$};
-\node[box, above=4mm of head] (daily) {daily context (C1: engineered)\\calibration, daily hurdle (TCN, TFT)};
+\node[box, above=4mm of head] (daily) {daily context (C1: engineered)\\calibration,\\daily hurdle (TCN, TFT)};
 \node[box, right=6mm of head] (out) {member $\widehat{dh}$\\weighted mean\\0.20 / 0.55 / 0.25};
 \draw[arr] (phys) -- (hourly);
 \foreach \e in {tcn, tft, hyb} {\draw[arr] (hourly.east) -- (\e.west); \draw[arr] (\e.east) -- (head.west);}
