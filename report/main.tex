@@ -47,8 +47,8 @@ The final model averages 14 networks. On a station-wise cross-validation balance
 its MAE is 2.378\,h, against 2.992\,h for LightGBM on the raw inputs; on the public leaderboard
 it scores 2.369\,h, our best submission. In the ablation, the physics inputs matter most
 ($+0.096$\,h on the leaderboard without them); the recurrent member helps on both benches, the
-attention member in cross-validation only. The remaining error is largely a station-level
-offset that the weather inputs cannot explain, which points to micro-climate measurements as the
+attention member in cross-validation only. The stations with the largest remaining error are
+those with a systematic offset that the weather inputs cannot explain, which points to micro-climate measurements as the
 next step for the network.
 \end{abstract}
 
@@ -285,6 +285,19 @@ The largest step is the move from daily to hourly modelling (LightGBM 2.71 $\rig
 encoders adds another 0.03\,h, and the final ensemble is also our best public score (2.369\,h).
 The cost grows accordingly, from one gradient-boosting model fitted in seconds to 14 networks
 fitted in 51\,min on a GPU, but stays far below the 6\,h limit of the hand-in.
+Figure~\ref{fig:errors} shows that the final model is well calibrated, that its error follows
+the season (largest in winter, where its gain over LightGBM is also largest), and that the
+stations with the largest error are those with a systematic offset (finding~3).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{results/error_analysis.pdf}
+\caption{Errors of the final model on the ranking subset (out-of-fold, 39 training stations).
+(a) Median truth per prediction bin and median prediction per truth bin. (b) MAE by month,
+against LightGBM with the physics inputs and a monthly median. (c) MAE of each station against
+its absolute mean residual.}
+\label{fig:errors}
+\end{figure}
 
 % ------------------------------------------------------------------------------------------------
 \section{Negative results and limitations}\label{sec:negative}
