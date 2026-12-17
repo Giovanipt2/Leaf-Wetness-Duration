@@ -1,0 +1,3 @@
+# Our two members on the spatial view, for the ensemble with giovani_ens_e8's members.
+uv run lw train --experiment yanis_hybrid_spatial
+uv run lw train --experiment yanis_tft_spatial

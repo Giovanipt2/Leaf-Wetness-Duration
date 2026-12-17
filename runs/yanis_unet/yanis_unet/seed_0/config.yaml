@@ -1,0 +1,42 @@
+data:
+  drop_flagged: true
+  regime: drop_pre
+flags:
+  climate_balanced_objective: false
+  daily_context: true
+  engineered_context: true
+  hourly_diffs: true
+  hourly_physics: true
+  log_transforms: true
+  use_daily_calibration: true
+  use_daily_hurdle: true
+  use_hourly_hurdle: true
+name: yanis_unet
+params:
+  batch_size: 128
+  cond_dim: 48
+  daily_bce_weight: 0.1
+  daily_hidden_dim: 96
+  daily_loss_weight: 1.0
+  device: auto
+  dropout: 0.2
+  grad_clip_norm: 1.0
+  hidden_channels: 96
+  history_hours: 24
+  hourly_bce_weight: 0.1
+  hourly_loss_weight: 0.15
+  hourly_sum_loss_weight: 0.25
+  interpolation_max_gap_hours: 3
+  kernel_size: 3
+  learning_rate: 0.001
+  levels: 3
+  max_daily_delta: 6.0
+  max_epochs: 60
+  min_learning_rate: 1.0e-05
+  other_climate_loss_weight: 0.25
+  patience: 10
+  threshold_grid_step: 0.025
+  tune_wet_probability_threshold: false
+  weight_decay: 0.0001
+  wet_epsilon: 0.05
+  wet_probability_threshold: 0.0

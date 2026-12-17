@@ -1,0 +1,41 @@
+{
+  "cost": {
+    "fit_time_s": 723.384224,
+    "flops_per_sample": 19290.0,
+    "model_size_bytes": 8488991.0,
+    "n_parameters": 180919.0,
+    "predict_ms_per_1k_rows": 57.686427,
+    "predict_time_s": 2.197488
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_lgbm_st",
+  "finished_at": "2026-12-16T20:56:12+00:00",
+  "fit_time_s": 723.384,
+  "flags": {},
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "yanis-CNN-based-architectures",
+    "commit": "356e784050e2fc52143b60cad5ef2b26964910f0",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": null,
+    "cuda_device": null,
+    "hostname": "a50e222f9f66",
+    "mps_available": null,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "median_best_iteration": 797.0,
+  "model": "giovani_gbdt_lgbm",
+  "model_config_hash": "8b8659e668a9",
+  "resumed": 1,
+  "run_hash": "acf400ab702a",
+  "seed": 0,
+  "started_at": "2026-12-16T20:41:43+00:00",
+  "status": "completed",
+  "view": "spatiotemporal"
+}

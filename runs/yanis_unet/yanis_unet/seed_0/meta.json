@@ -1,0 +1,51 @@
+{
+  "cost": {
+    "fit_time_s": 923.432258,
+    "flops_per_sample": 26324352.0,
+    "model_size_bytes": 2645112.0,
+    "n_parameters": 642628.0,
+    "predict_ms_per_1k_rows": 142.392204,
+    "predict_time_s": 4.570253
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_unet",
+  "finished_at": "2026-12-16T19:45:45+00:00",
+  "fit_time_s": 923.432,
+  "flags": {
+    "climate_balanced_objective": false,
+    "daily_context": true,
+    "engineered_context": true,
+    "hourly_diffs": true,
+    "hourly_physics": true,
+    "log_transforms": true,
+    "use_daily_calibration": true,
+    "use_daily_hurdle": true,
+    "use_hourly_hurdle": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "yanis-CNN-based-architectures",
+    "commit": "2278ae547cf9d6690349b0b7d7fd00385daead8f",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 13.0,
+  "model": "yanis_unet",
+  "model_config_hash": "2ee539bf5b25",
+  "resumed": 0,
+  "run_hash": "e37e1b6edb54",
+  "seed": 0,
+  "started_at": "2026-12-16T19:30:06+00:00",
+  "status": "completed",
+  "view": "spatiotemporal"
+}
