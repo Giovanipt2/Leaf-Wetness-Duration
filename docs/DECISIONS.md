@@ -1059,7 +1059,8 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
 
 ## DEC-070 — Report corrected after the hand-in
 - **Date**: 2026-12-17 (step 4.1)
-- **Decision**: the report of the repository differs from the one handed in on two points, stated in
+- **Decision**: the report of the repository differs from the one handed in on three points, stated in
   a footnote of C1. `i5` is the air temperature 50 cm above ground (DATA_DICTIONARY), not 5 cm; the
-  look-ahead test of the GRU used the first 12 h of D+1, not the whole day (DEC-061). Wording only:
-  models, numbers and conclusions are unchanged.
+  look-ahead test of the GRU used the first 12 h of D+1, not the whole day (DEC-061);
+  2.369 h is the selected submission, not the best public score (second training 2.358, without the
+  TFT 2.348). Wording only: models, numbers and conclusions are unchanged.

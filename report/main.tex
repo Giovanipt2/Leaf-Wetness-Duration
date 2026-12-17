@@ -45,7 +45,7 @@ sum the hours. Three original contributions are built on this backbone: physics-
 a Temporal Fusion Transformer member and a recurrent member that reads the dawn of the next day.
 The final model averages 14 networks. On a station-wise cross-validation balanced by climate type
 its MAE is 2.378\,h, against 2.992\,h for LightGBM on the raw inputs; on the public leaderboard
-it scores 2.369\,h, our best submission. In the ablation, the physics inputs matter most
+it scores 2.369\,h, our selected submission. In the ablation, the physics inputs matter most
 ($+0.096$\,h on the leaderboard without them); the recurrent member helps on both benches, the
 attention member in cross-validation only. The stations with the largest remaining error are
 those with a systematic offset that the weather inputs cannot explain, which points to micro-climate measurements as the
@@ -183,8 +183,9 @@ M-series GPU) and predicts the test folder in 1.5\,min.
 \paragraph{C1 -- Physics-informed inputs (\texttt{physics\_features}).}
 Hourly channels derived from air temperature, humidity and the temperature 50\,cm
 above ground:\footnote{Corrected after the hand-in of 17 December 2026: the submitted version said
-5\,cm here, and in C3 that the GRU had received the whole next day instead of its first 12\,h. Models
-and results are unchanged.} dew point,
+5\,cm here, in C3 that the GRU had received the whole next day instead of its first 12\,h, and that
+2.369\,h was our best public score, although two other submissions of Table~\ref{tab:ablation} have a
+lower error. Models and results are unchanged.} dew point,
 dew-point depression, vapour-pressure deficit~\cite{allen1998fao56}, 50\,cm minus air and minus
 dew-point temperatures, hourly changes, and night, calm-wind and dew-favourable indicators; a daily
 context of engineered features (humid hours by night and by day, longest humid run, hours since
@@ -285,7 +286,7 @@ $^f$ Hand-in fit of the 14 networks on all training stations (T4). $^g$ Sum over
 \paragraph{Reading.}
 The largest step is the move from daily to hourly modelling (LightGBM 2.71 $\rightarrow$ TCN
 2.41\,h): the hourly hurdle follows the structure of the target (finding~1). The diversity of
-encoders adds another 0.03\,h, and the final ensemble is also our best public score (2.369\,h).
+encoders adds another 0.03\,h, and the final ensemble scores 2.369\,h on the public leaderboard (selected submission).
 The cost grows accordingly, from one gradient-boosting model fitted in under a minute to 14 networks
 fitted in 51\,min on a GPU, but stays far below the 6\,h limit of the hand-in.
 Figure~\ref{fig:errors} shows that the final model is well calibrated, that its error follows
