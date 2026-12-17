@@ -1,0 +1,6 @@
+# README quick start: same model as baseline_lightgbm, under a name with no committed run (a
+# completed run is skipped by `lw train`). Expected cb_mae_main: 2.992 h, in about a minute on a CPU.
+name: quickstart_lightgbm
+model: baseline_lightgbm
+seeds: [0]
+view: spatial
