@@ -970,3 +970,35 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
     for the full model and each ablation.
 - **Pending (Phase 5)**: run the kit on the full training data (fit time vs the 6-hour budget;
     its test predictions must match the frozen candidate up to GPU nondeterminism).
+
+## DEC-065 — TCN track: overnight results (regime, seeds, Optuna)
+- **Date**: 2026-12-17 (step 3.6)
+- **Decision**: keep Dhruv's TCN (`dhruv_tcn`) with its default configuration and `drop_pre`.
+  - Regime indicator instead of dropping pre-2018 data: −0.0113 [−0.0277, +0.0052], not adopted.
+  - Optuna (16 trials) found 2.4651 on seed 0 vs 2.5002; on new seeds 1–3 the tuned
+    configuration gives −0.0058 [−0.0227, +0.0117]: the gain was the tuning seed, not adopted.
+  - Night ensemble (GRU 10 + LightGBM + TCN 8 + map) 2.4088 and the morning mix
+    (−0.0015 [−0.0051, +0.0022]) were superseded by DEC-066.
+
+## DEC-066 — Final model: Yanis's 14-network ensemble, ablation on Kaggle
+- **Date**: 2026-12-17 (step 3.6)
+- **Decision**: hand in TCN (6 seeds) 0.20 + TFT (5 seeds) 0.55 + TCN-BiGRU (3 seeds) 0.25,
+  no median map (it no longer helps: +0.0015). CV 2.3769 with these weights, **2.3784 with
+  weights learned on the other folds** (the value reported). Against the night model:
+  −0.0304 [−0.0399, −0.0207]. Adding GRU or LightGBM, or more TCN seeds, did not help (g1–g6,
+  `results/ensembles_spatial.md`).
+- **Contributions** (kit switches): `physics_features` (C1), `attention_model` (C2, TFT),
+  `recurrent_model` (C3, TCN-BiGRU with the dawn of D+1).
+- **Checks**: the CV runs (commit 356e784) and the hand-in code (f608a1d, HEAD differs by
+  formatting only, identical AST) follow the same model path; `final_config.json` matches the
+  14 CV runs (flags, data, parameters, median epochs, `cv_max_epochs`);
+  `scripts/check_submission.sh` passes for the full model and the 3 switches.
+- **Kaggle (public LB, 7 stations)**: hand-in kit run on a T4 (fit 3087 s) 2.36880 — the
+  selected final submission; second training of the same model (`lw predict`) 2.35837, so
+  run-to-run noise ≈ 0.010 h. Member ablations compared with the second training (same member
+  files): no TFT 2.34753 (−0.011), no TCN-BiGRU 2.37656 (+0.018). No physics (kit on MPS)
+  2.46443 (+0.096 vs the hand-in run). CV of the physics switch on one TFT seed:
+  +0.0702 [+0.0410, +0.0993].
+- **Reading**: C1 and C3 are confirmed on both benches; C2 helps in CV (+0.015 [+0.006,
+  +0.024] without it) but not on the 7 public stations, within the LB noise. As fixed
+  beforehand (DEC-025), CV ranks; the model is unchanged.
