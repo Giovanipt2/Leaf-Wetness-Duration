@@ -54,3 +54,4 @@ logs/
 
 # Teammates' private bundles (OOF predictions contain the training labels; never committed)
 yanis_ensemble*_bundle/
+ens14_kit_and_nophysics/
