@@ -1023,3 +1023,20 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - Report checked number by number against the runs: the LightGBM row of the results table
     now takes its cost from the same tuned run as its CV and LB, and the member ablation
     intervals are those of `lw compare`.
+
+## DEC-068 — Format of the code hand-in
+- **Date**: 2026-12-17 (step 3.9)
+- **Decision**:
+  - The code is handed in as `dist/janaqi_fan_club.zip`: one folder `janaqi_fan_club/` with the
+    committed content of `submission/` (`scripts/package_submission.py`), as the kit's README asks
+    for "a folder containing `model.py`, `requirements.txt` and any other module".
+    `submission/README.md` (hand-written) explains the run, the three switches and the hardware.
+  - No `external_data.md`: the final model uses no external data.
+  - The whole package is shipped, unused modules included: it is the code that produced the
+    selected submission, and pruning it now would bring a risk without a benefit.
+  - The selected Kaggle submission must correspond to the code handed in (subject §12), so only
+    `kit_ens14_full_t4.csv` (public LB 2.36880) is selected, not the `lw predict` file.
+- **Checks**: archive extracted outside the repository, fresh Python 3.12 venv with plain pip, the
+  kit's `run.py` on `sample/`: full model and the three switches pass (2190 predictions each, every
+  switch changes them). Run on macOS (Apple GPU); for Linux x86_64 only the resolution of the pins
+  was checked (binary wheels exist for all), not an installation.
