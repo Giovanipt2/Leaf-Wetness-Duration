@@ -98,7 +98,7 @@ Hourly hurdle backbone; L1 on the daily sum; history of D$-1$; dawn of D$+1$ (C3
 With 24 humid hours the median $dh$ is only 17.7\,h (IQR 7--24); a dew-point depression above
 4.5\,$^\circ$C means dry; near-saturation days are 28\,\% of the days and 36\,\% of the error. &
 Physics inputs (C1), $-0.23$\,h for LightGBM; main limit of the problem. \\
-3. A station-level offset dominates the remaining error &
+3. A station-level offset that the inputs cannot explain &
 Mean residual per station: s.d.\ 1.0\,h, from $-2.1$ to $+3.7$\,h (a seaside station $+3.1$\,h,
 its neighbours $+0.1$ to $+0.6$\,h); correlation with the nearest station only 0.21;
 station-year means explain 18.5\,\% of the residual variance. &
@@ -158,12 +158,12 @@ is their weighted mean.}
 \paragraph{Backbone: hourly hurdle network.}
 Each member reads an hourly window (the hours before day D and the 24 hours of D) of the hourly
 inputs, standardised in \texttt{fit}; the site (latitude, longitude, altitude) and the season
-condition the network through FiLM layers~\cite{perez2018film}. For every hour $t$ of D it
+condition the network through FiLM layers~\cite{perez2018film} (static enrichment in the TFT). For every hour $t$ of D it
 outputs the probability $p_t$ that the hour is wet and the wet fraction $d_t$; the daily
 prediction $\sum_t p_t d_t$ is corrected by a bounded calibration term computed from the daily
 inputs and, for the TCN and the TFT, by a daily hurdle (probability that the day is wet). The losses follow finding 1: L1 on the
 daily value (the metric is an MAE, whose optimum is the conditional median) plus auxiliary hourly
-losses (L1 on the hourly sum, smooth L1 per hour, cross-entropy on wet/dry) that teach the
+losses (L1 on the hourly sum, smooth L1 per hour, cross-entropy on wet/dry hours and days) that teach the
 timing. The TCN encoder is an Inception stem~\cite{szegedy2015inception} (kernels of 1, 3, 7 and
 15\,h) followed by dilated residual blocks~\cite{bai2018tcn}. Training: AdamW, cosine learning
 rate (with warm-up for the TCN-BiGRU), early stopping on the held-out fold; the hand-in fits use
@@ -274,7 +274,7 @@ GRU + LightGBM + TCN + median map & 2.421 & 2.398 & & & \\
 \end{tabular}
 
 \smallskip
-\footnotesize $^a$ 3 seeds. $^b$ NVIDIA T4; other times on an Apple M-series GPU.
+\footnotesize $^a$ 3 seeds. $^b$ NVIDIA T4; other times on an Apple M-series machine (GPU for the networks).
 $^c$ 5-fold cross-validation of one seed. $^d$ ms per 1\,000 days, one network. $^e$ tree nodes.
 $^f$ Hand-in fit of the 14 networks on all training stations (T4). $^g$ Sum over the 14 networks.
 \end{table}
@@ -283,7 +283,7 @@ $^f$ Hand-in fit of the 14 networks on all training stations (T4). $^g$ Sum over
 The largest step is the move from daily to hourly modelling (LightGBM 2.71 $\rightarrow$ TCN
 2.41\,h): the hourly hurdle follows the structure of the target (finding~1). The diversity of
 encoders adds another 0.03\,h, and the final ensemble is also our best public score (2.369\,h).
-The cost grows accordingly, from one gradient-boosting model fitted in seconds to 14 networks
+The cost grows accordingly, from one gradient-boosting model fitted in under a minute to 14 networks
 fitted in 51\,min on a GPU, but stays far below the 6\,h limit of the hand-in.
 Figure~\ref{fig:errors} shows that the final model is well calibrated, that its error follows
 the season (largest in winter, where its gain over LightGBM is also largest), and that the
@@ -324,8 +324,8 @@ per day on average (correlation 0.9997) and by 0.010\,h on the public leaderboar
 \section{Conclusion}\label{sec:conclusion}
 Hourly hurdle networks with physics inputs and diverse encoders reduce the
 error from 2.99 to 2.38\,h at unseen stations. For INRAE, our analysis suggests three actions:
-measure the micro-climate of the sensor (leaf or surface temperature, exposure), which drives the
-station offset that no weather input explains; document sensor and processing changes such as
+measure the micro-climate of the sensor (leaf or surface temperature, exposure), the likely cause
+of the station offset that no weather input explains; document sensor and processing changes such as
 the one of 2018; and turn the failure rules of finding 5 into automatic quality alerts.
 
 % ------------------------------------------------------------------------------------------------
