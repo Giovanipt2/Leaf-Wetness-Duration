@@ -45,6 +45,10 @@ Same members and weights (20 / 55 / 25), with more seeds: TCN 6 (`yanis_tcn_spat
 | Without the TCN | 2.3778 | +0.0009 [-0.002, +0.004] |
 | 3 TCN + 3 TFT + 2 TCN-BiGRU (previous) | 2.3916 | +0.0147 [+0.006, +0.026] |
 
+With `paired_comparison` (the bootstrap of `lw compare`), the intervals of the two member ablations are
+[+0.0093, +0.0200] (without the TFT) and [+0.0024, +0.0085] (without the TCN-BiGRU); the report uses these
+(DEC-066).
+
 Bagging by station (each copy trained without about 5 stations), TCN-BiGRU, 3 copies: 2.3983 against 2.4088
 for 3 normal copies, difference -0.0105 [-0.043, +0.013]; 2.3743 against 2.3769 in the ensemble. Not kept: no
 proven gain.

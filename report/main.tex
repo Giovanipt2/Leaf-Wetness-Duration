@@ -161,7 +161,7 @@ inputs, standardised in \texttt{fit}; the site (latitude, longitude, altitude) a
 condition the network through FiLM layers~\cite{perez2018film}. For every hour $t$ of D it
 outputs the probability $p_t$ that the hour is wet and the wet fraction $d_t$; the daily
 prediction $\sum_t p_t d_t$ is corrected by a bounded calibration term computed from the daily
-inputs and, for the TCN and the TFT, by a daily hurdle (probability of a dry day). The losses follow finding 1: L1 on the
+inputs and, for the TCN and the TFT, by a daily hurdle (probability that the day is wet). The losses follow finding 1: L1 on the
 daily value (the metric is an MAE, whose optimum is the conditional median) plus auxiliary hourly
 losses (L1 on the hourly sum, smooth L1 per hour, cross-entropy on wet/dry) that teach the
 timing. The TCN encoder is an Inception stem~\cite{szegedy2015inception} (kernels of 1, 3, 7 and
@@ -187,9 +187,9 @@ dew-point temperatures, hourly changes, and night, calm-wind and dew-favourable 
 context of engineered features (humid hours by night and by day, longest humid run, hours since
 rain, radiative cooling, day length, smoothed previous days). How we found it: finding~2 showed
 that relative humidity saturates while many leaves stay dry, and that the dew-point depression
-separates wet from dry hours much better; we validated the features on LightGBM first (2.99
-$\rightarrow$ 2.71\,h with the engineered table), then gave them to the networks. Disabled: every
-member sees only the raw hourly and daily inputs, the site and the calendar.
+separates wet from dry hours much better; we validated the features on LightGBM first ($-0.23$\,h in our exploratory analysis),
+then gave them to the networks. Disabled: every member sees only the raw hourly and daily
+inputs, the site, the calendar and the lags.
 
 \paragraph{C2 -- Attention member: an adapted Temporal Fusion Transformer (\texttt{attention\_model}).}
 Same inputs and heads as the backbone; the encoder is a TFT~\cite{lim2021tft}: per-hour variable
@@ -198,7 +198,7 @@ window, gated residual connections. Adaptations: the weather of the whole day is
 nothing is masked and the LSTM reads both ways; L1 losses instead of quantile losses. Motivation:
 the wetness of an hour depends on distant hours (afternoon rain keeps the leaf wet into the
 night, dew forms hours after sunset); attention links any two hours directly, where convolutions
-need several layers. It is our best single network (2.388\,h, Table~\ref{tab:main}) and receives
+need several layers. It is our best member (2.388\,h, Table~\ref{tab:main}) and receives
 the largest weight. Disabled: the ensemble without this member, weights rescaled.
 
 \paragraph{C3 -- Recurrent member with the dawn of the next day (\texttt{recurrent\_model}).}
@@ -236,8 +236,8 @@ Model & CV (h), $\Delta$ [90\,\% CI] & Public LB (h), $\Delta$ \\
 \textbf{Full model} (hand-in run) & \textbf{2.377} & \textbf{2.369} \\
 Full model, second training & -- & 2.358 \\
 without C1 (physics inputs) & one TFT: $+0.070$ [$+0.041$, $+0.099$]$^\ddagger$ & 2.464, $+0.096$ \\
-without C2 (TFT member) & 2.391, $+0.015$ [$+0.006$, $+0.024$] & 2.348, $-0.011$ \\
-without C3 (TCN-BiGRU member) & 2.382, $+0.006$ [$+0.001$, $+0.010$] & 2.377, $+0.018$ \\
+without C2 (TFT member) & 2.391, $+0.015$ [$+0.009$, $+0.020$] & 2.348, $-0.011$ \\
+without C3 (TCN-BiGRU member) & 2.382, $+0.006$ [$+0.002$, $+0.009$] & 2.377, $+0.018$ \\
 \bottomrule
 \end{tabular}
 
@@ -245,7 +245,7 @@ without C3 (TCN-BiGRU member) & 2.382, $+0.006$ [$+0.001$, $+0.010$] & 2.377, $+
 \parbox{\linewidth}{\footnotesize $^*$ Chosen on the same out-of-fold predictions; with weights
 learned on the other folds the full model scores 2.378\,h. $^\dagger$ C2 and C3 drop one member
 from the second training and are compared with it; C1 retrains the hand-in code without the
-physics inputs and is compared with the hand-in run. $^\ddagger$ One TFT seed trained with and
+physics inputs (on an Apple GPU) and is compared with the hand-in run. $^\ddagger$ One TFT seed trained with and
 without the physics inputs (2.445 vs 2.515\,h); retraining all 14 networks in CV did not fit in
 the time.}
 \end{table}
@@ -263,7 +263,7 @@ the time.}
 Model & CV & LB & Params & Fit$^c$ & Predict$^d$ \\
 \midrule
 LightGBM, raw inputs & 2.992 & -- & 0.04\,M$^e$ & 0.6\,min & 2 \\
-LightGBM + physics (C1) & 2.710 & 2.690 & 0.18\,M$^e$ & 1.5\,min & 19 \\
+LightGBM, engineered features (C1), tuned & 2.710 & 2.690 & 0.26\,M$^e$ & 1.4\,min & 16 \\
 GRU, 10 seeds & 2.539 & -- & 0.21\,M & 19\,min & 38 \\
 TCN, 6 seeds & 2.411 & 2.416$^a$ & 0.39\,M & 21\,min & 52 \\
 TCN-BiGRU (C3), 3 seeds & 2.409 & -- & 0.35\,M & 21\,min$^b$ & 181 \\
@@ -294,7 +294,7 @@ stations with the largest error are those with a systematic offset (finding~3).
 \includegraphics[width=\textwidth]{results/error_analysis.pdf}
 \caption{Errors of the final model on the ranking subset (out-of-fold, 39 training stations).
 (a) Median truth per prediction bin and median prediction per truth bin. (b) MAE by month,
-against LightGBM with the physics inputs and a monthly median. (c) MAE of each station against
+against the tuned LightGBM of Table~\ref{tab:main} and a monthly median. (c) MAE of each station against
 its absolute mean residual.}
 \label{fig:errors}
 \end{figure}
