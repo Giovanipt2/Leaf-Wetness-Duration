@@ -1,15 +1,13 @@
 # Architecture diagrams
 
-The four images below are shown in the project README. The current files are **placeholders**: to
-publish a diagram, export it from Canva as PNG and overwrite the file of the same name. No link
-needs to change.
+Shown in the project README. Every box was checked against the code of the models.
 
-| File | Diagram |
-|---|---|
-| [`arch_1_tcn.png`](arch_1_tcn.png) | TCN member: Inception stem and dilated FiLM blocks |
-| [`arch_2_tft.png`](arch_2_tft.png) | TFT member (contribution C2): adapted Temporal Fusion Transformer |
-| [`arch_3_tcn_bigru.png`](arch_3_tcn_bigru.png) | TCN-BiGRU member (contribution C3): reads the dawn of the next day |
-| [`arch_4_ensemble.png`](arch_4_ensemble.png) | Final weighted ensemble of 14 networks |
+| File | Diagram | Code |
+|---|---|---|
+| [`arch_1_tcn.png`](arch_1_tcn.png) | TCN member: Inception stem and dilated FiLM blocks | [`dhruv_tcn.py`](../../src/leafwet/models/dhruv_tcn.py) |
+| [`arch_2_tft.png`](arch_2_tft.png) | TFT member (contribution C2): adapted Temporal Fusion Transformer | [`yanis_tft.py`](../../src/leafwet/models/yanis_tft.py) |
+| [`arch_3_tcn_bigru.png`](arch_3_tcn_bigru.png) | TCN-BiGRU member (contribution C3): reads the dawn of the next day | [`dhruv_tcn_hybrid.py`](../../src/leafwet/models/dhruv_tcn_hybrid.py) |
+| [`arch_4_ensemble.png`](arch_4_ensemble.png) | Final weighted ensemble of 14 networks | [`kit.py`](../../src/leafwet/kit.py) |
 
-Expected format: 1920 × 1080 px (16:9) or a multiple of it. Vector versions for LaTeX can be added
-next to each image with the same name (`arch_4_ensemble.pdf`).
+The codes of the variables (`t`, `u`, `rr`, `i5`...) are explained in
+[`DATA_DICTIONARY.md`](../DATA_DICTIONARY.md).
