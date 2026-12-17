@@ -62,6 +62,9 @@ scripts/check_submission.sh                          # organisers' kit check on 
 uv run jupyter execute --inplace notebooks/01_eda.ipynb   # exploratory analysis (~10 min)
 ```
 
+The committed runs are already completed, so `lw train` skips them: use a new experiment name to train
+again (`quickstart_lightgbm` is one).
+
 An experiment is `configs/experiments/<name>.yaml` (model, seeds, view, overrides); a model is
 `src/leafwet/models/<name>.py` + `configs/models/<name>.yaml` (same name). See
 [`TEAM_GUIDE.md`](TEAM_GUIDE.md).

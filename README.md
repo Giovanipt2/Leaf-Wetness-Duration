@@ -148,9 +148,10 @@ git clone https://github.com/Giovanipt2/Leaf-Wetness-Duration.git && cd Leaf-Wet
 uv sync                                          # Python 3.12 and pinned dependencies
 cp .env.example .env                             # then add your Kaggle token
 uv run lw download-data                          # competition data -> data/raw/
-uv run lw train --experiment baseline_lightgbm   # cross-validate a model -> runs/
+uv run lw train --experiment quickstart_lightgbm # cross-validate the LightGBM baseline
 ```
 
+The last command takes about a minute on a laptop and gives the 2.99 h of the first LightGBM baseline.
 Without the data, `uv run pytest` runs the tests on synthetic data and `uv run lw aggregate` shows the
 scores of every saved run.
 
