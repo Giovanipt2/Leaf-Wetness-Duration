@@ -20,8 +20,9 @@ Usage::
     uv run python scripts/build_submission.py [--spec SPEC.json]
 
 ``SPEC.json`` (optional; default: the ensemble e5) gives ``members`` (member name → experiments),
-``ensemble_run`` and, optionally, ``frozen_candidate`` and ``ensemble_test_file`` for the map
-check.
+either ``ensemble_run`` (its weights and median maps are used) or ``weights`` (member name → weight,
+no median map), and, optionally, ``frozen_candidate`` and ``ensemble_test_file`` for the map check.
+The selected ensemble is ``configs/final_ensemble.json``.
 """
 
 import argparse
@@ -212,11 +213,16 @@ def main() -> None:
     if args.spec:
         composition = json.loads(resolve_repo_path(args.spec).read_text(encoding="utf-8"))
         member_experiments = {k: tuple(v) for k, v in composition["members"].items()}
-        ensemble_run = composition["ensemble_run"]
+        ensemble_run = composition.get("ensemble_run")
+        weights = composition.get("weights")
+        if (ensemble_run is None) == (weights is None):
+            raise ValueError("the composition needs either 'ensemble_run' or 'weights'")
+        if weights is not None and set(weights) != set(member_experiments):
+            raise ValueError(f"weights {sorted(weights)} differ from {sorted(member_experiments)}")
         frozen = composition.get("frozen_candidate")
         test_file = composition.get("ensemble_test_file")
     else:
-        member_experiments, ensemble_run = MEMBERS, ENSEMBLE_RUN
+        member_experiments, ensemble_run, weights = MEMBERS, ENSEMBLE_RUN, None
         frozen, test_file = str(FROZEN_CANDIDATE), str(ENSEMBLE_TEST_FILE)
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
@@ -224,8 +230,8 @@ def main() -> None:
     members = {name: member_runs(experiments) for name, experiments in member_experiments.items()}
     spec = KitSpec(
         members=members,
-        weights=ensemble_weights(ensemble_run, member_experiments),
-        maps=median_maps(ensemble_run, member_experiments[GBDT_MEMBER]),
+        weights=weights or ensemble_weights(ensemble_run, member_experiments),
+        maps=median_maps(ensemble_run, member_experiments[GBDT_MEMBER]) if ensemble_run else {},
         provenance={
             "ensemble_run": ensemble_run,
             "members": {

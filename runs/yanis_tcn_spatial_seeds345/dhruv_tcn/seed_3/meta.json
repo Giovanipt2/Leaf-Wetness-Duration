@@ -1,0 +1,51 @@
+{
+  "cost": {
+    "fit_time_s": 1242.511286,
+    "flops_per_sample": 25163136.0,
+    "model_size_bytes": 1621168.0,
+    "n_parameters": 391204.0,
+    "predict_ms_per_1k_rows": 157.952246,
+    "predict_time_s": 21.983727
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_tcn_spatial_seeds345",
+  "finished_at": "2026-12-17T00:37:16+00:00",
+  "fit_time_s": 1242.511,
+  "flags": {
+    "climate_balanced_objective": false,
+    "daily_context": true,
+    "engineered_context": true,
+    "hourly_diffs": true,
+    "hourly_physics": true,
+    "log_transforms": true,
+    "use_daily_calibration": true,
+    "use_daily_hurdle": true,
+    "use_hourly_hurdle": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "yanis-CNN-based-architectures",
+    "commit": "356e784050e2fc52143b60cad5ef2b26964910f0",
+    "dirty": true
+  },
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 8.0,
+  "model": "dhruv_tcn",
+  "model_config_hash": "68e1e1627742",
+  "resumed": 0,
+  "run_hash": "5dfdc33e7dc4",
+  "seed": 3,
+  "started_at": "2026-12-17T00:16:04+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

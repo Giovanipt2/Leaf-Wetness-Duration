@@ -13,6 +13,7 @@ from leafwet.kit import (
     GBDT_ONLY_MAP,
     PHYSICS_OFF_FEATURES,
     SEQUENCE_MEMBER,
+    TCN_FAMILY,
     TCN_MEMBER,
     KitModel,
     KitSpec,
@@ -102,8 +103,9 @@ def test_member_flags_physics_switch() -> None:
     """Physics off turns off the TCN's physics switches only; saved flags are not modified."""
     flags = {"hourly_physics": True, "engineered_context": True, "daily_context": True}
     assert member_flags(TCN_MEMBER, flags, physics=True) == flags
-    off = member_flags(TCN_MEMBER, flags, physics=False)
-    assert off == {"hourly_physics": False, "engineered_context": False, "daily_context": True}
+    for member in TCN_FAMILY:
+        off = member_flags(member, flags, physics=False)
+        assert off == {"hourly_physics": False, "engineered_context": False, "daily_context": True}
     assert flags["hourly_physics"] is True
     assert member_flags(SEQUENCE_MEMBER, flags, physics=False) == flags
 

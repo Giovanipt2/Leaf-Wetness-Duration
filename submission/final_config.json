@@ -1,548 +1,6 @@
 {
-  "maps": {
-    "ensemble": {
-      "centres": [
-        0.0006376392906165407,
-        0.0013942326451044287,
-        0.0025884012308205508,
-        0.004717098323892361,
-        0.008661251787610255,
-        0.015568548854502668,
-        0.0312537285018068,
-        0.0646378161533541,
-        0.13509700258761007,
-        0.28934999941787226,
-        0.5600175175334007,
-        0.9611904804164919,
-        1.4640125479376955,
-        2.006607410432712,
-        2.6034765529174804,
-        3.2086035922138754,
-        3.829378211173764,
-        4.468853661863466,
-        5.09233196020958,
-        5.65922507145796,
-        6.196591985489651,
-        6.707006297454612,
-        7.186400351290924,
-        7.682733266026372,
-        8.147058253915844,
-        8.641611608554868,
-        9.139944125524146,
-        9.696298978350931,
-        10.259313448796807,
-        10.857735212005167,
-        11.528688536437686,
-        12.256125540497692,
-        13.04387282046285,
-        13.96717874677105,
-        14.940198978574182,
-        16.08533087082638,
-        17.51646117081175,
-        19.292001592340085,
-        21.556777258114188,
-        23.683030683194367
-      ],
-      "values": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.3,
-        0.8,
-        1.2,
-        1.9,
-        2.5,
-        3.2,
-        3.7,
-        4.2,
-        5.0,
-        5.7,
-        6.2,
-        6.6,
-        7.2,
-        7.6,
-        8.1,
-        8.6,
-        9.3,
-        9.7,
-        10.3,
-        10.9,
-        11.6,
-        12.3,
-        12.9,
-        14.0,
-        15.1,
-        15.9,
-        17.5,
-        19.3,
-        21.8,
-        24.0
-      ]
-    },
-    "lgbm_only": {
-      "centres": [
-        0.0,
-        0.0018515818329362139,
-        0.005579169667314157,
-        0.010151783585026976,
-        0.022070437629381757,
-        0.04902389118236937,
-        0.10004495677460756,
-        0.1973699852819989,
-        0.37205288883010146,
-        0.6482531477946044,
-        1.024824401669419,
-        1.4759441446088553,
-        1.9824481736293318,
-        2.532080279625928,
-        3.1155061195825517,
-        3.6667965188061573,
-        4.266163213323426,
-        4.863108714993595,
-        5.43835540718771,
-        5.9502743777324945,
-        6.434616490785397,
-        6.877862072331731,
-        7.3340363672670685,
-        7.779414275243297,
-        8.226548948889429,
-        8.720185374898914,
-        9.234081501369706,
-        9.770537575110325,
-        10.322296573259937,
-        10.930276542255505,
-        11.579068174877838,
-        12.290798582435897,
-        13.05223822006459,
-        13.915292747693234,
-        14.832054796338344,
-        15.900247493874394,
-        17.13475246196084,
-        18.65076202506765,
-        20.56843400654194,
-        23.02549349165776
-      ],
-      "values": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.5,
-        1.0,
-        1.6,
-        2.0,
-        2.5,
-        3.5,
-        3.9,
-        4.5,
-        5.6,
-        5.8,
-        6.3,
-        6.7,
-        7.2,
-        7.7,
-        8.1,
-        8.9,
-        9.2,
-        9.8,
-        10.6,
-        10.9,
-        11.6,
-        12.1,
-        13.0,
-        13.8,
-        14.9,
-        15.7,
-        17.2,
-        19.0,
-        21.1,
-        23.9
-      ]
-    }
-  },
+  "maps": {},
   "members": {
-    "gru": [
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 7,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 0,
-        "source": "runs/giovani_seq_gru_tune/giovani_seq_gru/seed_0"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 9,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 1,
-        "source": "runs/giovani_seq_gru_seeds12/giovani_seq_gru/seed_1"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 9,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 2,
-        "source": "runs/giovani_seq_gru_seeds12/giovani_seq_gru/seed_2"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 8,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 3,
-        "source": "runs/giovani_seq_gru_seeds34/giovani_seq_gru/seed_3"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 7,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 4,
-        "source": "runs/giovani_seq_gru_seeds34/giovani_seq_gru/seed_4"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 8,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 5,
-        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_5"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 12,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 6,
-        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_6"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 11,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 7,
-        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_7"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 11,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 8,
-        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_8"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_seq_gru",
-        "params": {
-          "aux_weight": 1.0,
-          "batch_size": 512,
-          "context": "basic",
-          "cv_max_epochs": 40,
-          "device": "auto",
-          "dropout": 0.3774992314058497,
-          "grad_clip": 1.0,
-          "hidden_size": 128,
-          "learning_rate": 0.001696404135917009,
-          "max_epochs": 5,
-          "num_layers": 1,
-          "patience": 6,
-          "weight_decay": 0.0001713436419711966,
-          "window_hours": 96
-        },
-        "seed": 9,
-        "source": "runs/giovani_seq_gru_seeds59/giovani_seq_gru/seed_9"
-      }
-    ],
-    "lgbm": [
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_gbdt_lgbm",
-        "params": {
-          "bagging_fraction": 0.8227705815493925,
-          "bagging_freq": 1,
-          "early_stopping_rounds": 100,
-          "feature_fraction": 0.6816339866340793,
-          "features": {
-            "calendar": true,
-            "ewm_alpha": 0.5,
-            "extra_physics": true,
-            "lag_days": 2,
-            "night_windows": "astronomical",
-            "physics": true,
-            "site": true,
-            "smoothing": true
-          },
-          "huber_delta": 1.0,
-          "lambda_l2": 0.04391812548480057,
-          "learning_rate": 0.037800233279588105,
-          "loss": "l1",
-          "min_data_in_leaf": 307,
-          "num_boost_round": 783,
-          "num_leaves": 114,
-          "outside_weight": 1.0,
-          "weights": "none"
-        },
-        "seed": 0,
-        "source": "runs/giovani_gbdt_lgbm_s5_combined/giovani_gbdt_lgbm/seed_0"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_gbdt_lgbm",
-        "params": {
-          "bagging_fraction": 0.8227705815493925,
-          "bagging_freq": 1,
-          "early_stopping_rounds": 100,
-          "feature_fraction": 0.6816339866340793,
-          "features": {
-            "calendar": true,
-            "ewm_alpha": 0.5,
-            "extra_physics": true,
-            "lag_days": 2,
-            "night_windows": "astronomical",
-            "physics": true,
-            "site": true,
-            "smoothing": true
-          },
-          "huber_delta": 1.0,
-          "lambda_l2": 0.04391812548480057,
-          "learning_rate": 0.037800233279588105,
-          "loss": "l1",
-          "min_data_in_leaf": 307,
-          "num_boost_round": 903,
-          "num_leaves": 114,
-          "outside_weight": 1.0,
-          "weights": "none"
-        },
-        "seed": 1,
-        "source": "runs/giovani_gbdt_lgbm_s5_combined/giovani_gbdt_lgbm/seed_1"
-      },
-      {
-        "data": {
-          "drop_flagged": true,
-          "regime": "indicator"
-        },
-        "flags": {},
-        "model": "giovani_gbdt_lgbm",
-        "params": {
-          "bagging_fraction": 0.8227705815493925,
-          "bagging_freq": 1,
-          "early_stopping_rounds": 100,
-          "feature_fraction": 0.6816339866340793,
-          "features": {
-            "calendar": true,
-            "ewm_alpha": 0.5,
-            "extra_physics": true,
-            "lag_days": 2,
-            "night_windows": "astronomical",
-            "physics": true,
-            "site": true,
-            "smoothing": true
-          },
-          "huber_delta": 1.0,
-          "lambda_l2": 0.04391812548480057,
-          "learning_rate": 0.037800233279588105,
-          "loss": "l1",
-          "min_data_in_leaf": 307,
-          "num_boost_round": 658,
-          "num_leaves": 114,
-          "outside_weight": 1.0,
-          "weights": "none"
-        },
-        "seed": 2,
-        "source": "runs/giovani_gbdt_lgbm_s5_combined/giovani_gbdt_lgbm/seed_2"
-      }
-    ],
     "tcn": [
       {
         "data": {
@@ -751,7 +209,7 @@
           "kernel_size": 3,
           "learning_rate": 0.001,
           "max_daily_delta": 6.0,
-          "max_epochs": 18,
+          "max_epochs": 8,
           "min_learning_rate": 1e-05,
           "other_climate_loss_weight": 0.25,
           "patience": 10,
@@ -762,7 +220,7 @@
           "wet_probability_threshold": 0.0
         },
         "seed": 3,
-        "source": "runs/dhruv_tcn_spatial_seeds39/dhruv_tcn/seed_3"
+        "source": "runs/yanis_tcn_spatial_seeds345/dhruv_tcn/seed_3"
       },
       {
         "data": {
@@ -806,7 +264,7 @@
           "kernel_size": 3,
           "learning_rate": 0.001,
           "max_daily_delta": 6.0,
-          "max_epochs": 14,
+          "max_epochs": 10,
           "min_learning_rate": 1e-05,
           "other_climate_loss_weight": 0.25,
           "patience": 10,
@@ -817,7 +275,7 @@
           "wet_probability_threshold": 0.0
         },
         "seed": 4,
-        "source": "runs/dhruv_tcn_spatial_seeds39/dhruv_tcn/seed_4"
+        "source": "runs/yanis_tcn_spatial_seeds345/dhruv_tcn/seed_4"
       },
       {
         "data": {
@@ -872,7 +330,237 @@
           "wet_probability_threshold": 0.0
         },
         "seed": 5,
-        "source": "runs/dhruv_tcn_spatial_seeds39/dhruv_tcn/seed_5"
+        "source": "runs/yanis_tcn_spatial_seeds345/dhruv_tcn/seed_5"
+      }
+    ],
+    "tcn_bigru": [
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "drop_pre"
+        },
+        "flags": {
+          "climate_balanced_objective": false,
+          "daily_context": true,
+          "engineered_context": true,
+          "extra_daily_lags": true,
+          "hourly_diffs": true,
+          "hourly_physics": true,
+          "log_transforms": true,
+          "use_bigru_tail": true,
+          "use_daily_calibration": true,
+          "use_daily_hurdle": false,
+          "use_hourly_hurdle": true
+        },
+        "model": "dhruv_tcn_hybrid",
+        "params": {
+          "batch_size": 128,
+          "bigru_hidden": 48,
+          "cond_dim": 48,
+          "cv_max_epochs": 50,
+          "daily_bce_weight": 0.1,
+          "daily_hidden_dim": 80,
+          "daily_loss_weight": 1.0,
+          "device": "auto",
+          "dilations": [
+            1,
+            2,
+            4,
+            8
+          ],
+          "dropout": 0.25,
+          "future_hours": 6,
+          "grad_clip_norm": 1.0,
+          "hidden_channels": 80,
+          "history_hours": 36,
+          "hourly_bce_weight": 0.1,
+          "hourly_loss_weight": 0.15,
+          "hourly_sum_loss_weight": 0.25,
+          "interpolation_max_gap_hours": 3,
+          "kernel_size": 3,
+          "learning_rate": 0.001,
+          "lr_t_max": 32,
+          "lr_warmup_epochs": 2,
+          "max_daily_delta": 6.0,
+          "max_epochs": 10,
+          "min_learning_rate": 1e-05,
+          "other_climate_loss_weight": 0.25,
+          "patience": 10,
+          "weight_decay": 0.0002,
+          "wet_epsilon": 0.05,
+          "wet_probability_threshold": 0.0
+        },
+        "seed": 0,
+        "source": "runs/yanis_hybrid_spatial/dhruv_tcn_hybrid/seed_0"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "drop_pre"
+        },
+        "flags": {
+          "climate_balanced_objective": false,
+          "daily_context": true,
+          "engineered_context": true,
+          "extra_daily_lags": true,
+          "hourly_diffs": true,
+          "hourly_physics": true,
+          "log_transforms": true,
+          "use_bigru_tail": true,
+          "use_daily_calibration": true,
+          "use_daily_hurdle": false,
+          "use_hourly_hurdle": true
+        },
+        "model": "dhruv_tcn_hybrid",
+        "params": {
+          "batch_size": 128,
+          "bigru_hidden": 48,
+          "cond_dim": 48,
+          "cv_max_epochs": 50,
+          "daily_bce_weight": 0.1,
+          "daily_hidden_dim": 80,
+          "daily_loss_weight": 1.0,
+          "device": "auto",
+          "dilations": [
+            1,
+            2,
+            4,
+            8
+          ],
+          "dropout": 0.25,
+          "future_hours": 6,
+          "grad_clip_norm": 1.0,
+          "hidden_channels": 80,
+          "history_hours": 36,
+          "hourly_bce_weight": 0.1,
+          "hourly_loss_weight": 0.15,
+          "hourly_sum_loss_weight": 0.25,
+          "interpolation_max_gap_hours": 3,
+          "kernel_size": 3,
+          "learning_rate": 0.001,
+          "lr_t_max": 32,
+          "lr_warmup_epochs": 2,
+          "max_daily_delta": 6.0,
+          "max_epochs": 8,
+          "min_learning_rate": 1e-05,
+          "other_climate_loss_weight": 0.25,
+          "patience": 10,
+          "weight_decay": 0.0002,
+          "wet_epsilon": 0.05,
+          "wet_probability_threshold": 0.0
+        },
+        "seed": 1,
+        "source": "runs/yanis_hybrid_spatial/dhruv_tcn_hybrid/seed_1"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "drop_pre"
+        },
+        "flags": {
+          "climate_balanced_objective": false,
+          "daily_context": true,
+          "engineered_context": true,
+          "extra_daily_lags": true,
+          "hourly_diffs": true,
+          "hourly_physics": true,
+          "log_transforms": true,
+          "use_bigru_tail": true,
+          "use_daily_calibration": true,
+          "use_daily_hurdle": false,
+          "use_hourly_hurdle": true
+        },
+        "model": "dhruv_tcn_hybrid",
+        "params": {
+          "batch_size": 128,
+          "bigru_hidden": 48,
+          "cond_dim": 48,
+          "cv_max_epochs": 50,
+          "daily_bce_weight": 0.1,
+          "daily_hidden_dim": 80,
+          "daily_loss_weight": 1.0,
+          "device": "auto",
+          "dilations": [
+            1,
+            2,
+            4,
+            8
+          ],
+          "dropout": 0.25,
+          "future_hours": 6,
+          "grad_clip_norm": 1.0,
+          "hidden_channels": 80,
+          "history_hours": 36,
+          "hourly_bce_weight": 0.1,
+          "hourly_loss_weight": 0.15,
+          "hourly_sum_loss_weight": 0.25,
+          "interpolation_max_gap_hours": 3,
+          "kernel_size": 3,
+          "learning_rate": 0.001,
+          "lr_t_max": 32,
+          "lr_warmup_epochs": 2,
+          "max_daily_delta": 6.0,
+          "max_epochs": 11,
+          "min_learning_rate": 1e-05,
+          "other_climate_loss_weight": 0.25,
+          "patience": 10,
+          "weight_decay": 0.0002,
+          "wet_epsilon": 0.05,
+          "wet_probability_threshold": 0.0
+        },
+        "seed": 2,
+        "source": "runs/yanis_hybrid_spatial/dhruv_tcn_hybrid/seed_2"
+      }
+    ],
+    "tft": [
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "drop_pre"
+        },
+        "flags": {
+          "climate_balanced_objective": false,
+          "daily_context": true,
+          "engineered_context": true,
+          "hourly_diffs": true,
+          "hourly_physics": true,
+          "log_transforms": true,
+          "use_daily_calibration": true,
+          "use_daily_hurdle": true,
+          "use_hourly_hurdle": true
+        },
+        "model": "yanis_tft",
+        "params": {
+          "attention_heads": 4,
+          "batch_size": 128,
+          "cond_dim": 48,
+          "cv_max_epochs": 60,
+          "daily_bce_weight": 0.1,
+          "daily_hidden_dim": 96,
+          "daily_loss_weight": 1.0,
+          "device": "auto",
+          "dropout": 0.2,
+          "grad_clip_norm": 1.0,
+          "hidden_channels": 96,
+          "history_hours": 24,
+          "hourly_bce_weight": 0.1,
+          "hourly_loss_weight": 0.15,
+          "hourly_sum_loss_weight": 0.25,
+          "interpolation_max_gap_hours": 3,
+          "learning_rate": 0.001,
+          "max_daily_delta": 6.0,
+          "max_epochs": 12,
+          "min_learning_rate": 1e-05,
+          "other_climate_loss_weight": 0.25,
+          "patience": 10,
+          "threshold_grid_step": 0.025,
+          "tune_wet_probability_threshold": false,
+          "weight_decay": 0.0001,
+          "wet_epsilon": 0.05,
+          "wet_probability_threshold": 0.0
+        },
+        "seed": 0,
+        "source": "runs/yanis_tft_spatial/yanis_tft/seed_0"
       },
       {
         "data": {
@@ -890,8 +578,9 @@
           "use_daily_hurdle": true,
           "use_hourly_hurdle": true
         },
-        "model": "dhruv_tcn",
+        "model": "yanis_tft",
         "params": {
+          "attention_heads": 4,
           "batch_size": 128,
           "cond_dim": 48,
           "cv_max_epochs": 60,
@@ -899,12 +588,6 @@
           "daily_hidden_dim": 96,
           "daily_loss_weight": 1.0,
           "device": "auto",
-          "dilations": [
-            1,
-            2,
-            4,
-            8
-          ],
           "dropout": 0.2,
           "grad_clip_norm": 1.0,
           "hidden_channels": 96,
@@ -913,10 +596,9 @@
           "hourly_loss_weight": 0.15,
           "hourly_sum_loss_weight": 0.25,
           "interpolation_max_gap_hours": 3,
-          "kernel_size": 3,
           "learning_rate": 0.001,
           "max_daily_delta": 6.0,
-          "max_epochs": 15,
+          "max_epochs": 10,
           "min_learning_rate": 1e-05,
           "other_climate_loss_weight": 0.25,
           "patience": 10,
@@ -926,8 +608,8 @@
           "wet_epsilon": 0.05,
           "wet_probability_threshold": 0.0
         },
-        "seed": 6,
-        "source": "runs/dhruv_tcn_spatial_seeds39/dhruv_tcn/seed_6"
+        "seed": 1,
+        "source": "runs/yanis_tft_spatial/yanis_tft/seed_1"
       },
       {
         "data": {
@@ -945,8 +627,9 @@
           "use_daily_hurdle": true,
           "use_hourly_hurdle": true
         },
-        "model": "dhruv_tcn",
+        "model": "yanis_tft",
         "params": {
+          "attention_heads": 4,
           "batch_size": 128,
           "cond_dim": 48,
           "cv_max_epochs": 60,
@@ -954,12 +637,6 @@
           "daily_hidden_dim": 96,
           "daily_loss_weight": 1.0,
           "device": "auto",
-          "dilations": [
-            1,
-            2,
-            4,
-            8
-          ],
           "dropout": 0.2,
           "grad_clip_norm": 1.0,
           "hidden_channels": 96,
@@ -968,10 +645,9 @@
           "hourly_loss_weight": 0.15,
           "hourly_sum_loss_weight": 0.25,
           "interpolation_max_gap_hours": 3,
-          "kernel_size": 3,
           "learning_rate": 0.001,
           "max_daily_delta": 6.0,
-          "max_epochs": 18,
+          "max_epochs": 12,
           "min_learning_rate": 1e-05,
           "other_climate_loss_weight": 0.25,
           "patience": 10,
@@ -981,36 +657,132 @@
           "wet_epsilon": 0.05,
           "wet_probability_threshold": 0.0
         },
-        "seed": 7,
-        "source": "runs/dhruv_tcn_spatial_seeds39/dhruv_tcn/seed_7"
+        "seed": 2,
+        "source": "runs/yanis_tft_spatial/yanis_tft/seed_2"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "drop_pre"
+        },
+        "flags": {
+          "climate_balanced_objective": false,
+          "daily_context": true,
+          "engineered_context": true,
+          "hourly_diffs": true,
+          "hourly_physics": true,
+          "log_transforms": true,
+          "use_daily_calibration": true,
+          "use_daily_hurdle": true,
+          "use_hourly_hurdle": true
+        },
+        "model": "yanis_tft",
+        "params": {
+          "attention_heads": 4,
+          "batch_size": 128,
+          "cond_dim": 48,
+          "cv_max_epochs": 60,
+          "daily_bce_weight": 0.1,
+          "daily_hidden_dim": 96,
+          "daily_loss_weight": 1.0,
+          "device": "auto",
+          "dropout": 0.2,
+          "grad_clip_norm": 1.0,
+          "hidden_channels": 96,
+          "history_hours": 24,
+          "hourly_bce_weight": 0.1,
+          "hourly_loss_weight": 0.15,
+          "hourly_sum_loss_weight": 0.25,
+          "interpolation_max_gap_hours": 3,
+          "learning_rate": 0.001,
+          "max_daily_delta": 6.0,
+          "max_epochs": 14,
+          "min_learning_rate": 1e-05,
+          "other_climate_loss_weight": 0.25,
+          "patience": 10,
+          "threshold_grid_step": 0.025,
+          "tune_wet_probability_threshold": false,
+          "weight_decay": 0.0001,
+          "wet_epsilon": 0.05,
+          "wet_probability_threshold": 0.0
+        },
+        "seed": 3,
+        "source": "runs/yanis_tft_spatial_seeds34/yanis_tft/seed_3"
+      },
+      {
+        "data": {
+          "drop_flagged": true,
+          "regime": "drop_pre"
+        },
+        "flags": {
+          "climate_balanced_objective": false,
+          "daily_context": true,
+          "engineered_context": true,
+          "hourly_diffs": true,
+          "hourly_physics": true,
+          "log_transforms": true,
+          "use_daily_calibration": true,
+          "use_daily_hurdle": true,
+          "use_hourly_hurdle": true
+        },
+        "model": "yanis_tft",
+        "params": {
+          "attention_heads": 4,
+          "batch_size": 128,
+          "cond_dim": 48,
+          "cv_max_epochs": 60,
+          "daily_bce_weight": 0.1,
+          "daily_hidden_dim": 96,
+          "daily_loss_weight": 1.0,
+          "device": "auto",
+          "dropout": 0.2,
+          "grad_clip_norm": 1.0,
+          "hidden_channels": 96,
+          "history_hours": 24,
+          "hourly_bce_weight": 0.1,
+          "hourly_loss_weight": 0.15,
+          "hourly_sum_loss_weight": 0.25,
+          "interpolation_max_gap_hours": 3,
+          "learning_rate": 0.001,
+          "max_daily_delta": 6.0,
+          "max_epochs": 12,
+          "min_learning_rate": 1e-05,
+          "other_climate_loss_weight": 0.25,
+          "patience": 10,
+          "threshold_grid_step": 0.025,
+          "tune_wet_probability_threshold": false,
+          "weight_decay": 0.0001,
+          "wet_epsilon": 0.05,
+          "wet_probability_threshold": 0.0
+        },
+        "seed": 4,
+        "source": "runs/yanis_tft_spatial_seeds34/yanis_tft/seed_4"
       }
     ]
   },
   "provenance": {
-    "built_utc": "2026-12-17T03:52:30+00:00",
-    "commit": "29bf9ccf8d5260f9ce88837f5d85cf41ca49c2e7",
-    "ensemble_run": "giovani_ens_night_default",
+    "built_utc": "2026-12-17T09:00:36+00:00",
+    "commit": "3a6880245593ada186ce8db3caa0d4f7541a2225",
+    "ensemble_run": null,
     "frozen_candidate": null,
     "members": {
-      "gru": [
-        "giovani_seq_gru_tune",
-        "giovani_seq_gru_seeds12",
-        "giovani_seq_gru_seeds34",
-        "giovani_seq_gru_seeds59"
-      ],
-      "lgbm": [
-        "giovani_gbdt_lgbm_s5_combined"
-      ],
       "tcn": [
         "dhruv_tcn_spatial_v1",
         "dhruv_tcn_spatial_seeds12",
-        "dhruv_tcn_spatial_seeds39"
+        "yanis_tcn_spatial_seeds345"
+      ],
+      "tcn_bigru": [
+        "yanis_hybrid_spatial"
+      ],
+      "tft": [
+        "yanis_tft_spatial",
+        "yanis_tft_spatial_seeds34"
       ]
     }
   },
   "weights": {
-    "gru": 0.16608779650483907,
-    "lgbm": 0.005915049693297742,
-    "tcn": 0.8279971538018632
+    "tcn": 0.2,
+    "tcn_bigru": 0.25,
+    "tft": 0.55
   }
 }

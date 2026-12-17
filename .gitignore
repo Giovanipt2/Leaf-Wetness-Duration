@@ -51,3 +51,6 @@ catboost_info/
 
 # Logs of scripts/run_queue.sh
 logs/
+
+# Teammates' private bundles (OOF predictions contain the training labels; never committed)
+yanis_ensemble*_bundle/

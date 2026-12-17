@@ -3,6 +3,7 @@
 import math
 import os
 import tempfile
+from collections.abc import Callable
 from typing import Any, Self
 
 import numpy as np
@@ -391,6 +392,10 @@ class TCNModel(BaseModel):
 
     def _param(self, key: str) -> Any:
         return self.params.get(key, DEFAULTS[key])
+
+    def _net_class(self) -> Callable[..., TCNNet]:
+        """Network constructor; subclasses swap the backbone here (yanis_tft)."""
+        return TCNNet
 
     @staticmethod
     def _climate_types(station_ids: np.ndarray) -> np.ndarray:
@@ -956,7 +961,7 @@ class TCNModel(BaseModel):
         use_daily_hurdle = bool(self.flags.get("use_daily_hurdle", True))
         use_daily_calibration = bool(self.flags.get("use_daily_calibration", True))
 
-        self.net_ = TCNNet(
+        self.net_ = self._net_class()(
             seq_channels=len(self.seq_feature_names_),
             static_size=len(self.static_feature_names_),
             daily_size=len(self.daily_feature_names_),

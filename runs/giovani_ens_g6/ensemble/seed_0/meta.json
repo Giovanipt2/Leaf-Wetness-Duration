@@ -1,0 +1,53 @@
+{
+  "cost": {},
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_ens_g6",
+  "final_weights": {
+    "yanis_hybrid_spatial": 0.35090070511619376,
+    "yanis_tft_spatial+yanis_tft_spatial_seeds34": 0.6490992948838062
+  },
+  "fit_time_s": 0.0,
+  "fold_weights": {
+    "0": [
+      0.6209377946938311,
+      0.3790622053061689
+    ],
+    "1": [
+      0.6476349221773791,
+      0.35236507782262094
+    ],
+    "2": [
+      0.6801923651456835,
+      0.31980763485431657
+    ],
+    "3": [
+      0.5969461911879842,
+      0.4030538088120158
+    ],
+    "4": [
+      0.6806979330381385,
+      0.3193020669618614
+    ]
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "members": [
+    "yanis_tft_spatial+yanis_tft_spatial_seeds34",
+    "yanis_hybrid_spatial"
+  ],
+  "model": "ensemble",
+  "run_hash": "giovani_ens_g6",
+  "seed": 0,
+  "status": "completed",
+  "view": "spatial"
+}

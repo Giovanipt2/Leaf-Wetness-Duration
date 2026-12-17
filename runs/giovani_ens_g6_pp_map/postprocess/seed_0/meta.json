@@ -1,0 +1,34 @@
+{
+  "cost": {},
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_ens_g6_pp_map",
+  "final_threshold": 0.0,
+  "fit_time_s": 0.0,
+  "fold_thresholds": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "map_points": 33,
+  "method": "map",
+  "model": "postprocess",
+  "run_hash": "giovani_ens_g6_pp_map",
+  "seed": 0,
+  "source": "giovani_ens_g6",
+  "status": "completed",
+  "view": "spatial"
+}

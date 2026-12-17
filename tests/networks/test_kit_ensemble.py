@@ -92,3 +92,38 @@ def test_kit_with_a_tcn_member(tmp_path: Path, physics: bool) -> None:
     test = write_station_folder(tmp_path / "test", ["44026001"], [2023], 12)
     predictions = KitModel(spec, physics_features=physics).fit(train).predict(test)
     assert len(predictions) == 13 and np.isfinite(predictions["dh"]).all()
+
+
+NETWORKS = {"tcn": "dhruv_tcn", "tft": "yanis_tft", "tcn_bigru": "dhruv_tcn_hybrid"}
+"""Members of the selected ensemble → model."""
+
+SMALL = {
+    "hidden_channels": 16, "cond_dim": 8, "daily_hidden_dim": 16, "max_epochs": 1,
+    "batch_size": 32, "device": "cpu",
+}  # fmt: skip
+"""Small, fast network settings."""
+
+
+@pytest.mark.parametrize(
+    "switches",
+    [{}, {"attention_model": False}, {"recurrent_model": False}, {"physics_features": False}],
+)
+def test_selected_ensemble_and_ablations(tmp_path: Path, switches: dict) -> None:
+    """TCN, TFT and TCN-BiGRU: the prediction is the rescaled average of the active members."""
+    members = {}
+    for name, model in NETWORKS.items():
+        config = load_model_config(model, overrides={"params": SMALL})
+        params = {**config.params, "cv_max_epochs": 60}
+        members[name] = [MemberRun(model, 0, params, DATA, "", dict(config.flags))]
+    spec = KitSpec(members, {"tcn": 0.2, "tft": 0.55, "tcn_bigru": 0.25}, {})
+    train = write_station_folder(tmp_path / "train", TRAIN_STATIONS, [2022], 12)
+    test = write_station_folder(tmp_path / "test", ["44026001"], [2023], 12)
+    model = KitModel(spec, **switches).fit(train)
+    off = {"attention_model": "tft", "recurrent_model": "tcn_bigru"}
+    active = [name for name in NETWORKS if name not in {off.get(switch) for switch in switches}]
+    assert list(model.models_) == active
+    weights = np.array([spec.weights[name] for name in active])
+    parts = np.array([model._member_prediction(name, test) for name in active])
+    predictions = model.predict(test)
+    assert len(predictions) == 13
+    np.testing.assert_allclose(predictions["dh"], weights @ parts / weights.sum(), atol=1e-6)

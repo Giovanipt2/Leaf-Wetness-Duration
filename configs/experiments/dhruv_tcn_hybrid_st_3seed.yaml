@@ -1,0 +1,4 @@
+name: dhruv_tcn_hybrid_st_3seed
+model: dhruv_tcn_hybrid
+seeds: [0, 1, 2]
+view: spatiotemporal

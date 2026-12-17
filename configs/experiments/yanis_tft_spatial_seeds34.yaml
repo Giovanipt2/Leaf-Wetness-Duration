@@ -1,0 +1,5 @@
+# Seeds 3-4 of the TFT, to average with yanis_tft_spatial.
+name: yanis_tft_spatial_seeds34
+model: yanis_tft
+seeds: [3, 4]
+view: spatial
