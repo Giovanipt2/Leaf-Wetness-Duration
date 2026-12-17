@@ -1,0 +1,5 @@
+# TFT on the spatial view, to join Giovani's ensembles (reference: giovani_ens_e8).
+name: yanis_tft_spatial
+model: yanis_tft
+seeds: [0, 1, 2]
+view: spatial

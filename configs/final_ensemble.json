@@ -1,0 +1,21 @@
+{
+  "members": {
+    "tcn": [
+      "dhruv_tcn_spatial_v1",
+      "dhruv_tcn_spatial_seeds12",
+      "yanis_tcn_spatial_seeds345"
+    ],
+    "tft": [
+      "yanis_tft_spatial",
+      "yanis_tft_spatial_seeds34"
+    ],
+    "tcn_bigru": [
+      "yanis_hybrid_spatial"
+    ]
+  },
+  "weights": {
+    "tcn": 0.2,
+    "tft": 0.55,
+    "tcn_bigru": 0.25
+  }
+}

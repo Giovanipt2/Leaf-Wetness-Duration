@@ -1,0 +1,51 @@
+{
+  "cost": {
+    "fit_time_s": 949.226334,
+    "flops_per_sample": 25163136.0,
+    "model_size_bytes": 1621357.0,
+    "n_parameters": 391204.0,
+    "predict_ms_per_1k_rows": 52.105457,
+    "predict_time_s": 7.263877
+  },
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "dhruv_tcn_tune",
+  "finished_at": "2026-12-17T03:50:29+00:00",
+  "fit_time_s": 949.226,
+  "flags": {
+    "climate_balanced_objective": false,
+    "daily_context": true,
+    "engineered_context": true,
+    "hourly_diffs": true,
+    "hourly_physics": true,
+    "log_transforms": true,
+    "use_daily_calibration": true,
+    "use_daily_hurdle": true,
+    "use_hourly_hurdle": true
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "git": {
+    "branch": "step-3.5-ensemble",
+    "commit": "29bf9ccf8d5260f9ce88837f5d85cf41ca49c2e7",
+    "dirty": false
+  },
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": true,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "median_best_epoch": 6.0,
+  "model": "dhruv_tcn",
+  "model_config_hash": "c911a2bc0aff",
+  "resumed": 0,
+  "run_hash": "b0b62224a9cd",
+  "seed": 0,
+  "started_at": "2026-12-17T03:34:31+00:00",
+  "status": "completed",
+  "view": "spatial"
+}

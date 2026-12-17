@@ -1,2 +1,10 @@
 submitted_at,file,sha256,mean_dh,message
 2026-12-15T17:22:29+00:00,giovani_gbdt_lgbm_s0_best.csv,55499176e8dc,7.6098,"B LightGBM coarse-tuned, 3 seeds, CV main 2.710"
+2026-12-16T21:39:21+00:00,frozen_2026-12-16_dhruv_tcn_spatial_v1__dhruv_tcn_spatial_seeds12.csv,a39819ddcc6c,7.7828,TCN (3 seeds) - CV 2.434
+2026-12-16T21:43:39+00:00,frozen_2026-12-16_giovani_ens_e8_pp_map.csv,1324b8525c67,7.732,e8 ensemble (GRU + LightGBM + TCN + median map) - CV 2.421
+2026-12-16T23:58:51+00:00,yanis_ensemble.csv,6a7153c355ba,7.778,"TCN 20% + TFT 55% + TCN-BiGRU 25% (3+2+2 seeds), trained on all stations"
+2026-12-17T13:11:46+00:00,kit_ens14_full_t4.csv,86d0c187c986,7.7259,"Final ensemble, 14 nets (code kit, T4) - CV 2.378"
+2026-12-17T13:14:03+00:00,frozen_2026-12-17_ens14_full.csv,a6891d6b1d2e,7.7891,"Full ensemble, 14 nets (lw predict, reference for member ablations) - CV 2.377"
+2026-12-17T13:16:32+00:00,frozen_2026-12-17_ens14_no_tft.csv,53e00b80358f,7.7785,"Ablation: no TFT (TCN 0.44 + TCN-BiGRU 0.56, lw predict) - CV 2.392"
+2026-12-17T13:26:31+00:00,frozen_2026-12-17_ens14_no_tcn_bigru.csv,567bd88a8ef2,7.7872,"Ablation: no TCN-BiGRU (TCN 0.27 + TFT 0.73, lw predict) - CV 2.382"
+2026-12-17T13:28:21+00:00,frozen_2026-12-17_ens14_nophysics.csv,d6285d1e1034,7.7764,"Ablation: no physics features (code kit, MPS) - CV TFT seed 0 +0.070"

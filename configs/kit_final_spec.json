@@ -1,0 +1,19 @@
+{
+  "members": {
+    "gru": [
+      "giovani_seq_gru_tune",
+      "giovani_seq_gru_seeds12",
+      "giovani_seq_gru_seeds34",
+      "giovani_seq_gru_seeds59"
+    ],
+    "lgbm": [
+      "giovani_gbdt_lgbm_s5_combined"
+    ],
+    "tcn": [
+      "dhruv_tcn_spatial_v1",
+      "dhruv_tcn_spatial_seeds12",
+      "dhruv_tcn_spatial_seeds39"
+    ]
+  },
+  "ensemble_run": "giovani_ens_night_default"
+}

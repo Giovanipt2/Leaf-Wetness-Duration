@@ -1,0 +1,6 @@
+# Dhruv's TCN + BiGRU on the spatial view, 3 seeds, to join Giovani's ensembles
+# (reference: giovani_ens_e8).
+name: yanis_hybrid_spatial
+model: dhruv_tcn_hybrid
+seeds: [0, 1, 2]
+view: spatial

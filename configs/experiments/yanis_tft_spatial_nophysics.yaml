@@ -1,0 +1,10 @@
+# Physics ablation of the TFT member: seed 0 without the hourly physics channels and the
+# engineered daily physics features (the kit's physics_features=False for the TCN family).
+name: yanis_tft_spatial_nophysics
+model: yanis_tft
+seeds: [0]
+view: spatial
+overrides:
+  flags:
+    hourly_physics: false
+    engineered_context: false

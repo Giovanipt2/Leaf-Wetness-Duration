@@ -1,0 +1,33 @@
+{
+  "cost": {},
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "yanis_ens14_tcn_tft_hybrid",
+  "final_weights": {
+    "dhruv_tcn_spatial_v1+dhruv_tcn_spatial_seeds12+yanis_tcn_spatial_seeds345": 0.2,
+    "yanis_hybrid_spatial": 0.25,
+    "yanis_tft_spatial+yanis_tft_spatial_seeds34": 0.55
+  },
+  "fit_time_s": 0.0,
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "machine": {
+    "cpu_count": 96,
+    "cuda_available": true,
+    "cuda_device": "Tesla T4",
+    "hostname": "a50e222f9f66",
+    "mps_available": false,
+    "numpy": "2.5.5",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.15.0"
+  },
+  "members": [
+    "dhruv_tcn_spatial_v1+dhruv_tcn_spatial_seeds12+yanis_tcn_spatial_seeds345",
+    "yanis_tft_spatial+yanis_tft_spatial_seeds34",
+    "yanis_hybrid_spatial"
+  ],
+  "model": "ensemble",
+  "run_hash": "yanis_ens14_tcn_tft_hybrid",
+  "seed": 0,
+  "status": "completed",
+  "view": "spatial"
+}

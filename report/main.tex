@@ -1,10 +1,12 @@
 % Report of team "Janaqi Fan Club" — Leaf Wetness Duration Hackathon 2026 (IMT Mines Alès / INRAE).
-% Constraints (subject §5): at most 5 pages; preprocessing, models, results; a section named
-% "Original contributions" (at most 3 items, each under 150 words, followed by a short ablation
-% study); a section "Declaration of the use of generative AI".
-% Build: tectonic report/main.tex   (tables/ and figures/ are generated from runs/: never by hand)
-% Page budget: 1 Data & preprocessing 1.0 | 2 Models 1.25 | 3 Results 1.25 |
-%              4 Original contributions 1.0 | 5 GenAI 0.25 | references 0.25
+% Requirements: subject §5 (at most 5 pages; preprocessing, models, results; a section named
+% "Original contributions", at most 3 items, each under 150 words, followed by a short ablation
+% study; a section "Declaration of the use of generative AI") and organisers' e-mail of 17/12
+% (focus on methods and results; ablation = 1 full score + 1 score per contribution). Due 16:00.
+% Build: tectonic report/main.tex
+% Page budget: abstract + 1 Approach 0.5 | 2 Data, insights, validation 1.2 | 3 Methods 0.9 |
+%              4 Original contributions + ablation 1.0 | 5 Results 0.7 | 6 Negative results and
+%              limitations 0.35 | 7 Conclusion 0.1 | GenAI 0.15 | references 0.2
 
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=1.8cm]{geometry}
@@ -13,17 +15,21 @@
 \usepackage{microtype}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{caption}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{figures/}}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\ph}[1]{\textcolor{red}{[#1]}}
+\captionsetup{font=small,skip=3pt}
 
 \title{Daily leaf wetness duration at unseen stations:\\
-an hourly sequence model with physics features}
-\author{Team \emph{Janaqi Fan Club}: Giovani Mambrim Leme, Dhruv Gupta, Yanis Blot,
+an ensemble of hourly hurdle networks}
+\author{Team \emph{Janaqi Fan Club}\\Giovani Mambrim Leme, Dhruv Gupta, Yanis Blot,
 Abdelbasset el Hamrit}
 \date{Hackathon 2026, IMT Mines Alès / INRAE --- 17 December 2026}
 
@@ -31,196 +37,310 @@ Abdelbasset el Hamrit}
 \maketitle
 
 \begin{abstract}
-We nowcast the daily leaf wetness duration $dh$ (0--24\,h) at 14 unseen INRAE stations for 2024
-and 2026 from standard daily and hourly weather inputs. Our final model averages an hourly
-bidirectional GRU, which predicts the 24 hourly wetness fractions and sums them, with a LightGBM
-on physics features derived from our exploratory analysis; cross-validated weights and a monotone
-median map complete it. On a station-wise cross-validation balanced by climate type its MAE is
-2.517\,h (clean days, 2019 onwards), against 2.992\,h for LightGBM on the raw inputs; public
-leaderboard \todo{score}. Two attempts to add the missing night-time information (ERA5 reanalysis,
-a physical leaf-water simulation) did not help: the remaining error is mostly a site and sensor
-information limit.
+We predict the daily leaf wetness duration $dh$ (0--24\,h) at 14 unseen INRAE stations for 2024
+and 2026 from standard daily and hourly weather inputs. Our exploratory analysis showed that the
+target is the sum of an almost binary, mostly nocturnal hourly signal; we therefore model every
+hour with a \emph{hurdle} network (probability that the hour is wet $\times$ wet fraction) and
+sum the hours. Three original contributions are built on this backbone: physics-informed inputs,
+a Temporal Fusion Transformer member and a recurrent member that reads the dawn of the next day.
+The final model averages 14 networks. On a station-wise cross-validation balanced by climate type
+its MAE is 2.378\,h, against 2.992\,h for LightGBM on the raw inputs; on the public leaderboard
+it scores 2.369\,h, our best submission. In the ablation, the physics inputs matter most
+($+0.096$\,h on the leaderboard without them); the recurrent member helps on both benches, the
+attention member in cross-validation only. The stations with the largest remaining error are
+those with a systematic offset that the weather inputs cannot explain, which points to micro-climate measurements as the
+next step for the network.
 \end{abstract}
 
 % ------------------------------------------------------------------------------------------------
-\section{Data and preprocessing}\label{sec:data}
-% Sources: docs/EDA_FINDINGS.md, DEC-012, DEC-021, DEC-025, DEC-034, DEC-037, DEC-040, DEC-052.
+\section{Approach}\label{sec:approach}
+% How we tackled the project (asked by the jury). Sources: PROJECT_DEFINITION, DECISIONS.
 
-\paragraph{Data and rules.}
-The 39 training stations cover 2015--2023 and 2025 (daily and hourly inputs, daily target $dh$
-equal to the sum of the hourly wetness $h$ over the civil day); the 14 test stations cover 2024
-and 2026. The loader only accepts allowed station-years, everything learned (scaling, imputation,
-thresholds) is learned inside \texttt{fit}, and test-year inputs only feed \texttt{predict}.
-
-\paragraph{Cleaning.}
-Inputs: rounding overshoots are clipped, physically impossible values become missing, and days
-with impossible values in several variables are treated as corrupted; the same rules run in
-\texttt{fit} and \texttt{predict}. Targets: 3.6\,\% of the training days show sensor failures
-(30-day runs of 0\,h in wet seasons, week-long constant non-zero values, 0\,h on rainy days, daily
-and hourly records that disagree). Their targets are \emph{masked, never deleted}: the inputs of
-these days remain available to the history windows of their neighbours. Out of fold, flagged days
-had an MAE of 8.2\,h against 3.0\,h for clean days.
-
-\paragraph{A measurement regime change.}
-The relation between $dh$ and humidity shifted during 2018 at 37 of 38 stations (median +2.2\,h of
-residual wetness afterwards, share of fully wet hours from 18--19\,\% to 24--29\,\%), which weather
-does not explain (likely a sensor or processing change). The test years are post-2018, so the
-models receive a \texttt{post\_2018} indicator instead of discarding the early years.
-
-\paragraph{Validation.}
-Five folds of whole stations, stratified by climate type (Joly et al.~\cite{joly2010typology}
-typology, which we derived for the training stations). The ranking metric is the MAE averaged
-over the climate types of the test, on clean days from 2019 (the test is post-regime and balanced
-by climate). A change is adopted only when the whole 90\,\% interval of a paired station
-bootstrap, stratified by climate, lies below zero, on 3-seed averages. The protocol is
-calibrated: our first submission scored 2.710\,h in CV and 2.690\,h on the public leaderboard.
+We worked in a fixed order: (i) turn the rules into code-level guards; (ii) explore the data and
+write down a decision for every question it raised; (iii) fix the validation protocol and an
+adoption rule \emph{before} training any model; (iv) start from simple baselines and move to
+hourly sequence models (GRU, temporal convolutional network, then attention and recurrent
+variants); (v) combine the best members. Every idea went through the same statistical rule
+(Section~\ref{sec:data}); the rejected ones are listed in Section~\ref{sec:negative}. The three
+contributions answer findings of Table~\ref{tab:insights}: the physics of dew (C1), interactions
+between distant hours (C2) and nights that cross midnight (C3). Rules: no data of the test
+stations, no data of the test years for training or tuning (the training folder only holds
+2015--2023 and 2025; history windows never cross into 2024), no external wetness data; test-year
+inputs only feed \texttt{predict}. The climate type of a test station (metadata of the published
+typology, not a measurement) only selects imputation medians learned in \texttt{fit}.
 
 % ------------------------------------------------------------------------------------------------
-\section{Models}\label{sec:models}
-% Sources: DEC-044, DEC-054, DEC-057, DEC-058, DEC-060, DEC-064.
+\section{Data, insights and validation}\label{sec:data}
+% Sources: docs/EDA_FINDINGS.md (D-hourly-target, D-features, D-station-bias, D-years,
+% D-clean-sensor, D-day-boundary), post-hoc diagnostics of the ensembles.
 
-\paragraph{Physics features.}
-From the hourly records of each civil day: dew point and dew-point depression, vapour-pressure
-deficit, hours with relative humidity $\geq$ 90 and 95\,\% (night and day), the longest humid run,
-rain hours and hours since the last rain, calm night hours, dew-favourable hours (small
-depression, calm, night) and radiative cooling $t_n - i_{1n}$; lags and exponentially smoothed
-previous days; the previous night aligned on the astronomical sunset and sunrise (plus 4\,h of
-drying); clearness index and daily amplitudes.
+\paragraph{Data.}
+The 39 training stations cover 2015--2023 and 2025 (hourly and daily inputs, daily target $dh$);
+the 14 test stations cover 2024 and 2026. Inputs are cleaned with the same rules in \texttt{fit}
+and \texttt{predict} (rounding overshoots clipped, impossible values set to missing).
 
-\paragraph{Daily gradient boosting.}
-LightGBM~\cite{ke2017lightgbm} with an L1 objective (the metric is an MAE, so the target is the
-conditional median), tuned with Optuna~\cite{akiba2019optuna}; the final model trains the CV
-median number of trees on all stations.
+\paragraph{Insights that shaped the method.}
+Table~\ref{tab:insights} lists the five findings of our exploratory analysis with the largest
+impact, their evidence and what we did with them.
 
-\paragraph{Hourly sequence model.}
-A bidirectional GRU~\cite{cho2014gru} reads, for day $D$, the 96 hours before it and its 24 hours:
-ten standardised station channels (temperature, humidity, rain, radiation, wind, 50\,cm
-temperature, humid durations, dew-point depression, vapour-pressure deficit), time-of-day and
-night channels, and a mask for missing hours, plus a context vector of the day. It outputs 24
-sigmoids, the hourly wetness fractions $\hat h_k$, and is trained on
-\begin{equation}
-\mathcal{L} = \Big|\, dh - \sum_{k=1}^{24} \hat h_k \Big| \;+\; \lambda\,
-\frac{1}{|K|}\sum_{k \in K} \mathrm{BCE}\big(\hat h_k, h_k\big),\qquad \lambda = 1,
-\end{equation}
-where $K$ are the hours with a valid sensor reading: the daily L1 term matches the metric, the
-hourly term uses the hourly signal of the sensor as auxiliary supervision. Hyperparameters come
-from Optuna; the member averages 10 seeds.
-
-\paragraph{Ensemble and calibration.}
-The two members are combined with non-negative weights summing to one that minimise the
-cross-validated metric (an exact linear program; 0.79 GRU, 0.21 LightGBM), then a monotone map
-replaces each prediction by the median of the true values of similar predictions (weighted
-medians over 40 quantile bins made monotone). Both are fitted on out-of-fold predictions and
-evaluated nested by fold.
-
-% ------------------------------------------------------------------------------------------------
-\section{Results}\label{sec:results}
-% Generated: scripts/report_tables.py -> tables/*.tex, figures/results/error_analysis.pdf.
-
-\begin{table}[t]
+\begin{table}[h]
 \centering\small
-\caption{Model progression: cross-validated MAE (climate-balanced, clean days from 2019;
-seed-averaged predictions) and paired station-bootstrap interval of the change.}
-\label{tab:main}
-\input{tables/main_results.tex}
+\caption{Five findings of the exploratory analysis and their consequence.}\label{tab:insights}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}X p{4.0cm}@{}}
+\toprule
+Finding & Evidence & Consequence \\
+\midrule
+1. Wetness is an almost binary, nocturnal hourly signal &
+$dh=\sum_h h$ on 90\,\% of the days; 66\,\% of the hours at 0, 25\,\% at 1; wet hours at night;
+39\,\% of the wet spells cross midnight (50\,\% in climate 5). &
+Hourly hurdle backbone; L1 on the daily sum; history of D$-1$; dawn of D$+1$ (C3). \\
+2. Saturated air does not guarantee a wet leaf &
+With 24 humid hours the median $dh$ is only 17.7\,h (IQR 7--24); a dew-point depression above
+4.5\,$^\circ$C means dry; near-saturation days are 28\,\% of the days and 36\,\% of the error. &
+Physics inputs (C1), $-0.23$\,h for LightGBM; main limit of the problem. \\
+3. A station-level offset dominates the remaining error &
+Mean residual per station: s.d.\ 1.0\,h, from $-2.1$ to $+3.7$\,h (a seaside station $+3.1$\,h,
+its neighbours $+0.1$ to $+0.6$\,h); correlation with the nearest station only 0.21;
+station-year means explain 18.5\,\% of the residual variance. &
+Not correctable from the inputs: site descriptors only, station identity never; robust L1;
+micro-climate data needed. \\
+4. Network-wide regime change in 2018 &
+Residual wetness $+2.2$\,h (median) after mid-2018 at 37 of 38 stations; fully wet hours
+18--19\,\% $\rightarrow$ 24--29\,\%; not explained by the weather. &
+Data before mid-2018 dropped; ranking metric on days from 2019 (regime of the test). \\
+5. Faulty sensors betray themselves &
+Runs of $\ge 30$ days at 0\,h fall in \emph{winter} with high humidity (dead sensors); a sensor
+stuck wet for 7 months; flagged days: 3.6\,\% of the days, 9.4\,\% of the absolute error. &
+Targets of flagged days masked in training and evaluation (inputs kept). \\
+\bottomrule
+\end{tabularx}
 \end{table}
 
-Table~\ref{tab:main} shows the progression: the physics features bring the largest gain of the
-daily model ($-0.25$\,h), the hourly GRU the largest overall ($-0.13$\,h), and the ensemble and
-the median map add $-0.02$\,h together.
+\paragraph{Validation and adoption rule.}
+Five folds of whole stations, stratified by climate type (Joly et al.~\cite{joly2010typology}),
+simulate unseen stations. The ranking metric is the MAE averaged over the climate types of the
+test, on clean days from 2019 (\texttt{cb\_mae\_main}). A change is adopted only if the whole
+90\,\% interval of a paired, climate-stratified station bootstrap of the difference lies below
+zero, on seed-averaged predictions; refinements are compared on seeds that were not used to
+select them. Everything learned (scaling, imputation, ensemble weights) is fitted inside each
+fold. The public leaderboard (7 stations) only confirms: its ranking of our successive models
+agreed with the cross-validation (2.690, 2.416, 2.398, 2.377, 2.369\,h), but two trainings of the
+same final model differ there by 0.010\,h, so smaller differences are noise.
+
+% ------------------------------------------------------------------------------------------------
+\section{Methods}\label{sec:methods}
+% Sources: src/leafwet/models/dhruv_tcn.py, yanis_tft.py, dhruv_tcn_hybrid.py, src/leafwet/kit.py.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{results/error_analysis.pdf}
-\caption{Final model, out of fold. (a) Conditionally on the prediction the model is unbiased; the
-compression of the extremes appears only conditionally on the truth, the expected regression to
-the median of an honest estimate. (b) The winter error is larger because the target is more
-dispersed: the model removes about half of the error of a monthly median in every month.}
-\label{fig:error}
+\begin{tikzpicture}[font=\footnotesize, node distance=3mm and 5mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, minimum height=7mm},
+  contrib/.style={box, fill=orange!15, draw=orange!70!black},
+  arr/.style={-{Stealth[length=1.8mm]}}]
+\node[box] (hourly) {hourly window: 24--36\,h before D\\+ 24\,h of D (+ 6\,h of D$+1$: C3)};
+\node[contrib, below=of hourly] (phys) {C1: dew point, dew-point\\depression, VPD channels};
+\node[contrib, right=8mm of hourly] (tft) {C2 TFT: variable selection,\\BiLSTM, attention};
+\node[box, above=1mm of tft] (tcn) {TCN: Inception stem +\\dilated FiLM blocks};
+\node[contrib, below=1mm of tft] (hyb) {C3 TCN-BiGRU:\\FiLM-SE TCN + BiGRU};
+\node[box, right=8mm of tft] (head) {hourly hurdle\\$\hat h_t=p_t\,d_t$, $\sum_{t\in D}\hat h_t$};
+\node[box, above=4mm of head] (daily) {daily context (C1: engineered)\\calibration,\\daily hurdle (TCN, TFT)};
+\node[box, right=6mm of head] (out) {member $\widehat{dh}$\\weighted mean\\0.20 / 0.55 / 0.25};
+\draw[arr] (phys) -- (hourly);
+\foreach \e in {tcn, tft, hyb} {\draw[arr] (hourly.east) -- (\e.west); \draw[arr] (\e.east) -- (head.west);}
+\draw[arr] (daily) -- (head); \draw[arr] (head) -- (out);
+\end{tikzpicture}
+\caption{Shared hourly hurdle backbone and the three switchable contributions (orange). Each
+member (TCN, TFT, TCN-BiGRU) is trained separately with 6, 5 and 3 seeds; the final prediction
+is their weighted mean.}
+\label{fig:arch}
 \end{figure}
 
-\paragraph{Error analysis.}
-Figure~\ref{fig:error} shows that the remaining error is neither a calibration problem nor a
-seasonal one. It concentrates on near-saturation days (relative humidity $\geq$ 98\,\% for at least
-3\,h without rain): 28\,\% of the days but 36\,\% of the error, MAE 3.2 against 2.2\,h. There,
-whether leaves condense depends on their radiative cooling, which the stations do not measure at
-night. Different model families make the same errors (correlation of errors 0.92 between the GRU
-and LightGBM), and knowing each station-year's median bias would lower the MAE to 2.36\,h.
+\paragraph{Backbone: hourly hurdle network.}
+Each member reads an hourly window (the hours before day D and the 24 hours of D) of the hourly
+inputs, standardised in \texttt{fit}; the site (latitude, longitude, altitude) and the season
+condition the network through FiLM layers~\cite{perez2018film}. For every hour $t$ of D it
+outputs the probability $p_t$ that the hour is wet and the wet fraction $d_t$; the daily
+prediction $\sum_t p_t d_t$ is corrected by a bounded calibration term computed from the daily
+inputs and, for the TCN and the TFT, by a daily hurdle (probability of a dry day). The losses follow finding 1: L1 on the
+daily value (the metric is an MAE, whose optimum is the conditional median) plus auxiliary hourly
+losses (L1 on the hourly sum, smooth L1 per hour, cross-entropy on wet/dry) that teach the
+timing. The TCN encoder is an Inception stem~\cite{szegedy2015inception} (kernels of 1, 3, 7 and
+15\,h) followed by dilated residual blocks~\cite{bai2018tcn}. Training: AdamW, cosine learning
+rate (with warm-up for the TCN-BiGRU), early stopping on the held-out fold; the hand-in fits use
+all training stations and the median best epoch of the folds, on the same schedule.
 
-\begin{table}[t]
-\centering\small
-\caption{Ideas tested and rejected (CV, each against its reference; GRU changes against the
-non-selected seeds).}
-\label{tab:negative}
-\input{tables/negative_results.tex}
-\end{table}
-
-\paragraph{What did not help.}
-Table~\ref{tab:negative} lists rejected changes. To bring in the missing night-time information
-we added hourly ERA5 reanalysis~\cite{hersbach2020era5} at the stations (cloud cover, low cloud,
-boundary-layer height, water vapour, soil moisture), and we built a physical leaf-water model (a
-bucket filled by rain and dew and emptied by evaporation, with a Penman--Monteith energy
-balance~\cite{allen1998fao56,campbell1998environmental}). Neither explained the residual (rank
-correlation below 0.12, below 0.03 on near-saturation days): at 25\,km the reanalysis sees the
-regional cloud regime, not the radiative balance of one sensor.
+\paragraph{Final ensemble.}
+TCN (6 seeds) 0.20, TFT (5 seeds) 0.55, TCN-BiGRU (3 seeds) 0.25. The weights were chosen on
+out-of-fold predictions (2.3769\,h); learned on the other folds the error is 2.3784\,h, the value
+we report. No post-processing: a monotone median map, useful for our earlier ensembles, no longer
+helps. The hand-in code trains the 14 networks in 51\,min on an NVIDIA T4 (54\,min on an Apple
+M-series GPU) and predicts the test folder in 1.5\,min.
 
 % ------------------------------------------------------------------------------------------------
 \section{Original contributions}\label{sec:contributions}
-% Each item < 150 words; each one is a boolean parameter of submission/model.py (DEC-064).
+% Each item < 150 words. Switches of submission/model.py (kit ablation).
 
-\paragraph{1. Hourly sequence model summed to the day (\texttt{hourly\_sequence\_model}).}
-Instead of regressing the daily duration only, a bidirectional GRU predicts the wetness of each of
-the 24 hours of the day and sums them, so its output has the structure of the target ($dh = \sum
-h$). It is trained jointly on the daily sum, with the L1 loss of the metric, and on the hourly
-signal of the sensor, used as auxiliary supervision that the daily table cannot exploit. It reads
-the 96 preceding hours, so wet spells carried over from the night or from rain are seen
-directly. Flagged days keep their inputs for the
-windows of their neighbours while their targets are hidden. In cross-validation the GRU alone
-improves on our best daily model by 0.13\,h; it carries 79\,\% of the ensemble weight. Disabled,
-the model is the LightGBM member with its own median map.
+\paragraph{C1 -- Physics-informed inputs (\texttt{physics\_features}).}
+Hourly channels derived from air temperature, humidity and the 5\,cm temperature: dew point,
+dew-point depression, vapour-pressure deficit~\cite{allen1998fao56}, 5\,cm minus air and minus
+dew-point temperatures, hourly changes, and night, calm-wind and dew-favourable indicators; a daily
+context of engineered features (humid hours by night and by day, longest humid run, hours since
+rain, radiative cooling, day length, smoothed previous days). How we found it: finding~2 showed
+that relative humidity saturates while many leaves stay dry, and that the dew-point depression
+separates wet from dry hours much better; we validated the features on LightGBM first (2.99
+$\rightarrow$ 2.71\,h with the engineered table), then gave them to the networks. Disabled: every
+member sees only the raw hourly and daily inputs, the site and the calendar.
 
-\paragraph{2. Physics features and channels (\texttt{physics\_features}).}
-Every feature answers a finding of our exploratory analysis about how leaves get wet: by dew on
-calm clear nights, by rain, and how long they stay wet afterwards. From the hourly records we
-derive the dew-point depression and vapour-pressure deficit, humid hours split into night (dew) and
-day (rain), the longest humid run, hours since the last rain, calm and dew-favourable night hours,
-and radiative cooling ($t_n - i_{1n}$). Nights are aligned on the astronomical sunset and sunrise of
-each station, plus the morning drying hours, instead of the civil day that splits them. The GRU
-receives the dew-point depression and the vapour-pressure deficit as hourly channels. Disabled,
-LightGBM keeps only the raw inputs, site, calendar and lags, and the GRU loses these two channels;
-LightGBM alone then loses 0.15\,h in cross-validation.
+\paragraph{C2 -- Attention member: an adapted Temporal Fusion Transformer (\texttt{attention\_model}).}
+Same inputs and heads as the backbone; the encoder is a TFT~\cite{lim2021tft}: per-hour variable
+selection, bidirectional LSTM, static enrichment by site and season, self-attention over the
+window, gated residual connections. Adaptations: the weather of the whole day is known, so
+nothing is masked and the LSTM reads both ways; L1 losses instead of quantile losses. Motivation:
+the wetness of an hour depends on distant hours (afternoon rain keeps the leaf wet into the
+night, dew forms hours after sunset); attention links any two hours directly, where convolutions
+need several layers. It is our best single network (2.388\,h, Table~\ref{tab:main}) and receives
+the largest weight. Disabled: the ensemble without this member, weights rescaled.
 
-\paragraph{3. Cross-validated median map (\texttt{median\_map}).}
-The metric is an MAE, whose optimal prediction is the conditional median. Averaging models trained
-with an L1 loss does not keep that property, and a bounded, zero-inflated target compresses the
-predictions toward the middle. We therefore learn a monotone map from the combined prediction to
-the median of the true values: out-of-fold predictions are grouped in 40 quantile bins, each bin
-takes the weighted median of its true values (weights of the climate-balanced metric), and
-isotonic regression makes the map monotone. The map and the ensemble weights are estimated on
-out-of-fold predictions and evaluated nested by fold, so the gain is not measured on the data
-that fitted them: $-0.013$\,h [$-0.017$, $-0.008$]. Disabled, the model returns the raw ensemble.
+\paragraph{C3 -- Recurrent member with the dawn of the next day (\texttt{recurrent\_model}).}
+A multi-scale TCN with FiLM and squeeze-and-excitation~\cite{hu2018se} blocks followed by a
+bidirectional GRU~\cite{cho2014gru}, reading 36\,h before D and the first 6\,h of D$+1$, plus
+daily lags of D$-1$. How we found it: finding~1 showed that 39\,\% of the wet spells cross
+midnight, so the night that starts on D is only completed the next morning; adding the whole next
+day to LightGBM or to the GRU did not help (Section~\ref{sec:negative}), whereas this member reads
+only its first hours. The D$+1$ values are weather \emph{inputs} distributed
+with the test folder (no target is read), so this is nowcasting, not forecasting. Its value is
+diversity: alone it equals the TCN (2.409\,h), yet it improves the ensemble. Disabled: the
+ensemble without this member, weights rescaled.
 
 \paragraph{Ablation study.}
-\todo{Table 2 (generated, \texttt{tables/ablation.tex}), as required by the organisers: public
-leaderboard score of the full model and of the full model with each contribution disabled (kit
-\texttt{run.py} with the flag off, \texttt{scripts/kit\_ablation.sh}); CV climate-balanced MAE
-with the 90\,\% interval of the difference as a second, less noisy column.}
+Table~\ref{tab:ablation} gives the score of the full model and of the full model with each
+contribution disabled (one switch of the hand-in code). The physics inputs (C1) are the largest
+contribution: $+0.096$\,h on the leaderboard without them, ten times the difference between two
+trainings of the same model, and $+0.070$\,h in cross-validation for a TFT, plausibly because
+the networks must then learn the saturation effect from raw channels, which transfers poorly to
+new stations. The recurrent member (C3) is small but confirmed by both benches ($+0.006$\,h in CV,
+$+0.018$\,h on the leaderboard). The TFT (C2) costs $+0.015$\,h in CV when removed, over 39
+stations, while the 7 public stations slightly prefer the ensemble without it ($-0.011$\,h),
+within the leaderboard noise; as decided beforehand, the cross-validation ranks.
+
+\begin{table}[h]
+\centering\small
+\caption{Ablation study. CV: \texttt{cb\_mae\_main} with the weights of the hand-in model$^*$ and
+difference with the full model, with the 90\,\% interval of the paired station bootstrap.
+Public LB: score and difference with the matching full model$^\dagger$.}
+\label{tab:ablation}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & CV (h), $\Delta$ [90\,\% CI] & Public LB (h), $\Delta$ \\
+\midrule
+\textbf{Full model} (hand-in run) & \textbf{2.377} & \textbf{2.369} \\
+Full model, second training & -- & 2.358 \\
+without C1 (physics inputs) & one TFT: $+0.070$ [$+0.041$, $+0.099$]$^\ddagger$ & 2.464, $+0.096$ \\
+without C2 (TFT member) & 2.391, $+0.015$ [$+0.006$, $+0.024$] & 2.348, $-0.011$ \\
+without C3 (TCN-BiGRU member) & 2.382, $+0.006$ [$+0.001$, $+0.010$] & 2.377, $+0.018$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\linewidth}{\footnotesize $^*$ Chosen on the same out-of-fold predictions; with weights
+learned on the other folds the full model scores 2.378\,h. $^\dagger$ C2 and C3 drop one member
+from the second training and are compared with it; C1 retrains the hand-in code without the
+physics inputs and is compared with the hand-in run. $^\ddagger$ One TFT seed trained with and
+without the physics inputs (2.445 vs 2.515\,h); retraining all 14 networks in CV did not fit in
+the time.}
+\end{table}
+
+% ------------------------------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+% Sources: runs/*/eval/metrics.json, runs/*/seed_0/meta.json (cost), submissions/log.csv.
+
+\begin{table}[h]
+\centering\small
+\caption{Cross-validation (\texttt{cb\_mae\_main}, h), public leaderboard and cost.}
+\label{tab:main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & CV & LB & Params & Fit$^c$ & Predict$^d$ \\
+\midrule
+LightGBM, raw inputs & 2.992 & -- & 0.04\,M$^e$ & 0.6\,min & 2 \\
+LightGBM + physics (C1) & 2.710 & 2.690 & 0.18\,M$^e$ & 1.5\,min & 19 \\
+GRU, 10 seeds & 2.539 & -- & 0.21\,M & 19\,min & 38 \\
+TCN, 6 seeds & 2.411 & 2.416$^a$ & 0.39\,M & 21\,min & 52 \\
+TCN-BiGRU (C3), 3 seeds & 2.409 & -- & 0.35\,M & 21\,min$^b$ & 181 \\
+TFT (C2), 5 seeds & 2.388 & -- & 0.32\,M & 22\,min$^b$ & 167 \\
+GRU + LightGBM + TCN + median map & 2.421 & 2.398 & & & \\
+\textbf{Final ensemble (14 networks)} & \textbf{2.378} & \textbf{2.369} & 5.0\,M & 51\,min$^f$ & 1\,690$^g$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize $^a$ 3 seeds. $^b$ NVIDIA T4; other times on an Apple M-series GPU.
+$^c$ 5-fold cross-validation of one seed. $^d$ ms per 1\,000 days, one network. $^e$ tree nodes.
+$^f$ Hand-in fit of the 14 networks on all training stations (T4). $^g$ Sum over the 14 networks.
+\end{table}
+
+\paragraph{Reading.}
+The largest step is the move from daily to hourly modelling (LightGBM 2.71 $\rightarrow$ TCN
+2.41\,h): the hourly hurdle follows the structure of the target (finding~1). The diversity of
+encoders adds another 0.03\,h, and the final ensemble is also our best public score (2.369\,h).
+The cost grows accordingly, from one gradient-boosting model fitted in seconds to 14 networks
+fitted in 51\,min on a GPU, but stays far below the 6\,h limit of the hand-in.
+Figure~\ref{fig:errors} shows that the final model is well calibrated, that its error follows
+the season (largest in winter, where its gain over LightGBM is also largest), and that the
+stations with the largest error are those with a systematic offset (finding~3).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{results/error_analysis.pdf}
+\caption{Errors of the final model on the ranking subset (out-of-fold, 39 training stations).
+(a) Median truth per prediction bin and median prediction per truth bin. (b) MAE by month,
+against LightGBM with the physics inputs and a monthly median. (c) MAE of each station against
+its absolute mean residual.}
+\label{fig:errors}
+\end{figure}
+
+% ------------------------------------------------------------------------------------------------
+\section{Negative results and limitations}\label{sec:negative}
+
+\paragraph{Tested and rejected by the rule} ($\Delta$ CV in h, 90\,\% CI).
+ERA5 reanalysis (Open-Meteo) as extra night-time information: LightGBM $-0.002$ [$-0.014$,
+$+0.008$], GRU $+0.003$; a physical leaf-water balance (Penman--Monteith
+bucket~\cite{campbell1998environmental}): residual correlation $|\rho|\le0.11$, not added;
+next-day inputs for LightGBM ($+0.003$) and the GRU ($+0.012$); the median map on the final
+ensemble ($+0.0015$); a short Optuna search of the TCN (gain on the tuning seed only: $-0.006$
+[$-0.023$, $+0.012$] on new seeds); 10 instead of 3 LightGBM seeds; CatBoost ($+0.046$); a
+regime indicator instead of dropping pre-2018 data ($-0.011$ [$-0.028$, $+0.005$]); bagging by
+station.
+
+\paragraph{Limitations.}
+The cross-validation covers new stations, not new years: only the public leaderboard (new stations
+in 2024/2026, whose ranking agreed with the CV) checks the temporal dimension. Many variants were
+compared on the same folds, so the CV of the selected model is slightly optimistic. The next-day
+dawn of C3 was not ablated on its own, and the CV ablation of C1 covers one TFT, not the
+ensemble. GPU kernels are not deterministic: two trainings of the hand-in model differ by 0.11\,h
+per day on average (correlation 0.9997) and by 0.010\,h on the public leaderboard.
+
+% ------------------------------------------------------------------------------------------------
+\section{Conclusion}\label{sec:conclusion}
+Hourly hurdle networks with physics inputs and diverse encoders reduce the
+error from 2.99 to 2.38\,h at unseen stations. For INRAE, our analysis suggests three actions:
+measure the micro-climate of the sensor (leaf or surface temperature, exposure), which drives the
+station offset that no weather input explains; document sensor and processing changes such as
+the one of 2018; and turn the failure rules of finding 5 into automatic quality alerts.
 
 % ------------------------------------------------------------------------------------------------
 \section{Declaration of the use of generative AI}\label{sec:genai}
 We used Claude Code (Anthropic, Claude Opus models) and Antigravity (Google) as programming and
-analysis assistants. They
-wrote most of the code of the research harness and of the hand-in model under our specifications
-(data loading with leakage guards, cross-validation, models, ensemble, tests), reviewed it, ran
-and monitored the experiments, computed the diagnostics we asked for, searched public data
-sources and checked them against the rules, and drafted parts of this report and its generated
-tables. The team defined the problem framing, the validation protocol and the adoption rule,
-chose which ideas to test and which contributions to keep, interpreted the rules, and reviewed
-the code, the results and the text; every Kaggle submission was approved by a team member after
-the format checks. No generative model produces the predictions.
+analysis assistants. They wrote most of the code of the research harness and of the hand-in model
+under our specifications (data loading with leakage guards, cross-validation, models, ensemble,
+tests), reviewed it, ran and monitored the experiments, computed the diagnostics we asked for,
+searched public data sources and checked them against the rules, and drafted parts of this report.
+The team defined the problem framing, the validation protocol and the adoption rule, chose which
+ideas to test and which contributions to keep, interpreted the rules, and reviewed the code, the
+results and the text; every Kaggle submission was approved by a team member after the format
+checks. No generative model produces the predictions.
 
-\nocite{*}  % TODO: remove once the text cites its references
 \bibliographystyle{plain}
-\bibliography{references}
+{\small\bibliography{references}}
 
 \end{document}

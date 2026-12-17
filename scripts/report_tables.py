@@ -6,7 +6,8 @@ and the paired station bootstrap of ``lw compare``. Outputs (generated, never ed
 
 * ``report/tables/main_results.tex``: model progression, each step vs the previous one;
 * ``report/tables/negative_results.tex``: ideas tested and rejected, vs their reference;
-* ``report/figures/results/error_analysis.pdf``: calibration of the final model and monthly error.
+* ``report/figures/results/error_analysis.pdf``: calibration of the final model, its error by
+  month against LightGBM and a climatology, and its error by station against the station offset.
 
 Usage::
 
@@ -60,6 +61,9 @@ LGBM = "giovani_gbdt_lgbm_s5_combined"
 
 LGBM_ANCHOR = "giovani_gbdt_lgbm_s0_best"
 """Tuned LightGBM before the one-axis refinements (reference of the loss and weight tests)."""
+
+FINAL = "yanis_ens14_tcn_tft_hybrid"
+"""Final model: TCN 6 seeds 0.20 + TFT 5 seeds 0.55 + TCN-BiGRU 3 seeds 0.25 (hand-in weights)."""
 
 NEGATIVE = (
     ("LightGBM + next-day inputs", LGBM, "giovani_gbdt_lgbm_s6_lead"),
@@ -171,15 +175,33 @@ def negative_results(groups: dict[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _monthly_mae(oof: pd.DataFrame) -> np.ndarray:
+    """MAE of each calendar month (1–12).
+
+    Args:
+        oof: Scored OOF rows with ``date``, ``dh_true`` and ``dh_pred``.
+
+    Returns:
+        Twelve monthly MAEs.
+    """
+    month = pd.to_datetime(oof["date"]).dt.month
+    return (oof["dh_true"] - oof["dh_pred"]).abs().groupby(month).mean().reindex(range(1, 13))
+
+
 def error_figure() -> Path:
-    """Calibration of the final model (both conditional views) and its error by month.
+    """Error analysis of the final model, on the ranking subset (clean days from 2019).
+
+    Panels: (a) calibration in both conditional views; (b) MAE by month of the final model, the
+    tuned LightGBM and a monthly-median climatology (no model); (c) MAE of each training station
+    against the absolute mean residual of that station (its offset).
 
     Returns:
         The saved figure path.
     """
-    oof = main_rows(load_oof("giovani_ens_e5_pp_map")).dropna(subset=["dh_true"])
+    oof = main_rows(load_oof(FINAL)).dropna(subset=["dh_true"])
+    lgbm = main_rows(load_oof(LGBM_ANCHOR)).dropna(subset=["dh_true"])
     truth, prediction = oof["dh_true"].to_numpy(), oof["dh_pred"].to_numpy()
-    fig, (left, right) = new_figure(width=7.2, height=2.6, ncols=2)
+    fig, (left, middle, right) = new_figure(width=7.2, height=2.4, ncols=3)
     by_prediction = pd.DataFrame({"t": truth, "p": prediction}).groupby(
         pd.qcut(prediction, PREDICTION_QUANTILES, duplicates="drop"), observed=True
     )
@@ -189,33 +211,54 @@ def error_figure() -> Path:
     left.plot([0, 24], [0, 24], color=INK_SECONDARY, linewidth=0.8, linestyle="--")
     left.plot(
         by_prediction["p"].median(), by_prediction["t"].median(), marker="o", markersize=4,
-        color=CATEGORICAL[0], linewidth=2, label="median truth | prediction bin",
+        color=CATEGORICAL[0], linewidth=2, label="truth | prediction bin",
     )  # fmt: skip
     left.plot(
         by_truth["p"].median(), by_truth["t"].median(), marker="s", markersize=4,
-        color=CATEGORICAL[1], linewidth=2, label="median prediction | truth bin",
+        color=CATEGORICAL[1], linewidth=2, label="prediction | truth bin",
     )  # fmt: skip
-    left.set_xlabel("Predicted dh (h)")
-    left.set_ylabel("True dh (h)")
+    left.set_xlabel("Predicted dh (h), bin median")
+    left.set_ylabel("True dh (h), bin median")
     left.set_title("(a) Calibration", loc="left", fontsize=9)
-    left.legend(fontsize=7, frameon=False, loc="upper left")
-    month = pd.to_datetime(oof["date"]).dt.month.to_numpy()
-    rows = []
-    for value in range(1, 13):
-        sel = month == value
-        dispersion = np.mean(np.abs(truth[sel] - np.median(truth[sel])))
-        rows.append((value, np.mean(np.abs(truth[sel] - prediction[sel])), dispersion))
-    table = pd.DataFrame(rows, columns=["month", "model", "climatology"])
-    right.plot(table["month"], table["climatology"], marker="s", markersize=4,
-               color=CATEGORICAL[1], linewidth=2, label="monthly median (no model)")  # fmt: skip
-    right.plot(table["month"], table["model"], marker="o", markersize=4,
-               color=CATEGORICAL[0], linewidth=2, label="final model")  # fmt: skip
-    right.set_xticks(range(1, 13))
-    right.set_xlabel("Month")
-    right.set_ylabel("MAE (h)")
+    left.legend(fontsize=6.5, frameon=False, loc="lower right")
+
+    month = pd.to_datetime(oof["date"]).dt.month
+    climatology = oof["dh_true"].groupby(month).transform("median")
+    reference = oof.assign(dh_pred=climatology)
+    months = range(1, 13)
+    middle.plot(months, _monthly_mae(reference), marker="s", markersize=4, color=INK_SECONDARY,
+                linewidth=1.5, linestyle="--", label="monthly median (no model)")  # fmt: skip
+    middle.plot(months, _monthly_mae(lgbm), marker="^", markersize=4, color=CATEGORICAL[1],
+                linewidth=2, label="LightGBM + physics")  # fmt: skip
+    middle.plot(months, _monthly_mae(oof), marker="o", markersize=4, color=CATEGORICAL[0],
+                linewidth=2, label="final ensemble")  # fmt: skip
+    middle.set_xticks(months, ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"])
+    middle.set_xlabel("Month")
+    middle.set_ylabel("MAE (h)")
+    middle.set_ylim(0, 9.5)
+    middle.set_title("(b) Error by month", loc="left", fontsize=9)
+    middle.legend(fontsize=6.5, frameon=False, loc="upper center", ncols=1)
+
+    residual = oof["dh_true"] - oof["dh_pred"]
+    stations = pd.DataFrame(
+        {"offset": residual.groupby(oof["station_id"]).mean().abs(),
+         "mae": residual.abs().groupby(oof["station_id"]).mean()}
+    )  # fmt: skip
+    right.scatter(stations["offset"], stations["mae"], s=18, color=CATEGORICAL[0],
+                  edgecolor="white", linewidth=0.8, zorder=3)  # fmt: skip
+    correlation = stations["offset"].corr(stations["mae"])
+    right.text(0.97, 0.05, f"r = {correlation:.2f}, 39 stations", transform=right.transAxes,
+               ha="right", fontsize=7, color=INK_SECONDARY)  # fmt: skip
+    right.set_xlabel("Station |mean residual| (h)")
+    right.set_ylabel("Station MAE (h)")
+    right.set_xlim(left=0)
     right.set_ylim(bottom=0)
-    right.set_title("(b) Error by month", loc="left", fontsize=9)
-    right.legend(fontsize=7, frameon=False, loc="lower left")
+    right.set_title("(c) Error by station", loc="left", fontsize=9)
+    for axis in (left, middle, right):
+        axis.xaxis.label.set_size(8)
+        axis.yaxis.label.set_size(8)
+        axis.tick_params(labelsize=7)
+    fig.tight_layout()
     return save_figure(fig, "error_analysis", topic="results")
 
 

@@ -20,7 +20,12 @@ one at a time by the organisers' ablation):
   night windows, extra physics), the physics channels of the GRU (dew-point depression,
   vapour-pressure deficit) and of the TCN (hourly physics and engineered daily features). Off:
   raw inputs, site, calendar, lags and smoothing only.
-* ``median_map``: the monotone median map applied to the combined prediction. Off: raw ensemble.
+* ``median_map``: the monotone median map applied to the combined prediction. Off: raw ensemble
+  (also when the specification has no map).
+* ``attention_model``: the Temporal Fusion Transformer member. Off: the ensemble without it.
+* ``recurrent_model``: the TCN-BiGRU member. Off: the ensemble without it.
+
+When a member is off, the weights of the others are rescaled to sum to 1.
 
 The competition folders are read by :func:`read_folder_bundle`, an unguarded reader used only
 here (DEC-019): the harness keeps its guarded training loader.
@@ -77,7 +82,16 @@ SEQUENCE_MEMBER = "gru"
 TCN_MEMBER = "tcn"
 """Member name of the hourly temporal convolutional network (DEC-065)."""
 
-HOURLY_MEMBERS = (SEQUENCE_MEMBER, TCN_MEMBER)
+TFT_MEMBER = "tft"
+"""Member name of the Temporal Fusion Transformer."""
+
+HYBRID_MEMBER = "tcn_bigru"
+"""Member name of the TCN followed by a bidirectional GRU."""
+
+TCN_FAMILY = (TCN_MEMBER, TFT_MEMBER, HYBRID_MEMBER)
+"""Members sharing the TCN's inputs, hence its physics switches."""
+
+HOURLY_MEMBERS = (SEQUENCE_MEMBER, *TCN_FAMILY)
 """Members switched off together by ``hourly_sequence_model``."""
 
 GBDT_MEMBER = "lgbm"
@@ -363,10 +377,11 @@ def member_flags(member: str, flags: dict[str, Any], physics: bool) -> dict[str,
         physics: Whether the physics contribution is on.
 
     Returns:
-        A copy of the flags, with the TCN physics switches off when ``physics`` is False.
+        A copy of the flags, with the physics switches of the TCN family off when ``physics`` is
+        False.
     """
     adjusted = dict(flags)
-    if not physics and member == TCN_MEMBER:
+    if not physics and member in TCN_FAMILY:
         adjusted.update(PHYSICS_OFF_TCN_FLAGS)
     return adjusted
 
@@ -393,7 +408,7 @@ def member_params(member: str, params: dict[str, Any], physics: bool) -> dict[st
 
 
 class KitModel:
-    """Ensemble of the selected members with the three switchable contributions."""
+    """Ensemble of the selected members with the switchable contributions."""
 
     def __init__(
         self,
@@ -401,31 +416,44 @@ class KitModel:
         hourly_sequence_model: bool = True,
         physics_features: bool = True,
         median_map: bool = True,
+        attention_model: bool = True,
+        recurrent_model: bool = True,
     ) -> None:
         """Store the specification and the contribution switches.
 
         Args:
             spec: Generated specification.
-            hourly_sequence_model: Keep the hourly GRU member.
+            hourly_sequence_model: Keep the hourly members.
             physics_features: Keep the physics features and channels.
-            median_map: Apply the median map.
+            median_map: Apply the median map, when the specification has one.
+            attention_model: Keep the Temporal Fusion Transformer member.
+            recurrent_model: Keep the TCN-BiGRU member.
         """
         self.spec = spec
         self.hourly_sequence_model = hourly_sequence_model
         self.physics_features = physics_features
         self.median_map = median_map
+        self.attention_model = attention_model
+        self.recurrent_model = recurrent_model
 
     def active_members(self) -> list[str]:
         """Members trained and combined under the current switches.
 
         Returns:
             Member names, in specification order.
+
+        Raises:
+            ValueError: If the switches leave no member.
         """
-        return [
-            name
-            for name in self.spec.members
-            if self.hourly_sequence_model or name not in HOURLY_MEMBERS
-        ]
+        off = set() if self.hourly_sequence_model else set(HOURLY_MEMBERS)
+        if not self.attention_model:
+            off.add(TFT_MEMBER)
+        if not self.recurrent_model:
+            off.add(HYBRID_MEMBER)
+        active = [name for name in self.spec.members if name not in off]
+        if not active:
+            raise ValueError("the contribution switches leave no ensemble member")
+        return active
 
     def fit(self, train_dir: str | os.PathLike[str]) -> Self:
         """Train every seed run of every active member on the training folder.
@@ -479,7 +507,7 @@ class KitModel:
         combined = sum(
             w * self._member_prediction(m, test_dir) for w, m in zip(weights, members, strict=True)
         )
-        if self.median_map:
+        if self.median_map and self.spec.maps:
             hourly = any(member in HOURLY_MEMBERS for member in self.active_members())
             name = ENSEMBLE_MAP if hourly else GBDT_ONLY_MAP
             points = self.spec.maps[name]

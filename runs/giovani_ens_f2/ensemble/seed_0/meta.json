@@ -1,0 +1,67 @@
+{
+  "cost": {},
+  "data_config_hash": "1c7ea3d6033e",
+  "experiment": "giovani_ens_f2",
+  "final_weights": {
+    "dhruv_tcn_spatial_v1+dhruv_tcn_spatial_seeds12+dhruv_tcn_spatial_seeds39": 0.2592765662850809,
+    "giovani_seq_gru_tune+giovani_seq_gru_seeds12+giovani_seq_gru_seeds34+giovani_seq_gru_seeds59": 0.07208998544798244,
+    "yanis_hybrid_spatial": 0.21454373700087606,
+    "yanis_tft_spatial": 0.4540897112660606
+  },
+  "fit_time_s": 0.0,
+  "fold_weights": {
+    "0": [
+      0.06005434738339077,
+      0.2471648301294522,
+      0.4624061616306117,
+      0.2303746608565453
+    ],
+    "1": [
+      0.011177843415890973,
+      0.3560222582333965,
+      0.41638686611861203,
+      0.21641303223210037
+    ],
+    "2": [
+      0.062222328396416296,
+      0.2633119738141449,
+      0.49575551280071795,
+      0.17871018498872088
+    ],
+    "3": [
+      0.0954697869131079,
+      0.18750511154797106,
+      0.46481398126952767,
+      0.2522111202693934
+    ],
+    "4": [
+      0.108694510395416,
+      0.2975531707475504,
+      0.432992319751965,
+      0.16075999910506863
+    ]
+  },
+  "folds_fingerprint": "d9b3bb0a57e4",
+  "machine": {
+    "cpu_count": 18,
+    "cuda_available": false,
+    "cuda_device": null,
+    "hostname": "Giovanis-MacBook-Pro.local",
+    "mps_available": true,
+    "numpy": "2.5.5",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "torch": "2.15.0"
+  },
+  "members": [
+    "giovani_seq_gru_tune+giovani_seq_gru_seeds12+giovani_seq_gru_seeds34+giovani_seq_gru_seeds59",
+    "dhruv_tcn_spatial_v1+dhruv_tcn_spatial_seeds12+dhruv_tcn_spatial_seeds39",
+    "yanis_tft_spatial",
+    "yanis_hybrid_spatial"
+  ],
+  "model": "ensemble",
+  "run_hash": "giovani_ens_f2",
+  "seed": 0,
+  "status": "completed",
+  "view": "spatial"
+}
