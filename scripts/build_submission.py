@@ -19,10 +19,10 @@ Usage::
 
     uv run python scripts/build_submission.py [--spec SPEC.json]
 
-``SPEC.json`` (optional; default: the ensemble e5) gives ``members`` (member name → experiments),
-either ``ensemble_run`` (its weights and median maps are used) or ``weights`` (member name → weight,
-no median map), and, optionally, ``frozen_candidate`` and ``ensemble_test_file`` for the map check.
-The selected ensemble is ``configs/final_ensemble.json``.
+``SPEC.json`` (default: ``configs/final_ensemble.json``, the selected ensemble, DEC-066) gives
+``members`` (member name → experiments), either ``ensemble_run`` (its weights and median maps
+are used) or ``weights`` (member name → weight, no median map), and, optionally,
+``frozen_candidate`` and ``ensemble_test_file`` for the map check.
 """
 
 import argparse
@@ -45,7 +45,6 @@ from leafwet.kit import (
     ENSEMBLE_MAP,
     GBDT_MEMBER,
     GBDT_ONLY_MAP,
-    SEQUENCE_MEMBER,
     SPEC_FILE,
     KitSpec,
     MemberRun,
@@ -55,25 +54,8 @@ from leafwet.registry.run import read_meta
 from leafwet.utils.io import read_json
 from leafwet.utils.paths import resolve_repo_path
 
-MEMBERS = {
-    SEQUENCE_MEMBER: (
-        "giovani_seq_gru_tune",
-        "giovani_seq_gru_seeds12",
-        "giovani_seq_gru_seeds34",
-        "giovani_seq_gru_seeds59",
-    ),
-    GBDT_MEMBER: ("giovani_gbdt_lgbm_s5_combined",),
-}
-"""Member name → experiments whose completed seed runs form the member (ensemble e5)."""
-
-ENSEMBLE_RUN = "giovani_ens_e5"
-"""Ensemble run holding the final weights (keys: member specs joined by ``+``)."""
-
-FROZEN_CANDIDATE = Path("submissions/candidate_2026-12-16_ens_e5_pp_map.csv")
-"""Frozen Kaggle candidate the kit must reproduce (post-processing check)."""
-
-ENSEMBLE_TEST_FILE = Path("submissions/giovani_ens_e5.csv")
-"""Ensemble test predictions before the median map."""
+DEFAULT_SPEC = Path("configs/final_ensemble.json")
+"""Composition of the selected ensemble (DEC-066)."""
 
 SUBMISSION_DIR = Path("submission")
 """Hand-in folder."""
@@ -208,22 +190,20 @@ def write_requirements(target: Path) -> None:
 def main() -> None:
     """Build the specification, vendor the code and write the requirements."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--spec", help="JSON composition of the ensemble (default: e5)")
+    parser.add_argument(
+        "--spec", default=str(DEFAULT_SPEC), help=f"JSON composition (default: {DEFAULT_SPEC})"
+    )
     args = parser.parse_args()
-    if args.spec:
-        composition = json.loads(resolve_repo_path(args.spec).read_text(encoding="utf-8"))
-        member_experiments = {k: tuple(v) for k, v in composition["members"].items()}
-        ensemble_run = composition.get("ensemble_run")
-        weights = composition.get("weights")
-        if (ensemble_run is None) == (weights is None):
-            raise ValueError("the composition needs either 'ensemble_run' or 'weights'")
-        if weights is not None and set(weights) != set(member_experiments):
-            raise ValueError(f"weights {sorted(weights)} differ from {sorted(member_experiments)}")
-        frozen = composition.get("frozen_candidate")
-        test_file = composition.get("ensemble_test_file")
-    else:
-        member_experiments, ensemble_run, weights = MEMBERS, ENSEMBLE_RUN, None
-        frozen, test_file = str(FROZEN_CANDIDATE), str(ENSEMBLE_TEST_FILE)
+    composition = json.loads(resolve_repo_path(args.spec).read_text(encoding="utf-8"))
+    member_experiments = {k: tuple(v) for k, v in composition["members"].items()}
+    ensemble_run = composition.get("ensemble_run")
+    weights = composition.get("weights")
+    if (ensemble_run is None) == (weights is None):
+        raise ValueError("the composition needs either 'ensemble_run' or 'weights'")
+    if weights is not None and set(weights) != set(member_experiments):
+        raise ValueError(f"weights {sorted(weights)} differ from {sorted(member_experiments)}")
+    frozen = composition.get("frozen_candidate")
+    test_file = composition.get("ensemble_test_file")
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
