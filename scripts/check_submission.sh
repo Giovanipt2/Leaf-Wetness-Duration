@@ -11,7 +11,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 kit="${repo_root}/data/raw/code_kit"
 team="${repo_root}/submission"
-FLAGS=("hourly_sequence_model" "physics_features" "median_map")  # contributions (DEC-064)
+FLAGS=("attention_model" "recurrent_model" "physics_features")  # contributions
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
