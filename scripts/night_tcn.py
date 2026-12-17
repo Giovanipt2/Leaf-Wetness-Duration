@@ -45,8 +45,9 @@ ROOT = resolve_repo_path(".")
 REPORT = ROOT / "logs/night_report.md"
 """Stage-by-stage report."""
 
-SPEC_FILE = Path("configs/kit_final_spec.json")
-"""Composition of the final ensemble given to scripts/build_submission.py."""
+SPEC_FILE = Path("configs/night_ensemble_spec.json")
+"""Composition of the night ensemble (DEC-065, superseded by DEC-066) given to
+scripts/build_submission.py."""
 
 GRU10 = (
     "giovani_seq_gru_tune",

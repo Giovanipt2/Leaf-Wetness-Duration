@@ -999,6 +999,27 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   files): no TFT 2.34753 (−0.011), no TCN-BiGRU 2.37656 (+0.018). No physics (kit on MPS)
   2.46443 (+0.096 vs the hand-in run). CV of the physics switch on one TFT seed:
   +0.0702 [+0.0410, +0.0993].
-- **Reading**: C1 and C3 are confirmed on both benches; C2 helps in CV (+0.015 [+0.006,
-  +0.024] without it) but not on the 7 public stations, within the LB noise. As fixed
+- **CV of the member switches** (fixed weights, rescaled; `paired_comparison`, the function of
+  `lw compare`): no TFT 2.3914, +0.0145 [+0.0093, +0.0200]; no TCN-BiGRU 2.3824,
+  +0.0055 [+0.0024, +0.0085]. `results/ensembles_spatial.md` gives wider intervals from another
+  bootstrap; the report uses these.
+- **Reading**: C1 and C3 are confirmed on both benches; C2 helps in CV (+0.015 without it)
+  but not on the 7 public stations, within the LB noise. As fixed
   beforehand (DEC-025), CV ranks; the model is unchanged.
+
+## DEC-067 — Repository clean-up after the final model
+- **Date**: 2026-12-17 (step 3.7)
+- **Decision**:
+  - Teammates' bundles integrated, then removed from the working tree: every run and test
+    prediction they held was already in `runs/` and `submissions/` (identical sha256); Yanis's T4
+    kit log and the no-physics comparison are kept as `logs/kit_ens14_full_t4.log` and
+    `logs/yanis_tft_nophysics_compare.txt` (git-ignored, like every log).
+  - `scripts/report_tables.py` → `scripts/report_figures.py`: only the error-analysis figure of
+    the final model is generated; the e5-era tables (`report/tables/main_results.tex`,
+    `negative_results.tex`), no longer used by the report, are removed. The report tables are
+    written from the runs' metrics, costs, `submissions/log.csv` and `lw compare`.
+  - `configs/kit_final_spec.json` → `configs/night_ensemble_spec.json` (it holds the superseded
+    night ensemble of DEC-065; the hand-in reads `configs/final_ensemble.json`).
+  - Report checked number by number against the runs: the LightGBM row of the results table
+    now takes its cost from the same tuned run as its CV and LB, and the member ablation
+    intervals are those of `lw compare`.
