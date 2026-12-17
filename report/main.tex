@@ -181,8 +181,11 @@ M-series GPU) and predicts the test folder in 1.5\,min.
 % Each item < 150 words. Switches of submission/model.py (kit ablation).
 
 \paragraph{C1 -- Physics-informed inputs (\texttt{physics\_features}).}
-Hourly channels derived from air temperature, humidity and the 5\,cm temperature: dew point,
-dew-point depression, vapour-pressure deficit~\cite{allen1998fao56}, 5\,cm minus air and minus
+Hourly channels derived from air temperature, humidity and the temperature 50\,cm
+above ground:\footnote{Corrected after the hand-in of 17 December 2026: the submitted version said
+5\,cm here, and in C3 that the GRU had received the whole next day instead of its first 12\,h. Models
+and results are unchanged.} dew point,
+dew-point depression, vapour-pressure deficit~\cite{allen1998fao56}, 50\,cm minus air and minus
 dew-point temperatures, hourly changes, and night, calm-wind and dew-favourable indicators; a daily
 context of engineered features (humid hours by night and by day, longest humid run, hours since
 rain, radiative cooling, day length, smoothed previous days). How we found it: finding~2 showed
@@ -205,8 +208,8 @@ the largest weight. Disabled: the ensemble without this member, weights rescaled
 A multi-scale TCN with FiLM and squeeze-and-excitation~\cite{hu2018se} blocks followed by a
 bidirectional GRU~\cite{cho2014gru}, reading 36\,h before D and the first 6\,h of D$+1$, plus
 daily lags of D$-1$. How we found it: finding~1 showed that 39\,\% of the wet spells cross
-midnight, so the night that starts on D is only completed the next morning; adding the whole next
-day to LightGBM or to the GRU did not help (Section~\ref{sec:negative}), whereas this member reads
+midnight, so the night that starts on D is only completed the next morning; adding the next
+day to LightGBM, or its first 12\,h to the GRU, did not help (Section~\ref{sec:negative}), whereas this member reads
 only its first hours. The D$+1$ values are weather \emph{inputs} distributed
 with the test folder (no target is read), so this is nowcasting, not forecasting. Its value is
 diversity: alone it equals the TCN (2.409\,h), yet it improves the ensemble. Disabled: the

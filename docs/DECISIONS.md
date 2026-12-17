@@ -1051,7 +1051,15 @@ EDA decisions keep their tag from PROJECT_DEFINITION §7 in the title (e.g. `DEC
   - Architecture diagrams go in `docs/diagrams/` under fixed names (`arch_1_tcn.png`,
     `arch_2_tft.png`, `arch_3_tcn_bigru.png`, `arch_4_ensemble.png`). The current files are
     placeholders, to be overwritten by the final exports.
+  - The slides of the defence go in `slides/Daily_Leaf_Wetness_Duration.pdf` (placeholder for now).
   - `quickstart_lightgbm` is the README example: `baseline_lightgbm` has a committed run, which
     `lw train` skips. It must have no committed run.
 - **Checks**: in a fresh clone without data, `uv sync`, `lw aggregate` and the test suite pass;
   with the data, `quickstart_lightgbm` gives 2.9922 h, as `baseline_lightgbm`.
+
+## DEC-070 — Report corrected after the hand-in
+- **Date**: 2026-12-17 (step 4.1)
+- **Decision**: the report of the repository differs from the one handed in on two points, stated in
+  a footnote of C1. `i5` is the air temperature 50 cm above ground (DATA_DICTIONARY), not 5 cm; the
+  look-ahead test of the GRU used the first 12 h of D+1, not the whole day (DEC-061). Wording only:
+  models, numbers and conclusions are unchanged.
